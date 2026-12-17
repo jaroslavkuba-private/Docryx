@@ -5,7 +5,7 @@ Docryx uses two localization mechanisms, chosen by where the text lives:
 | Text | Where | Mechanism |
 | --- | --- | --- |
 | Data in Squidex schemas (document type names, metadata field labels) | Squidex | Localized Squidex fields (one value per app language), translated in the Squidex UI. |
-| Everything in the C# / Avalonia code (buttons, labels, messages) | `src/Docryx.Desktop/Resources` | .NET resx resources with a generated, strongly typed `Strings` class. |
+| Everything in the C# / Avalonia code (buttons, labels, messages) | `Docryx.Desktop/Resources` | .NET resx resources with a generated, strongly typed `Strings` class. |
 
 Both follow the same UI culture, so a Czech user sees Czech buttons and Czech type names.
 

@@ -1,0 +1,65 @@
+namespace Docryx.DMS.Model;
+
+/// <summary>Reference to an immutable content, with the facts needed to identify and verify it.</summary>
+public sealed record ContentRef(string ContentId, string FileName, string MediaType, long Length, string Sha256);
+
+/// <summary>
+/// One immutable, append-only metadata entry. Every change of a document, including deletion,
+/// produces exactly one entry, which records <b>who</b> (actor), <b>when</b> (time),
+/// <b>what</b> (action and changed fields) and the full resulting state of the document.
+/// Entries are never updated or deleted.
+/// </summary>
+public sealed class MetadataEntry
+{
+    /// <summary>Entry id assigned by the metadata store (e.g. the Squidex content id). Empty before storing.</summary>
+    public string Id { get; init; } = string.Empty;
+
+    /// <summary>Document the entry belongs to.</summary>
+    public required string DocumentId { get; init; }
+
+    /// <summary>Number of the version this entry belongs to (ascending, starts at 1).</summary>
+    public required long VersionNumber { get; init; }
+
+    // --- who / when / what -------------------------------------------------------------
+
+    /// <summary>What happened.</summary>
+    public required DocumentAction Action { get; init; }
+
+    /// <summary>When it happened (UTC, whole seconds).</summary>
+    public required DateTimeOffset OccurredAt { get; init; }
+
+    /// <summary>Id of the user who did it.</summary>
+    public required string ActorId { get; init; }
+
+    /// <summary>Display name of the user at that time.</summary>
+    public required string ActorName { get; init; }
+
+    /// <summary>Reason or comment (required for deletion and restore).</summary>
+    public string? Reason { get; init; }
+
+    /// <summary>
+    /// Names of the fields changed compared to the previous entry: <c>title</c>, <c>documentType</c>,
+    /// <c>content</c>, <c>isDeleted</c> and <c>values.&lt;key&gt;</c> for metadata values.
+    /// </summary>
+    public required IReadOnlyList<string> ChangedFields { get; init; }
+
+    // --- resulting state ---------------------------------------------------------------
+
+    /// <summary>Document title.</summary>
+    public required string Title { get; init; }
+
+    /// <summary>Document type code (Squidex <c>document-types</c>).</summary>
+    public required string DocumentType { get; init; }
+
+    /// <summary>The current content.</summary>
+    public required ContentRef Content { get; init; }
+
+    /// <summary>Business metadata values (key → value), keys preferably from <c>metadata-fields</c>.</summary>
+    public required IReadOnlyDictionary<string, string> Values { get; init; }
+
+    /// <summary>Whether the document is deleted.</summary>
+    public bool IsDeleted { get; init; }
+
+    /// <summary>SHA-256 of the entry's canonical form (see <see cref="MetadataHasher"/>).</summary>
+    public required string Hash { get; init; }
+}

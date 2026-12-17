@@ -13,7 +13,7 @@ Then add the languages under Settings → Languages: `en` (master) and `cs`. See
 
 ## 2. Schemas
 
-Create the three schemas from `deploy/squidex/`, either in the UI (Schemas → New → import JSON)
+Create the three DocryxDMS schemas from `DocryxDMS/squidex/`, either in the UI (Schemas → New → import JSON)
 or through the API:
 
 ```bash
@@ -21,13 +21,13 @@ for schema in document-metadata document-types metadata-fields; do
   curl -X POST "http://localhost:8080/api/apps/docryx/schemas" \
     -H "Authorization: Bearer $TOKEN" \
     -H "Content-Type: application/json" \
-    --data @deploy/squidex/$schema.schema.json
+    --data @DocryxDMS/squidex/$schema.schema.json
 done
 ```
 
 | Schema | Fields |
 | --- | --- |
-| `document-metadata` | `documentId` (string, required), `values` (JSON), `createdBy` (string, required); all invariant. |
+| `document-metadata` | One append-only entry per document version: audit (who, when, what), resulting state and hash; all invariant. See [DocryxDMS/docs/metadata.md](../DocryxDMS/docs/metadata.md). |
 | `document-types` | `code` (string, unique), `name` (string, **localized**), `sortOrder` (number), `isActive` (boolean). |
 | `metadata-fields` | same fields as `document-types`; `name` is the field label. |
 
@@ -40,7 +40,7 @@ for schema in document-types metadata-fields; do
   curl -X POST "http://localhost:8080/api/content/docryx/$schema/bulk" \
     -H "Authorization: Bearer $TOKEN" \
     -H "Content-Type: application/json" \
-    --data @deploy/squidex/$schema.seed.json
+    --data @DocryxDMS/squidex/$schema.seed.json
 done
 ```
 
@@ -51,7 +51,7 @@ of deleting it when documents already use its code.
 
 Create a client (Settings → Clients), for example `dms-service`, which becomes
 `docryx:dms-service`. Put the client id and secret into
-`src/Docryx.Desktop/appsettings.Local.json`:
+`Docryx.Desktop/appsettings.Local.json`:
 
 ```json
 {

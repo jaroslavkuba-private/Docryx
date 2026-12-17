@@ -3,34 +3,22 @@
 A small system for managing documents and other administrative tasks for a small business.
 
 Docryx is written in C# (.NET 10). It uses [Squidex](https://squidex.io) as a headless CMS
-for metadata and identity, MongoDB for document content, and an
+for metadata, reference data and identity, MongoDB for document content, and an
 [Avalonia](https://avaloniaui.net) desktop client.
 
-## Solution layout
+## Repository layout
 
-| Project | Purpose |
+Docryx consists of modules. Each module lives in its own folder with its sources, tests and docs;
+the repository root holds only the application that combines all modules, plus shared settings.
+
+| Path | Content |
 | --- | --- |
-| `src/Docryx.AD` | **DocryxAD** – user authentication and authorization. The first identity source is Squidex (app clients and their roles). |
-| `src/Docryx.DMS` | **DocryxDMS** – document management: versioned content in MongoDB, append-only metadata in Squidex. |
-| `src/Docryx.Desktop` | Avalonia desktop client (sign-in, document list, versions, metadata, content download). |
-| `tests/*` | xUnit v3 tests for DocryxAD and DocryxDMS. |
-| `deploy/` | `docker-compose.yml` for MongoDB + self-hosted Squidex, and the Squidex schema definition. |
-| `docs/` | Architecture and setup documentation. |
-
-## Core ideas
-
-- A **document** consists of **content** and **metadata**.
-- **Content** is stored in MongoDB under a generated id (description row + bytes in GridFS) and can be
-  read or streamed directly by that id.
-- Every document has a **type** from a fixed list maintained as a Squidex schema (`document-types`).
-- **Metadata** is append-only: entries are only ever added (stored in Squidex), never changed.
-- **Versioning** is an ascending series (1, 2, 3, …) of immutable version rows. Every row points to
-  one content and one metadata entry, and every document header points to its **current row**.
-
-- **Localization**: data in Squidex schemas uses Squidex's own localized fields; texts in the C# /
-  Avalonia code use resx resources (English and Czech). See [docs/localization.md](docs/localization.md).
-
-See [docs/architecture.md](docs/architecture.md) for details.
+| `Docryx.Desktop/` | Avalonia desktop application combining all modules. |
+| [`DocryxDMS/`](DocryxDMS/README.md) | Document management: immutable content, append-only metadata with audit, versioning. |
+| [`DocryxAD/`](DocryxAD/README.md) | Authentication and permissions (Squidex app clients for now). |
+| `deploy/` | `docker-compose.yml` for MongoDB and self-hosted Squidex (shared infrastructure). |
+| `docs/` | Cross-module docs: [Squidex setup](docs/squidex-setup.md), [localization](docs/localization.md). |
+| `Docryx.slnx`, `Directory.*.props`, `global.json` | Solution and shared build settings. |
 
 ## Getting started
 
@@ -49,21 +37,26 @@ cd ..
 dotnet build
 dotnet test
 
-# 4. Run the desktop client
-dotnet run --project src/Docryx.Desktop
+# 4. Run the desktop application
+dotnet run --project Docryx.Desktop
 ```
 
-The desktop client also has an **Offline demo** button that runs on in-memory stores, so the UI can
+The application also has an **Offline demo** button that runs on in-memory stores, so the UI can
 be tried without MongoDB or Squidex.
 
 Secrets (for example the DMS service client secret) belong in
-`src/Docryx.Desktop/appsettings.Local.json`, which is ignored by git:
+`Docryx.Desktop/appsettings.Local.json`, which is ignored by git:
 
 ```json
 {
   "Squidex": { "ServiceClientSecret": "..." }
 }
 ```
+
+## Localization
+
+Data in Squidex schemas uses Squidex's own localized fields; texts in the C# / Avalonia code use
+resx resources (English and Czech). See [docs/localization.md](docs/localization.md).
 
 ## License
 
