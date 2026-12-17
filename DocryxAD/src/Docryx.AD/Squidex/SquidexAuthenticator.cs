@@ -44,9 +44,9 @@ public sealed class SquidexAuthenticator(IOptions<SquidexAuthOptions> options) :
             // which tells us the client's role and permissions inside the app.
             app = await client.Apps.GetAppAsync(ct);
         }
-        catch (Exception ex) when (ex is SquidexException or HttpRequestException or InvalidOperationException)
+        catch (Exception ex) when (ex is SquidexException or HttpRequestException or InvalidOperationException or System.Security.SecurityException)
         {
-            throw new DocryxAuthenticationException("Squidex rejected the credentials or is unreachable.", ex);
+            throw new DocryxAuthenticationException($"Squidex at {options.Url} rejected the credentials or is unreachable: {ex.Message}", ex);
         }
 
         return ToUser(clientId, app.RoleName, options.Roles);

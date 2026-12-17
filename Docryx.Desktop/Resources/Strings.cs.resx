@@ -98,7 +98,7 @@
     <value>Metadata byla přidána jako verze {0}.</value>
   </data>
   <data name="Error_SignInFailed" xml:space="preserve">
-    <value>Přihlášení se nezdařilo. Zkontrolujte ID klienta, tajný klíč a adresu Squidexu.</value>
+    <value>Přihlášení se nezdařilo. Zkontrolujte ID klienta, tajný klíč a adresu Squidexu ({0}).</value>
   </data>
   <data name="Error_AccessDenied" xml:space="preserve">
     <value>K této akci nemáte oprávnění.</value>

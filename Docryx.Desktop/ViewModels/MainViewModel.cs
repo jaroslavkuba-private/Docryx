@@ -354,7 +354,7 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
             // Show every failure in the status bar (localized where we know the cause) instead of crashing.
             Status = ex switch
             {
-                DocryxAuthenticationException => Strings.Error_SignInFailed,
+                DocryxAuthenticationException => Text.Format(Strings.Error_SignInFailed, Composition.LoadConfiguration()["Squidex:Url"]),
                 ServiceConnectionException s => Text.Format(Strings.Error_ServiceConnection, s.InnerException?.Message),
                 DocryxAccessDeniedException => Strings.Error_AccessDenied,
                 UnknownReferenceException u => Text.Format(Strings.Error_UnknownType, u.Code),
