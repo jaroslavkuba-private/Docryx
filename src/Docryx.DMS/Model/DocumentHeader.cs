@@ -12,7 +12,7 @@ public sealed class DocumentHeader
     /// <summary>Human readable title.</summary>
     public required string Title { get; init; }
 
-    /// <summary>Code of the document type from the fixed list (<see cref="DocumentTypeDefinition"/>), e.g. "contract".</summary>
+    /// <summary>Code of the document type from the fixed list (Squidex schema <c>document-types</c>), e.g. "contract".</summary>
     public required string DocumentType { get; init; }
 
     /// <summary>Highest version number allocated so far (used to generate the ascending series).</summary>

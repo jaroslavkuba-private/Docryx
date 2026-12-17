@@ -24,6 +24,10 @@ public static class ServiceCollectionExtensions
         Configure(services, dms);
 
         services.AddSingleton<MongoContext>();
+        services.AddSingleton<SquidexClientFactory>();
+        services.AddSingleton<IReferenceDataProvider>(sp => new SquidexReferenceDataProvider(
+            sp.GetRequiredService<SquidexClientFactory>(),
+            sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SquidexMetadataOptions>>()));
         services.AddSingleton<IDocumentRepository, MongoDocumentRepository>();
         services.AddSingleton<IContentStore, MongoContentStore>();
         services.AddSingleton<IMetadataStore, SquidexMetadataStore>();
@@ -41,6 +45,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IDocumentRepository, InMemoryDocumentRepository>();
         services.AddSingleton<IContentStore, InMemoryContentStore>();
         services.AddSingleton<IMetadataStore>(_ => new InMemoryMetadataStore());
+        services.AddSingleton<IReferenceDataProvider, ConfiguredReferenceDataProvider>();
         services.AddSingleton<DocumentService>();
         return services;
     }

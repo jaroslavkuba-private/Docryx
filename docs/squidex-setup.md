@@ -8,22 +8,46 @@ These steps prepare a Squidex instance for Docryx. They assume the stack from
 Sign in with the admin account from `deploy/.env` and create an app named **`docryx`**
 (or set `Squidex:AppName` accordingly).
 
-## 2. Metadata schema
+Then add the languages under Settings → Languages: `en` (master) and `cs`. See
+[localization.md](localization.md).
 
-Create the schema from `deploy/squidex/document-metadata.schema.json`, either in the UI
-(Schemas → New → import JSON) or through the API:
+## 2. Schemas
+
+Create the three schemas from `deploy/squidex/`, either in the UI (Schemas → New → import JSON)
+or through the API:
 
 ```bash
-curl -X POST "http://localhost:8080/api/apps/docryx/schemas" \
-  -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/json" \
-  --data @deploy/squidex/document-metadata.schema.json
+for schema in document-metadata document-types metadata-fields; do
+  curl -X POST "http://localhost:8080/api/apps/docryx/schemas" \
+    -H "Authorization: Bearer $TOKEN" \
+    -H "Content-Type: application/json" \
+    --data @deploy/squidex/$schema.schema.json
+done
 ```
 
-Fields: `documentId` (string, required), `values` (JSON), `createdBy` (string, required).
-All fields are invariant (not localized).
+| Schema | Fields |
+| --- | --- |
+| `document-metadata` | `documentId` (string, required), `values` (JSON), `createdBy` (string, required); all invariant. |
+| `document-types` | `code` (string, unique), `name` (string, **localized**), `sortOrder` (number), `isActive` (boolean). |
+| `metadata-fields` | same fields as `document-types`; `name` is the field label. |
 
-## 3. DMS service client
+## 3. Starter data
+
+Import the starter document types and metadata fields (English and Czech names) with the bulk API:
+
+```bash
+for schema in document-types metadata-fields; do
+  curl -X POST "http://localhost:8080/api/content/docryx/$schema/bulk" \
+    -H "Authorization: Bearer $TOKEN" \
+    -H "Content-Type: application/json" \
+    --data @deploy/squidex/$schema.seed.json
+done
+```
+
+Afterwards, maintain both lists in the Squidex UI. Deactivate an entry (`isActive = false`) instead
+of deleting it when documents already use its code.
+
+## 4. DMS service client
 
 Create a client (Settings → Clients), for example `dms-service`, which becomes
 `docryx:dms-service`. Put the client id and secret into
@@ -40,10 +64,11 @@ Create a client (Settings → Clients), for example `dms-service`, which becomes
 
 To make metadata append-only on the server side as well, give this client a custom role
 (Settings → Roles) that may only **create**, **publish** and **read** contents of the
-`document-metadata` schema, but not update or delete them. Check the exact permission names
-in the role editor of your Squidex version.
+`document-metadata` schema, but not update or delete them, and that may **read**
+`document-types` and `metadata-fields`. Check the exact permission names in the role editor of
+your Squidex version.
 
-## 4. Users
+## 5. Users
 
 Each person who uses Docryx gets a client in the app (for example `docryx:alice`) with one of
 the built-in roles. DocryxAD maps the role to Docryx permissions:

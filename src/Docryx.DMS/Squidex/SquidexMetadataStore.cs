@@ -35,20 +35,10 @@ public sealed class SquidexMetadataStore : IMetadataStore
     private const int PageSize = 200;
     private readonly IContentsClient<MetadataContent, MetadataData> client;
 
-    /// <summary>Creates the store with a client for the configured service account.</summary>
-    public SquidexMetadataStore(IOptions<SquidexMetadataOptions> options)
+    /// <summary>Creates the store with the client of the configured service account.</summary>
+    public SquidexMetadataStore(SquidexClientFactory factory, IOptions<SquidexMetadataOptions> options)
     {
-        var o = options.Value;
-        var squidex = new SquidexClient(new SquidexOptions
-        {
-            Url = o.Url,
-            AppName = o.AppName,
-            ClientId = o.ServiceClientId,
-            ClientSecret = o.ServiceClientSecret,
-            IgnoreSelfSignedCertificates = o.IgnoreSelfSignedCertificates,
-        });
-
-        client = squidex.Contents<MetadataContent, MetadataData>(o.MetadataSchema);
+        client = factory.Client.Contents<MetadataContent, MetadataData>(options.Value.MetadataSchema);
     }
 
     /// <inheritdoc />

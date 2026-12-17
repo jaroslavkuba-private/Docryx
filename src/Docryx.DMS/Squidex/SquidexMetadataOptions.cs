@@ -24,6 +24,15 @@ public sealed class SquidexMetadataOptions
     /// <summary>Schema that stores the metadata entries.</summary>
     public string MetadataSchema { get; set; } = "document-metadata";
 
+    /// <summary>Schema with the fixed list of document types (localized names).</summary>
+    public string DocumentTypesSchema { get; set; } = "document-types";
+
+    /// <summary>Schema with known metadata fields (localized labels).</summary>
+    public string MetadataFieldsSchema { get; set; } = "metadata-fields";
+
+    /// <summary>How long reference lists read from Squidex are cached.</summary>
+    public TimeSpan ReferenceCacheDuration { get; set; } = TimeSpan.FromMinutes(5);
+
     /// <summary>Accept self-signed TLS certificates (development only).</summary>
     public bool IgnoreSelfSignedCertificates { get; set; }
 }

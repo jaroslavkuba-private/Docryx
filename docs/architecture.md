@@ -7,7 +7,7 @@ flowchart LR
     UI[Docryx.Desktop<br/>Avalonia] --> AD[DocryxAD<br/>authentication + permissions]
     UI --> DMS[DocryxDMS<br/>DocumentService]
     AD -->|app client + role| SQ[(Squidex)]
-    DMS -->|metadata entries| SQ
+    DMS -->|metadata entries, document types, metadata fields| SQ
     DMS -->|headers, versions, content| MG[(MongoDB<br/>database docryx)]
     SQ -->|own database| MG2[(MongoDB<br/>database squidex)]
 ```
@@ -98,20 +98,33 @@ flow into GridFS, without buffering the whole file in memory. `DmsOptions.MaxCon
 (default 2 GiB) is a safety limit; an upload that exceeds it is aborted and its partial chunks are
 deleted, and no version is created.
 
-### Document types
+### Reference lists in Squidex (document types, metadata fields)
 
-Document types are a fixed list configured in `Dms:DocumentTypes` (code + display name). If the
-configuration has no list, `DocumentTypeCatalog.Defaults` is used:
-`invoice-received`, `invoice-issued`, `contract`, `order`, `quote`, `delivery-note`, `receipt`,
-`bank-statement`, `correspondence`, `hr`, `other`. Creating a document with a code outside the list
-fails. The code is stored with the document, so a code must never be renamed once it is in use;
-only its display name may change.
+Reference lists are Squidex schemas, so they are edited and translated in the Squidex UI:
+
+| Schema | Purpose |
+| --- | --- |
+| `document-types` | The fixed list of document types. A new document must use an active code from it. |
+| `metadata-fields` | Known metadata keys with localized labels (used for display and for the field picker). Metadata keys outside this list are still allowed and shown by their key. |
+
+Both schemas have the same fields: `code` (invariant, unique), `name` (**localized**),
+`sortOrder` and `isActive`. The code is stored with documents and must never be renamed; only the
+name may change. Inactive entries cannot be chosen for new data, but existing documents still show
+their names. `SquidexReferenceDataProvider` reads the lists and caches them for 5 minutes
+(`Squidex:ReferenceCacheDuration`). The offline demo and the tests use
+`ConfiguredReferenceDataProvider` with the same starter lists that are in `deploy/squidex/*.seed.json`.
+
+Metadata *values* are language-neutral (for example invoice numbers, amounts and partner names) and
+are stored in the invariant `values` field of `document-metadata`.
+
+See [localization.md](localization.md) for how texts are translated.
 
 ## Desktop client
 
 `Docryx.Desktop` (Avalonia 12, MVVM via CommunityToolkit.Mvvm) offers sign-in with a Squidex client,
-an offline demo on in-memory stores, a document list, the version series with download of any
-version's content, and appending metadata.
+an offline demo on in-memory stores, a document list with localized type names, the version series
+with download of any version's content, and appending metadata through a picker of known fields.
+All UI texts come from resx resources (English and Czech).
 
 ## Open decisions
 

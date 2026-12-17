@@ -26,7 +26,7 @@ public sealed class FileDialogs(TopLevel owner)
     {
         var file = await owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = "Save content",
+            Title = Resources.Strings.Versions_SaveDialog,
             SuggestedFileName = suggestedName,
         });
 

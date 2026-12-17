@@ -22,10 +22,13 @@ for metadata and identity, MongoDB for document content, and an
 - A **document** consists of **content** and **metadata**.
 - **Content** is stored in MongoDB under a generated id (description row + bytes in GridFS) and can be
   read or streamed directly by that id.
-- Every document has a **type** from a fixed, configurable list (`Dms:DocumentTypes`).
+- Every document has a **type** from a fixed list maintained as a Squidex schema (`document-types`).
 - **Metadata** is append-only: entries are only ever added (stored in Squidex), never changed.
 - **Versioning** is an ascending series (1, 2, 3, …) of immutable version rows. Every row points to
   one content and one metadata entry, and every document header points to its **current row**.
+
+- **Localization**: data in Squidex schemas uses Squidex's own localized fields; texts in the C# /
+  Avalonia code use resx resources (English and Czech). See [docs/localization.md](docs/localization.md).
 
 See [docs/architecture.md](docs/architecture.md) for details.
 
@@ -39,7 +42,7 @@ cd deploy
 cp .env.example .env        # set the Squidex admin e-mail and password
 docker compose up -d
 
-# 2. Configure Squidex (app, schema, clients) – see docs/squidex-setup.md
+# 2. Configure Squidex (app, languages, schemas, starter data, clients) – see docs/squidex-setup.md
 
 # 3. Build and test
 cd ..

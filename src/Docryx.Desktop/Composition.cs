@@ -15,10 +15,13 @@ namespace Docryx.Desktop;
 /// </summary>
 public sealed class Composition
 {
-    private readonly IConfiguration configuration = new ConfigurationBuilder()
+    private readonly IConfiguration configuration = LoadConfiguration();
+
+    /// <summary>Reads appsettings.json and the untracked appsettings.Local.json (secrets, local overrides).</summary>
+    public static IConfiguration LoadConfiguration() => new ConfigurationBuilder()
         .SetBasePath(AppContext.BaseDirectory)
         .AddJsonFile("appsettings.json", optional: true)
-        .AddJsonFile("appsettings.Local.json", optional: true) // untracked, for secrets
+        .AddJsonFile("appsettings.Local.json", optional: true)
         .Build();
 
     /// <summary>Services backed by Squidex and MongoDB.</summary>
@@ -43,5 +46,5 @@ public sealed class Composition
     }
 
     /// <summary>The user used in demo mode (all permissions).</summary>
-    public static DocryxUser DemoUser { get; } = new("demo", "Demo user", "Owner", DocryxPermissions.All);
+    public static DocryxUser DemoUser { get; } = new("demo", "Demo", "Owner", DocryxPermissions.All);
 }

@@ -18,16 +18,24 @@ public sealed class DocumentService(
     IDocumentRepository documents,
     IContentStore contents,
     IMetadataStore metadata,
+    IReferenceDataProvider referenceData,
     IAccessControl access,
     IOptions<DmsOptions> options,
     TimeProvider? clock = null)
 {
     private readonly DmsOptions options = options.Value;
     private readonly TimeProvider clock = clock ?? TimeProvider.System;
-    private readonly DocumentTypeCatalog types = new(options.Value.DocumentTypes);
 
-    /// <summary>The fixed list of document types a new document can have.</summary>
-    public IReadOnlyList<DocumentTypeDefinition> DocumentTypes => types.All;
+    /// <summary>
+    /// The fixed list of document types (maintained in Squidex), ordered, including inactive ones
+    /// so that existing documents can still show their type name.
+    /// </summary>
+    public async Task<ReferenceCatalog> GetDocumentTypesAsync(CancellationToken ct = default) =>
+        new("document-types", await referenceData.GetDocumentTypesAsync(ct));
+
+    /// <summary>Known metadata fields with localized labels (maintained in Squidex).</summary>
+    public async Task<ReferenceCatalog> GetMetadataFieldsAsync(CancellationToken ct = default) =>
+        new("metadata-fields", await referenceData.GetMetadataFieldsAsync(ct));
 
     /// <summary>Creates a document together with version 1.</summary>
     public async Task<DocumentHeader> CreateAsync(DocryxUser user, NewDocument request, CancellationToken ct = default)
@@ -35,7 +43,7 @@ public sealed class DocumentService(
         access.Demand(user, DocryxPermissions.DocumentsWrite);
         ArgumentNullException.ThrowIfNull(request);
         ArgumentException.ThrowIfNullOrWhiteSpace(request.Title);
-        var documentType = types.Require(request.DocumentType);
+        var documentType = (await GetDocumentTypesAsync(ct)).RequireActive(request.DocumentType);
 
         var now = clock.GetUtcNow();
         var header = new DocumentHeader

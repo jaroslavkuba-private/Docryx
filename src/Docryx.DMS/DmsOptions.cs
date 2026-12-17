@@ -1,3 +1,5 @@
+using Docryx.DMS.Model;
+
 namespace Docryx.DMS;
 
 /// <summary>General DocryxDMS settings.</summary>
@@ -13,7 +15,18 @@ public sealed class DmsOptions
     public long MaxContentBytes { get; set; } = 2L * 1024 * 1024 * 1024;
 
     /// <summary>
-    /// The fixed list of document types. Empty means <see cref="DocumentTypeCatalog.Defaults"/>.
+    /// Language used when a localized text has no translation for the user's language
+    /// (should match the master language of the Squidex app). Applied to
+    /// <see cref="Localization.MasterLanguage"/> by the host at startup.
     /// </summary>
-    public List<Model.DocumentTypeDefinition> DocumentTypes { get; set; } = [];
+    public string MasterLanguage { get; set; } = "en";
+
+    /// <summary>
+    /// Document types for <see cref="ConfiguredReferenceDataProvider"/> (offline demo/tests).
+    /// Empty means the built-in starter list. In production the list comes from Squidex.
+    /// </summary>
+    public List<ReferenceItem> DocumentTypes { get; set; } = [];
+
+    /// <summary>Metadata fields for <see cref="ConfiguredReferenceDataProvider"/>; empty means the starter list.</summary>
+    public List<ReferenceItem> MetadataFields { get; set; } = [];
 }

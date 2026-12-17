@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Docryx.AD;
 using Docryx.DMS.InMemory;
@@ -18,7 +19,8 @@ public class DocumentServiceTests
 
     public DocumentServiceTests()
     {
-        sut = new DocumentService(documents, contents, metadata, new AccessControl(), Options.Create(new DmsOptions { MaxContentBytes = 1024 }));
+        var options = Options.Create(new DmsOptions { MaxContentBytes = 1024 });
+        sut = new DocumentService(documents, contents, metadata, new ConfiguredReferenceDataProvider(options), new AccessControl(), options);
     }
 
     private static ContentUpload Text(string text) => ContentUpload.FromBytes("note.txt", "text/plain", Encoding.UTF8.GetBytes(text));
@@ -120,7 +122,7 @@ public class DocumentServiceTests
     {
         var ct = TestContext.Current.CancellationToken;
 
-        await Assert.ThrowsAsync<UnknownDocumentTypeException>(() =>
+        await Assert.ThrowsAsync<UnknownReferenceException>(() =>
             sut.CreateAsync(Editor, new NewDocument("x", "invoice", Text("x")), ct));
 
         var created = await sut.CreateAsync(Editor, new NewDocument("x", " Contract ", Text("x")), ct);
@@ -128,20 +130,27 @@ public class DocumentServiceTests
     }
 
     [Fact]
-    public void Configured_document_types_replace_the_defaults()
+    public async Task Inactive_document_type_cannot_be_used_for_new_documents()
     {
-        var options = new DmsOptions { DocumentTypes = [new() { Code = "a", Name = "A" }] };
-        var service = new DocumentService(documents, contents, metadata, new AccessControl(), Options.Create(options));
+        var ct = TestContext.Current.CancellationToken;
+        var inactive = ReferenceItem.Create("old", 1, "Old", "Starý");
+        inactive.IsActive = false;
+        var options = Options.Create(new DmsOptions { DocumentTypes = [inactive, ReferenceItem.Create("new", 2, "New", "Nový")] });
+        var service = new DocumentService(documents, contents, metadata, new ConfiguredReferenceDataProvider(options), new AccessControl(), options);
 
-        Assert.Equal(["a"], service.DocumentTypes.Select(t => t.Code));
-        Assert.Equal(DocumentTypeCatalog.Defaults.Count, new DocumentTypeCatalog(null).All.Count);
+        var types = await service.GetDocumentTypesAsync(ct);
+        Assert.Equal(["new"], types.Active.Select(t => t.Code));
+        Assert.Equal("Old", types.Find("old")!.GetName(CultureInfo.GetCultureInfo("en")));
+
+        await Assert.ThrowsAsync<UnknownReferenceException>(() =>
+            service.CreateAsync(Editor, new NewDocument("x", "old", Text("x")), ct));
     }
 
     [Fact]
-    public void Duplicate_document_type_codes_are_rejected()
+    public void Duplicate_reference_codes_are_rejected()
     {
         Assert.Throws<InvalidOperationException>(() =>
-            new DocumentTypeCatalog([new() { Code = "a" }, new() { Code = "A" }]));
+            new ReferenceCatalog("t", [new() { Code = "a" }, new() { Code = "A" }]));
     }
 
     [Fact]
