@@ -27,11 +27,12 @@ public sealed class SquidexAuthenticator(IOptions<SquidexAuthOptions> options) :
             throw new DocryxAuthenticationException("Client id and secret are required.");
         }
 
+        var clientId = NormalizeClientId(credentials.ClientId, options.AppName);
         var client = new SquidexClient(new SquidexOptions
         {
             Url = options.Url,
             AppName = options.AppName,
-            ClientId = credentials.ClientId,
+            ClientId = clientId,
             ClientSecret = credentials.ClientSecret,
             IgnoreSelfSignedCertificates = options.IgnoreSelfSignedCertificates,
         });
@@ -48,7 +49,17 @@ public sealed class SquidexAuthenticator(IOptions<SquidexAuthOptions> options) :
             throw new DocryxAuthenticationException("Squidex rejected the credentials or is unreachable.", ex);
         }
 
-        return ToUser(credentials.ClientId, app.RoleName, options.Roles);
+        return ToUser(clientId, app.RoleName, options.Roles);
+    }
+
+    /// <summary>
+    /// Squidex app client ids have the form <c>{app}:{client}</c>. Users often type only the
+    /// client name (as shown in the Squidex UI), so the app prefix is added when missing.
+    /// </summary>
+    public static string NormalizeClientId(string clientId, string appName)
+    {
+        var trimmed = clientId.Trim();
+        return trimmed.Contains(':', StringComparison.Ordinal) ? trimmed : $"{appName}:{trimmed}";
     }
 
     /// <summary>Builds a <see cref="DocryxUser"/> from a Squidex client and its role.</summary>

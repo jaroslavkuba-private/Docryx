@@ -110,7 +110,15 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
             .AuthenticateAsync(new DocryxCredentials(ClientId, ClientSecret));
 
         ClientSecret = string.Empty;
-        await StartAsync(services, authenticated);
+        try
+        {
+            await StartAsync(services, authenticated);
+        }
+        catch (Exception ex) when (ex is not DocryxAccessDeniedException)
+        {
+            // Sign-in worked, but the DMS could not reach Squidex/MongoDB with its own settings.
+            throw new ServiceConnectionException(ex);
+        }
     });
 
     [RelayCommand]
@@ -347,6 +355,7 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
             Status = ex switch
             {
                 DocryxAuthenticationException => Strings.Error_SignInFailed,
+                ServiceConnectionException s => Text.Format(Strings.Error_ServiceConnection, s.InnerException?.Message),
                 DocryxAccessDeniedException => Strings.Error_AccessDenied,
                 UnknownReferenceException u => Text.Format(Strings.Error_UnknownType, u.Code),
                 DMS.Abstractions.DocumentDeletedException => Strings.Error_DocumentDeleted,
@@ -356,6 +365,9 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
         }
     }
 }
+
+/// <summary>Sign-in succeeded but loading data with the DMS service settings failed.</summary>
+internal sealed class ServiceConnectionException(Exception inner) : Exception(inner.Message, inner);
 
 /// <summary>Formats resource strings with the current UI culture.</summary>
 internal static class Text

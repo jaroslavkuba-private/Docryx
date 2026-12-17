@@ -164,4 +164,7 @@
   <data name="Error_DocumentDeleted" xml:space="preserve">
     <value>The document is deleted. Restore it first.</value>
   </data>
+  <data name="Error_ServiceConnection" xml:space="preserve">
+    <value>Signed in, but loading data failed. Check Squidex:ServiceClientId / ServiceClientSecret and Mongo:ConnectionString in appsettings.Local.json. Details: {0}</value>
+  </data>
 </root>
