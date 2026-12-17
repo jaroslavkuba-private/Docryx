@@ -41,6 +41,15 @@ empty database.
 
    Open <http://localhost:8080> and sign in with that e-mail and password.
 
+If `docker compose up` fails with `Bind for ...:27017 failed: port is already allocated`, another
+MongoDB already runs on your machine. Set `MONGO_PORT=27018` in `deploy/.env`, run
+`docker compose up -d` again, and point the application to that port in
+`Docryx.Desktop/appsettings.Local.json`:
+
+```json
+{ "Mongo": { "ConnectionString": "mongodb://localhost:27018" } }
+```
+
 Changing `.env` later does **not** change an existing password. Either change it in Squidex
 (profile → password), or set `SQUIDEX_ADMIN_RECREATE=true` in `.env`, run `docker compose up -d`,
 sign in, and set it back to `false`. A completely fresh start (deletes all data) is
