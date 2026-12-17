@@ -20,8 +20,9 @@ for metadata and identity, MongoDB for document content, and an
 ## Core ideas
 
 - A **document** consists of **content** and **metadata**.
-- **Content** is stored directly as a row of a MongoDB collection under a generated id and can be
-  read directly by that id.
+- **Content** is stored in MongoDB under a generated id (description row + bytes in GridFS) and can be
+  read or streamed directly by that id.
+- Every document has a **type** from a fixed, configurable list (`Dms:DocumentTypes`).
 - **Metadata** is append-only: entries are only ever added (stored in Squidex), never changed.
 - **Versioning** is an ascending series (1, 2, 3, …) of immutable version rows. Every row points to
   one content and one metadata entry, and every document header points to its **current row**.

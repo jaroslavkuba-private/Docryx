@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using Docryx.AD;
 using Docryx.DMS.Abstractions;
 using Docryx.DMS.Model;
@@ -25,6 +24,10 @@ public sealed class DocumentService(
 {
     private readonly DmsOptions options = options.Value;
     private readonly TimeProvider clock = clock ?? TimeProvider.System;
+    private readonly DocumentTypeCatalog types = new(options.Value.DocumentTypes);
+
+    /// <summary>The fixed list of document types a new document can have.</summary>
+    public IReadOnlyList<DocumentTypeDefinition> DocumentTypes => types.All;
 
     /// <summary>Creates a document together with version 1.</summary>
     public async Task<DocumentHeader> CreateAsync(DocryxUser user, NewDocument request, CancellationToken ct = default)
@@ -32,13 +35,14 @@ public sealed class DocumentService(
         access.Demand(user, DocryxPermissions.DocumentsWrite);
         ArgumentNullException.ThrowIfNull(request);
         ArgumentException.ThrowIfNullOrWhiteSpace(request.Title);
+        var documentType = types.Require(request.DocumentType);
 
         var now = clock.GetUtcNow();
         var header = new DocumentHeader
         {
             Id = IdGenerator.NewId(),
             Title = request.Title.Trim(),
-            DocumentType = request.DocumentType,
+            DocumentType = documentType.Code,
             CreatedAt = now,
             CreatedBy = user.Id,
             ModifiedAt = now,
@@ -142,10 +146,27 @@ public sealed class DocumentService(
     /// <summary>
     /// Direct content access by content id, without going through the document header.
     /// </summary>
+    /// <remarks>Loads all bytes into memory; prefer <see cref="OpenContentAsync"/> for large files.</remarks>
     public Task<DocumentContent?> GetContentAsync(DocryxUser user, string contentId, CancellationToken ct = default)
     {
         access.Demand(user, DocryxPermissions.ContentRead);
-        return contents.GetAsync(contentId, ct);
+        return LoadContentAsync(contentId, ct);
+    }
+
+    /// <summary>
+    /// Direct streaming access by content id. The caller must dispose the returned value.
+    /// </summary>
+    public Task<ContentStream?> OpenContentAsync(DocryxUser user, string contentId, CancellationToken ct = default)
+    {
+        access.Demand(user, DocryxPermissions.ContentRead);
+        return OpenAsync(contentId, ct);
+    }
+
+    /// <summary>Returns the description of a content (name, type, size, hash) without its bytes.</summary>
+    public Task<ContentInfo?> GetContentInfoAsync(DocryxUser user, string contentId, CancellationToken ct = default)
+    {
+        access.Demand(user, DocryxPermissions.ContentRead);
+        return contents.GetInfoAsync(contentId, ct);
     }
 
     /// <summary>Returns the content of the current version of a document.</summary>
@@ -153,7 +174,7 @@ public sealed class DocumentService(
     {
         access.Demand(user, DocryxPermissions.ContentRead);
         var header = await RequireAsync(documentId, ct);
-        return header.CurrentContentId is null ? null : await contents.GetAsync(header.CurrentContentId, ct);
+        return header.CurrentContentId is null ? null : await LoadContentAsync(header.CurrentContentId, ct);
     }
 
     /// <summary>Returns the content of a specific version of a document.</summary>
@@ -161,36 +182,69 @@ public sealed class DocumentService(
     {
         access.Demand(user, DocryxPermissions.ContentRead);
         var version = await documents.GetVersionAsync(documentId, number, ct);
-        return version is null ? null : await contents.GetAsync(version.ContentId, ct);
+        return version is null ? null : await LoadContentAsync(version.ContentId, ct);
     }
 
     private async Task<string> StoreContentAsync(DocryxUser user, string documentId, ContentUpload upload, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(upload);
         ArgumentException.ThrowIfNullOrWhiteSpace(upload.FileName);
-        ArgumentNullException.ThrowIfNull(upload.Data);
+        ArgumentNullException.ThrowIfNull(upload.Content);
 
-        if (upload.Data.LongLength > options.MaxContentBytes)
-        {
-            throw new ArgumentException(
-                $"Content is {upload.Data.LongLength} bytes; the limit is {options.MaxContentBytes} bytes.", nameof(upload));
-        }
+        var contentId = IdGenerator.NewId();
 
-        var content = new DocumentContent
+        // Bytes are streamed into the store; size and hash are computed on the way through.
+        await using var hashing = new LimitedHashingStream(upload.Content, options.MaxContentBytes);
+        await contents.UploadAsync(contentId, upload.FileName, hashing, ct);
+
+        await contents.InsertInfoAsync(new ContentInfo
         {
-            Id = IdGenerator.NewId(),
+            Id = contentId,
             DocumentId = documentId,
             FileName = upload.FileName,
             MediaType = string.IsNullOrWhiteSpace(upload.MediaType) ? "application/octet-stream" : upload.MediaType,
-            Length = upload.Data.LongLength,
-            Sha256 = Convert.ToHexStringLower(SHA256.HashData(upload.Data)),
-            Data = upload.Data,
+            Length = hashing.BytesRead,
+            Sha256 = hashing.Sha256,
             CreatedAt = clock.GetUtcNow(),
             CreatedBy = user.Id,
-        };
+        }, ct);
 
-        await contents.InsertAsync(content, ct);
-        return content.Id;
+        return contentId;
+    }
+
+    private async Task<DocumentContent?> LoadContentAsync(string contentId, CancellationToken ct)
+    {
+        await using var content = await OpenAsync(contentId, ct);
+        if (content is null)
+        {
+            return null;
+        }
+
+        using var buffer = new MemoryStream();
+        await content.Stream.CopyToAsync(buffer, ct);
+        var info = content.Info;
+        return new DocumentContent
+        {
+            Id = info.Id,
+            DocumentId = info.DocumentId,
+            FileName = info.FileName,
+            MediaType = info.MediaType,
+            Length = info.Length,
+            Sha256 = info.Sha256,
+            CreatedAt = info.CreatedAt,
+            CreatedBy = info.CreatedBy,
+            Data = buffer.ToArray(),
+        };
+    }
+
+    private async Task<ContentStream?> OpenAsync(string contentId, CancellationToken ct)
+    {
+        if (await contents.GetInfoAsync(contentId, ct) is not { } info)
+        {
+            return null;
+        }
+
+        return await contents.OpenReadAsync(contentId, ct) is { } stream ? new ContentStream(info, stream) : null;
     }
 
     private async Task<DocumentVersion> AppendVersionAsync(

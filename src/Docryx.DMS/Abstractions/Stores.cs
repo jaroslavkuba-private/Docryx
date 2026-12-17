@@ -40,17 +40,24 @@ public interface IDocumentRepository
 
 /// <summary>
 /// Stores document content keyed by a generated id and allows direct access to it.
+/// Content is immutable: it is written once and never changed.
 /// </summary>
 public interface IContentStore
 {
-    /// <summary>Stores a new content row. Content rows are immutable.</summary>
-    Task InsertAsync(DocumentContent content, CancellationToken ct = default);
+    /// <summary>
+    /// Writes the bytes of a new content under <paramref name="contentId"/>.
+    /// If writing fails, any partially written bytes are removed.
+    /// </summary>
+    Task UploadAsync(string contentId, string fileName, Stream data, CancellationToken ct = default);
 
-    /// <summary>Loads content including its bytes, or null.</summary>
-    Task<DocumentContent?> GetAsync(string contentId, CancellationToken ct = default);
+    /// <summary>Stores the description row of content previously written by <see cref="UploadAsync"/>.</summary>
+    Task InsertInfoAsync(ContentInfo info, CancellationToken ct = default);
 
-    /// <summary>Loads content description without bytes, or null.</summary>
+    /// <summary>Loads the content description, or null.</summary>
     Task<ContentInfo?> GetInfoAsync(string contentId, CancellationToken ct = default);
+
+    /// <summary>Opens the content bytes for reading, or returns null if they do not exist.</summary>
+    Task<Stream?> OpenReadAsync(string contentId, CancellationToken ct = default);
 }
 
 /// <summary>

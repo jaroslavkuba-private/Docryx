@@ -26,7 +26,14 @@
         <DockPanel>
           <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,8">
             <TextBox PlaceholderText="Title" Text="{Binding NewTitle}" />
-            <TextBox PlaceholderText="Type (invoice, contract, …)" Text="{Binding NewType}" />
+            <ComboBox HorizontalAlignment="Stretch" PlaceholderText="Document type"
+                      ItemsSource="{Binding DocumentTypes}" SelectedItem="{Binding NewType}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="model:DocumentTypeDefinition">
+                  <TextBlock Text="{Binding Name}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
             <StackPanel Orientation="Horizontal" Spacing="6">
               <Button Content="New document…" Command="{Binding CreateDocumentCommand}" />
               <Button Content="Refresh" Command="{Binding RefreshCommand}" />

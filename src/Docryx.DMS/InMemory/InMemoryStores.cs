@@ -98,26 +98,41 @@ public sealed class InMemoryDocumentRepository : IDocumentRepository
 /// <summary>Process-local <see cref="IContentStore"/>.</summary>
 public sealed class InMemoryContentStore : IContentStore
 {
-    private readonly ConcurrentDictionary<string, DocumentContent> items = new();
+    private readonly ConcurrentDictionary<string, byte[]> bytes = new();
+    private readonly ConcurrentDictionary<string, ContentInfo> infos = new();
 
     /// <inheritdoc />
-    public Task InsertAsync(DocumentContent content, CancellationToken ct = default)
+    public async Task UploadAsync(string contentId, string fileName, Stream data, CancellationToken ct = default)
     {
-        if (!items.TryAdd(content.Id, content))
+        using var buffer = new MemoryStream();
+        await data.CopyToAsync(buffer, ct);
+        if (!bytes.TryAdd(contentId, buffer.ToArray()))
         {
-            throw new InvalidOperationException($"Content '{content.Id}' already exists.");
+            throw new InvalidOperationException($"Content '{contentId}' already exists.");
+        }
+    }
+
+    /// <inheritdoc />
+    public Task InsertInfoAsync(ContentInfo info, CancellationToken ct = default)
+    {
+        if (!infos.TryAdd(info.Id, info))
+        {
+            throw new InvalidOperationException($"Content '{info.Id}' already exists.");
         }
 
         return Task.CompletedTask;
     }
 
     /// <inheritdoc />
-    public Task<DocumentContent?> GetAsync(string contentId, CancellationToken ct = default) =>
-        Task.FromResult(items.TryGetValue(contentId, out var c) ? c : null);
+    public Task<ContentInfo?> GetInfoAsync(string contentId, CancellationToken ct = default) =>
+        Task.FromResult(infos.TryGetValue(contentId, out var info) ? info : null);
 
     /// <inheritdoc />
-    public async Task<ContentInfo?> GetInfoAsync(string contentId, CancellationToken ct = default) =>
-        await GetAsync(contentId, ct);
+    public Task<Stream?> OpenReadAsync(string contentId, CancellationToken ct = default) =>
+        Task.FromResult<Stream?>(bytes.TryGetValue(contentId, out var data) ? new MemoryStream(data, writable: false) : null);
+
+    /// <summary>Number of stored blobs (for tests).</summary>
+    internal int BlobCount => bytes.Count;
 }
 
 /// <summary>Process-local append-only <see cref="IMetadataStore"/>.</summary>

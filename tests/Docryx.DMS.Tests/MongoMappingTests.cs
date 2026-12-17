@@ -20,6 +20,7 @@ public class MongoMappingTests
         {
             Id = IdGenerator.NewId(),
             Title = "Contract",
+            DocumentType = "contract",
             LastVersion = 3,
             CurrentVersion = 3,
             CurrentContentId = "c3",
@@ -52,16 +53,19 @@ public class MongoMappingTests
     }
 
     [Fact]
-    public void Content_round_trips_with_bytes()
+    public void Content_info_round_trips_without_bytes()
     {
-        var content = new DocumentContent
+        var info = new ContentInfo
         {
             Id = "c1", DocumentId = "d", FileName = "a.pdf", MediaType = "application/pdf",
-            Length = 3, Sha256 = "x", Data = [1, 2, 3], CreatedBy = "u",
+            Length = 3, Sha256 = "x", CreatedBy = "u",
         };
 
-        var back = BsonSerializer.Deserialize<DocumentContent>(content.ToBsonDocument());
-        Assert.Equal(content.Data, back.Data);
-        Assert.Equal("c1", back.Id);
+        var bson = info.ToBsonDocument();
+        Assert.Equal("c1", bson["_id"].AsString);
+
+        var back = BsonSerializer.Deserialize<ContentInfo>(bson);
+        Assert.Equal(info.FileName, back.FileName);
+        Assert.Equal(3, back.Length);
     }
 }

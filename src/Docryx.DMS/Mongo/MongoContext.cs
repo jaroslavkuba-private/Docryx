@@ -4,6 +4,7 @@ using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
 using MongoDB.Bson.Serialization.Serializers;
 using MongoDB.Driver;
+using MongoDB.Driver.GridFS;
 
 namespace Docryx.DMS.Mongo;
 
@@ -24,7 +25,8 @@ public sealed class MongoContext
         var database = new MongoClient(o.ConnectionString).GetDatabase(o.Database);
         Documents = database.GetCollection<DocumentHeader>(o.DocumentsCollection);
         Versions = database.GetCollection<DocumentVersion>(o.VersionsCollection);
-        Contents = database.GetCollection<DocumentContent>(o.ContentsCollection);
+        Contents = database.GetCollection<ContentInfo>(o.ContentsCollection);
+        ContentBucket = new GridFSBucket<string>(database, new GridFSBucketOptions { BucketName = o.ContentBucket });
     }
 
     /// <summary>Document headers.</summary>
@@ -33,8 +35,11 @@ public sealed class MongoContext
     /// <summary>Version rows.</summary>
     public IMongoCollection<DocumentVersion> Versions { get; }
 
-    /// <summary>Content rows.</summary>
-    public IMongoCollection<DocumentContent> Contents { get; }
+    /// <summary>Content description rows.</summary>
+    public IMongoCollection<ContentInfo> Contents { get; }
+
+    /// <summary>GridFS bucket with the content bytes; file id = content id.</summary>
+    public IGridFSBucket<string> ContentBucket { get; }
 
     /// <summary>Creates the indexes Docryx relies on. Safe to call repeatedly.</summary>
     public async Task EnsureIndexesAsync(CancellationToken ct = default)
@@ -46,8 +51,8 @@ public sealed class MongoContext
             cancellationToken: ct);
 
         await Contents.Indexes.CreateOneAsync(
-            new CreateIndexModel<DocumentContent>(
-                Builders<DocumentContent>.IndexKeys.Ascending(c => c.DocumentId),
+            new CreateIndexModel<ContentInfo>(
+                Builders<ContentInfo>.IndexKeys.Ascending(c => c.DocumentId),
                 new CreateIndexOptions { Name = "documentId" }),
             cancellationToken: ct);
 
@@ -93,12 +98,6 @@ public sealed class MongoContext
                 m.AutoMap();
                 m.MapIdMember(x => x.Id);
                 m.MapMember(x => x.CreatedAt).SetSerializer(dateSerializer);
-                m.SetIgnoreExtraElements(true);
-            });
-
-            BsonClassMap.RegisterClassMap<DocumentContent>(m =>
-            {
-                m.AutoMap();
                 m.SetIgnoreExtraElements(true);
             });
 

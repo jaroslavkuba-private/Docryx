@@ -21,10 +21,10 @@ public class DocumentServiceTests
         sut = new DocumentService(documents, contents, metadata, new AccessControl(), Options.Create(new DmsOptions { MaxContentBytes = 1024 }));
     }
 
-    private static ContentUpload Text(string text) => new("note.txt", "text/plain", Encoding.UTF8.GetBytes(text));
+    private static ContentUpload Text(string text) => ContentUpload.FromBytes("note.txt", "text/plain", Encoding.UTF8.GetBytes(text));
 
     private Task<DocumentHeader> CreateAsync() =>
-        sut.CreateAsync(Editor, new NewDocument("Invoice 2026/001", "invoice", Text("v1"),
+        sut.CreateAsync(Editor, new NewDocument("Invoice 2026/001", "invoice-received", Text("v1"),
             new Dictionary<string, string> { ["supplier"] = "ACME" }), TestContext.Current.CancellationToken);
 
     [Fact]
@@ -100,19 +100,69 @@ public class DocumentServiceTests
     }
 
     [Fact]
+    public async Task Content_can_be_streamed_and_info_matches_bytes()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var header = await CreateAsync();
+
+        await using var opened = await sut.OpenContentAsync(Reader, header.CurrentContentId!, ct);
+        using var reader = new StreamReader(opened!.Stream);
+        Assert.Equal("v1", await reader.ReadToEndAsync(ct));
+        Assert.Equal(2, opened.Info.Length);
+        Assert.Equal("note.txt", opened.Info.FileName);
+
+        var info = await sut.GetContentInfoAsync(Reader, header.CurrentContentId!, ct);
+        Assert.Equal(Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData("v1"u8.ToArray())), info!.Sha256);
+    }
+
+    [Fact]
+    public async Task Unknown_document_type_is_rejected_and_code_is_normalized()
+    {
+        var ct = TestContext.Current.CancellationToken;
+
+        await Assert.ThrowsAsync<UnknownDocumentTypeException>(() =>
+            sut.CreateAsync(Editor, new NewDocument("x", "invoice", Text("x")), ct));
+
+        var created = await sut.CreateAsync(Editor, new NewDocument("x", " Contract ", Text("x")), ct);
+        Assert.Equal("contract", created.DocumentType);
+    }
+
+    [Fact]
+    public void Configured_document_types_replace_the_defaults()
+    {
+        var options = new DmsOptions { DocumentTypes = [new() { Code = "a", Name = "A" }] };
+        var service = new DocumentService(documents, contents, metadata, new AccessControl(), Options.Create(options));
+
+        Assert.Equal(["a"], service.DocumentTypes.Select(t => t.Code));
+        Assert.Equal(DocumentTypeCatalog.Defaults.Count, new DocumentTypeCatalog(null).All.Count);
+    }
+
+    [Fact]
+    public void Duplicate_document_type_codes_are_rejected()
+    {
+        Assert.Throws<InvalidOperationException>(() =>
+            new DocumentTypeCatalog([new() { Code = "a" }, new() { Code = "A" }]));
+    }
+
+    [Fact]
     public async Task Reader_cannot_write()
     {
         await Assert.ThrowsAsync<DocryxAccessDeniedException>(() =>
-            sut.CreateAsync(Reader, new NewDocument("x", null, Text("x")), TestContext.Current.CancellationToken));
+            sut.CreateAsync(Reader, new NewDocument("x", "other", Text("x")), TestContext.Current.CancellationToken));
     }
 
     [Fact]
     public async Task Oversized_content_is_rejected()
     {
-        var big = new ContentUpload("big.bin", "application/octet-stream", new byte[2048]);
+        var ct = TestContext.Current.CancellationToken;
+        var header = await CreateAsync();
+        var big = ContentUpload.FromBytes("big.bin", "application/octet-stream", new byte[2048]);
 
-        await Assert.ThrowsAsync<ArgumentException>(() =>
-            sut.CreateAsync(Editor, new NewDocument("big", null, big), TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<ContentTooLargeException>(() => sut.AddContentAsync(Editor, header.Id, big, ct: ct));
+
+        // Nothing of the rejected upload is kept and the document still points to version 1.
+        Assert.Equal(1, contents.BlobCount);
+        Assert.Equal(1, (await sut.GetAsync(Reader, header.Id, ct))!.CurrentVersion);
     }
 
     [Fact]

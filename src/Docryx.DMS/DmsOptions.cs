@@ -7,8 +7,13 @@ public sealed class DmsOptions
     public const string SectionName = "Dms";
 
     /// <summary>
-    /// Largest content accepted, in bytes. Content is stored inline in a MongoDB document,
-    /// which is limited to 16 MB, so the default leaves room for the other fields.
+    /// Largest content accepted, in bytes (default 2 GiB). Content is stored in GridFS,
+    /// so there is no technical 16 MB limit; this is a safety limit only.
     /// </summary>
-    public long MaxContentBytes { get; set; } = 15 * 1024 * 1024;
+    public long MaxContentBytes { get; set; } = 2L * 1024 * 1024 * 1024;
+
+    /// <summary>
+    /// The fixed list of document types. Empty means <see cref="DocumentTypeCatalog.Defaults"/>.
+    /// </summary>
+    public List<Model.DocumentTypeDefinition> DocumentTypes { get; set; } = [];
 }

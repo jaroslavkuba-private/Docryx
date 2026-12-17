@@ -12,8 +12,8 @@ public sealed class DocumentHeader
     /// <summary>Human readable title.</summary>
     public required string Title { get; init; }
 
-    /// <summary>Free-form document type, e.g. "invoice" or "contract".</summary>
-    public string? DocumentType { get; init; }
+    /// <summary>Code of the document type from the fixed list (<see cref="DocumentTypeDefinition"/>), e.g. "contract".</summary>
+    public required string DocumentType { get; init; }
 
     /// <summary>Highest version number allocated so far (used to generate the ascending series).</summary>
     public long LastVersion { get; init; }

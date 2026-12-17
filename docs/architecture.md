@@ -47,9 +47,10 @@ erDiagram
 
 | Entity | Store | Notes |
 | --- | --- | --- |
-| `DocumentHeader` | MongoDB `documents` | Title, type, `LastVersion` (counter), `CurrentVersion` (pointer to the current row), denormalized `CurrentContentId` / `CurrentMetadataId`. |
+| `DocumentHeader` | MongoDB `documents` | Title, type code (fixed list), `LastVersion` (counter), `CurrentVersion` (pointer to the current row), denormalized `CurrentContentId` / `CurrentMetadataId`. |
 | `DocumentVersion` | MongoDB `document_versions` | Immutable row: `Number` (1, 2, 3, …), `ContentId`, `MetadataId`, `Change` (`Created`, `Content`, `Metadata`), author, time, comment. Unique index on (`DocumentId`, `Number`). |
-| `DocumentContent` | MongoDB `document_contents` | `_id` = generated id, bytes stored inline, file name, MIME type, length, SHA-256. Immutable. |
+| `ContentInfo` | MongoDB `document_contents` | `_id` = generated content id, file name, MIME type, length, SHA-256. Immutable. |
+| content bytes | MongoDB GridFS bucket `document_content` | GridFS file id = the same content id. Immutable. |
 | `MetadataEntry` | Squidex schema `document-metadata` | Append-only snapshot of all key/value pairs of a document at that moment. |
 
 Ids are time-ordered GUIDs (version 7) rendered as 32 hex characters.
@@ -80,15 +81,31 @@ deletes are impossible.
 
 ### Direct content access
 
-- `GetContentAsync(user, contentId)` – by content id, without going through the document.
+Content is addressed by its generated id. The description row and the GridFS file share that id,
+so content can be read without going through the document header.
+
+- `OpenContentAsync(user, contentId)` – streams the bytes (for large files); dispose the result.
+- `GetContentInfoAsync(user, contentId)` – name, type, size and hash without the bytes.
+- `GetContentAsync(user, contentId)` – loads all bytes into memory (convenient for small files).
 - `GetVersionContentAsync(user, documentId, number)` – content of a specific version.
 - `GetCurrentContentAsync(user, documentId)` – content the current pointer refers to.
 
-### Limits
+### Content storage and limits
 
-Content is stored inline in a MongoDB document, which is limited to 16 MB. `DmsOptions.MaxContentBytes`
-(default 15 MB) rejects larger uploads. If larger files are needed, `IContentStore` can be implemented
-with MongoDB GridFS without changing the rest of the system.
+Bytes are stored in GridFS, which splits them into chunks, so the 16 MB limit of a single MongoDB
+document does not apply. Uploads are streamed: the size and SHA-256 are computed while the bytes
+flow into GridFS, without buffering the whole file in memory. `DmsOptions.MaxContentBytes`
+(default 2 GiB) is a safety limit; an upload that exceeds it is aborted and its partial chunks are
+deleted, and no version is created.
+
+### Document types
+
+Document types are a fixed list configured in `Dms:DocumentTypes` (code + display name). If the
+configuration has no list, `DocumentTypeCatalog.Defaults` is used:
+`invoice-received`, `invoice-issued`, `contract`, `order`, `quote`, `delivery-note`, `receipt`,
+`bank-statement`, `correspondence`, `hr`, `other`. Creating a document with a code outside the list
+fails. The code is stored with the document, so a code must never be renamed once it is in use;
+only its display name may change.
 
 ## Desktop client
 
@@ -100,5 +117,4 @@ version's content, and appending metadata.
 
 - Squidex is assumed **self-hosted** (see `deploy/docker-compose.yml`); Squidex Cloud works as well by
   changing `Squidex:Url`.
-- Document types are a free-form string for now (e.g. `invoice`, `contract`).
 - The DMS writes metadata with one service client and records the acting user in `createdBy`.

@@ -18,6 +18,9 @@ public sealed class MongoOptions
     /// <summary>Collection with the version rows.</summary>
     public string VersionsCollection { get; set; } = "document_versions";
 
-    /// <summary>Collection with the content rows (the bytes).</summary>
+    /// <summary>Collection with the content description rows (id, name, type, size, hash).</summary>
     public string ContentsCollection { get; set; } = "document_contents";
+
+    /// <summary>GridFS bucket holding the content bytes (collections <c>{bucket}.files</c> and <c>{bucket}.chunks</c>).</summary>
+    public string ContentBucket { get; set; } = "document_content";
 }

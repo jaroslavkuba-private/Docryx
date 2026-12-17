@@ -1,7 +1,8 @@
 namespace Docryx.DMS.Model;
 
 /// <summary>
-/// Describes a stored content blob without loading its bytes.
+/// Describes a stored content blob. This is the row of the content collection;
+/// the bytes themselves live in GridFS under the same id.
 /// </summary>
 public class ContentInfo
 {
@@ -31,10 +32,25 @@ public class ContentInfo
 }
 
 /// <summary>
-/// A content blob including its bytes. Stored directly as a row of the MongoDB content collection.
+/// Content description together with all its bytes loaded into memory.
+/// Convenient for small files; use <see cref="ContentStream"/> for large ones.
 /// </summary>
 public sealed class DocumentContent : ContentInfo
 {
     /// <summary>The raw bytes.</summary>
     public required byte[] Data { get; init; }
+}
+
+/// <summary>
+/// Content description with an open, readable stream of the bytes. Dispose it when done.
+/// </summary>
+/// <param name="Info">The content description.</param>
+/// <param name="Stream">Readable stream positioned at the first byte.</param>
+public sealed record ContentStream(ContentInfo Info, Stream Stream) : IAsyncDisposable, IDisposable
+{
+    /// <inheritdoc />
+    public ValueTask DisposeAsync() => Stream.DisposeAsync();
+
+    /// <inheritdoc />
+    public void Dispose() => Stream.Dispose();
 }

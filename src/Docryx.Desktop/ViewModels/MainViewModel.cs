@@ -39,7 +39,7 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
     private string newTitle = string.Empty;
 
     [ObservableProperty]
-    private string newType = string.Empty;
+    private DocumentTypeDefinition? newType;
 
     [ObservableProperty]
     private string metadataKey = string.Empty;
@@ -52,6 +52,9 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
 
     /// <summary>True until the user signs in.</summary>
     public bool IsSignedOut => !IsSignedIn;
+
+    /// <summary>The fixed list of document types offered when creating a document.</summary>
+    public ObservableCollection<DocumentTypeDefinition> DocumentTypes { get; } = [];
 
     /// <summary>Documents visible to the user.</summary>
     public ObservableCollection<DocumentHeader> Documents { get; } = [];
@@ -101,9 +104,9 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
     [RelayCommand]
     private async Task CreateDocumentAsync()
     {
-        if (string.IsNullOrWhiteSpace(NewTitle))
+        if (string.IsNullOrWhiteSpace(NewTitle) || NewType is null)
         {
-            Status = "Enter a title first.";
+            Status = "Enter a title and choose a document type first.";
             return;
         }
 
@@ -115,10 +118,11 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
 
         await RunAsync(async () =>
         {
+            await using var stream = file.Value.Stream;
             var created = await Service.CreateAsync(User, new NewDocument(
                 NewTitle,
-                string.IsNullOrWhiteSpace(NewType) ? null : NewType,
-                new ContentUpload(file.Value.Name, MediaTypes.FromFileName(file.Value.Name), file.Value.Data)));
+                NewType.Code,
+                new ContentUpload(file.Value.Name, MediaTypes.FromFileName(file.Value.Name), stream)));
 
             NewTitle = string.Empty;
             await RefreshCoreAsync(created.Id);
@@ -142,8 +146,9 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
 
         await RunAsync(async () =>
         {
+            await using var stream = file.Value.Stream;
             var version = await Service.AddContentAsync(User, document.Id,
-                new ContentUpload(file.Value.Name, MediaTypes.FromFileName(file.Value.Name), file.Value.Data));
+                new ContentUpload(file.Value.Name, MediaTypes.FromFileName(file.Value.Name), stream));
             await RefreshCoreAsync(document.Id);
             Status = $"Version {version.Number} added.";
         });
@@ -177,10 +182,10 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
 
         await RunAsync(async () =>
         {
-            var content = await Service.GetContentAsync(User, row.ContentId);
-            if (content is not null && await dialogs.SaveAsync(content.FileName, content.Data))
+            await using var content = await Service.OpenContentAsync(User, row.ContentId);
+            if (content is not null && await dialogs.SaveAsync(content.Info.FileName, content.Stream))
             {
-                Status = $"Saved '{content.FileName}' (version {row.Number}).";
+                Status = $"Saved '{content.Info.FileName}' (version {row.Number}).";
             }
         });
     }
@@ -195,6 +200,14 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
     {
         service = services.GetRequiredService<DocumentService>();
         user = signedIn;
+
+        DocumentTypes.Clear();
+        foreach (var type in service.DocumentTypes)
+        {
+            DocumentTypes.Add(type);
+        }
+
+        NewType = DocumentTypes.FirstOrDefault();
         IsSignedIn = true;
         Status = $"Signed in as {signedIn.DisplayName} ({signedIn.Role}).";
         await RefreshCoreAsync(null);
