@@ -7,5 +7,10 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Authors>Jaroslav Kuba</Authors>
     <Product>Docryx</Product>
+    <!-- The repository uses SHA-256 object ids, which SourceLink / Microsoft.Build.Tasks.Git
+         cannot read ("SourceRoot.RevisionId ... is not a valid commit hash"). Disable both so a
+         plain `dotnet build` / `dotnet run` works. -->
+    <EnableSourceLink>false</EnableSourceLink>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
   </PropertyGroup>
 </Project>
