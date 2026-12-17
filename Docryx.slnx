@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Docryx.AD/Docryx.AD.csproj" />
+    <Project Path="src/Docryx.Desktop/Docryx.Desktop.csproj" />
+    <Project Path="src/Docryx.DMS/Docryx.DMS.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Docryx.AD.Tests/Docryx.AD.Tests.csproj" />
+    <Project Path="tests/Docryx.DMS.Tests/Docryx.DMS.Tests.csproj" />
+  </Folder>
+</Solution>

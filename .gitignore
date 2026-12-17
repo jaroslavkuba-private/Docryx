@@ -55,3 +55,8 @@ CodeCoverage/
 *.VisualState.xml
 TestResult.xml
 nunit-*.xml
+
+## Docryx
+# Local configuration with secrets (never commit)
+appsettings.Local.json
+deploy/.env

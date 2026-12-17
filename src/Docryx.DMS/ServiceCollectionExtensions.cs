@@ -1,0 +1,57 @@
+using Docryx.DMS.Abstractions;
+using Docryx.DMS.InMemory;
+using Docryx.DMS.Mongo;
+using Docryx.DMS.Squidex;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Docryx.DMS;
+
+/// <summary>Dependency injection registration for DocryxDMS.</summary>
+public static class ServiceCollectionExtensions
+{
+    /// <summary>
+    /// Registers DocryxDMS with MongoDB for headers, versions and content, and Squidex
+    /// for metadata. Requires DocryxAD (<c>AddDocryxAD</c>) for access control.
+    /// </summary>
+    public static IServiceCollection AddDocryxDms(
+        this IServiceCollection services,
+        Action<MongoOptions>? mongo = null,
+        Action<SquidexMetadataOptions>? squidex = null,
+        Action<DmsOptions>? dms = null)
+    {
+        Configure(services, mongo);
+        Configure(services, squidex);
+        Configure(services, dms);
+
+        services.AddSingleton<MongoContext>();
+        services.AddSingleton<IDocumentRepository, MongoDocumentRepository>();
+        services.AddSingleton<IContentStore, MongoContentStore>();
+        services.AddSingleton<IMetadataStore, SquidexMetadataStore>();
+        services.AddSingleton<DocumentService>();
+        return services;
+    }
+
+    /// <summary>
+    /// Registers DocryxDMS with in-memory stores (tests, offline demo). Nothing is persisted.
+    /// </summary>
+    public static IServiceCollection AddDocryxDmsInMemory(this IServiceCollection services, Action<DmsOptions>? dms = null)
+    {
+        Configure(services, dms);
+
+        services.AddSingleton<IDocumentRepository, InMemoryDocumentRepository>();
+        services.AddSingleton<IContentStore, InMemoryContentStore>();
+        services.AddSingleton<IMetadataStore>(_ => new InMemoryMetadataStore());
+        services.AddSingleton<DocumentService>();
+        return services;
+    }
+
+    private static void Configure<T>(IServiceCollection services, Action<T>? configure)
+        where T : class
+    {
+        var builder = services.AddOptions<T>();
+        if (configure is not null)
+        {
+            builder.Configure(configure);
+        }
+    }
+}

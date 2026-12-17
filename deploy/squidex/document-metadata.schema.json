@@ -1,0 +1,38 @@
+{
+  "name": "document-metadata",
+  "type": "Default",
+  "isPublished": true,
+  "properties": {
+    "label": "Document metadata",
+    "hints": "Append-only metadata entries written by DocryxDMS. Do not edit or delete entries."
+  },
+  "fields": [
+    {
+      "name": "documentId",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Document id",
+        "isRequired": true
+      }
+    },
+    {
+      "name": "values",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Json",
+        "label": "Values"
+      }
+    },
+    {
+      "name": "createdBy",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Created by (Docryx user)",
+        "isRequired": true
+      }
+    }
+  ],
+  "fieldsInLists": ["documentId", "createdBy"]
+}

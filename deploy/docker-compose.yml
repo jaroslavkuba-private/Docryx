@@ -1,0 +1,36 @@
+# Local development stack for Docryx: MongoDB + self-hosted Squidex.
+# Squidex and Docryx share the MongoDB server but use separate databases
+# (Squidex: "squidex", Docryx DMS: "docryx").
+#
+# Usage:
+#   cp .env.example .env   # then set the admin password
+#   docker compose up -d
+#   open http://localhost:8080
+
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+
+  squidex:
+    image: squidex/squidex:7
+    restart: unless-stopped
+    depends_on:
+      - mongo
+    ports:
+      - "8080:80"
+    environment:
+      URLS__BASEURL: "http://localhost:8080"
+      EVENTSTORE__TYPE: "MongoDb"
+      EVENTSTORE__MONGODB__CONFIGURATION: "mongodb://mongo"
+      STORE__MONGODB__CONFIGURATION: "mongodb://mongo"
+      IDENTITY__ADMINEMAIL: "${SQUIDEX_ADMIN_EMAIL}"
+      IDENTITY__ADMINPASSWORD: "${SQUIDEX_ADMIN_PASSWORD}"
+      ASPNETCORE_URLS: "http://+:80"
+
+volumes:
+  mongo-data:

@@ -1,0 +1,41 @@
+namespace Docryx.DMS.Model;
+
+/// <summary>
+/// The document record. It never contains content or metadata itself; instead it points
+/// to the current row of the document's version series.
+/// </summary>
+public sealed class DocumentHeader
+{
+    /// <summary>Generated document id.</summary>
+    public required string Id { get; init; }
+
+    /// <summary>Human readable title.</summary>
+    public required string Title { get; init; }
+
+    /// <summary>Free-form document type, e.g. "invoice" or "contract".</summary>
+    public string? DocumentType { get; init; }
+
+    /// <summary>Highest version number allocated so far (used to generate the ascending series).</summary>
+    public long LastVersion { get; init; }
+
+    /// <summary>Pointer to the current row of the version series (0 = no version yet).</summary>
+    public long CurrentVersion { get; init; }
+
+    /// <summary>Content id of the current version (denormalized for fast direct access).</summary>
+    public string? CurrentContentId { get; init; }
+
+    /// <summary>Metadata entry id of the current version (denormalized).</summary>
+    public string? CurrentMetadataId { get; init; }
+
+    /// <summary>When the document was created.</summary>
+    public DateTimeOffset CreatedAt { get; init; }
+
+    /// <summary>Who created the document.</summary>
+    public required string CreatedBy { get; init; }
+
+    /// <summary>When the current pointer was last moved.</summary>
+    public DateTimeOffset ModifiedAt { get; init; }
+
+    /// <summary>Who moved the current pointer last.</summary>
+    public required string ModifiedBy { get; init; }
+}
