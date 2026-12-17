@@ -50,6 +50,10 @@ MongoDB already runs on your machine. Set `MONGO_PORT=27018` in `deploy/.env`, r
 { "Mongo": { "ConnectionString": "mongodb://localhost:27018" } }
 ```
 
+The same applies to `Bind for 0.0.0.0:8080 failed`: set `SQUIDEX_PORT=8081` in `deploy/.env`, open
+Squidex at `http://localhost:8081`, and set `"Squidex": { "Url": "http://localhost:8081" }` in
+`appsettings.Local.json`. Squidex's base URL follows the port automatically.
+
 Changing `.env` later does **not** change an existing password. Either change it in Squidex
 (profile → password), or set `SQUIDEX_ADMIN_RECREATE=true` in `.env`, run `docker compose up -d`,
 sign in, and set it back to `false`. A completely fresh start (deletes all data) is
