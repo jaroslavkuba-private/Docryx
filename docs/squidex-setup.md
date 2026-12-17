@@ -3,6 +3,49 @@
 These steps prepare a Squidex instance for Docryx. They assume the stack from
 `deploy/docker-compose.yml` running at `http://localhost:8080`.
 
+## 0. First start and the admin password
+
+The Squidex admin account is created from `deploy/.env` the **first time** Squidex starts with an
+empty database.
+
+1. Create `deploy/.env` from the example:
+
+   ```powershell
+   # Windows (PowerShell)
+   cd deploy
+   Copy-Item .env.example .env
+   notepad .env
+   ```
+
+   ```bash
+   # Linux / macOS
+   cd deploy && cp .env.example .env
+   ```
+
+2. Set the e-mail and password:
+
+   ```
+   SQUIDEX_ADMIN_EMAIL=you@example.com
+   SQUIDEX_ADMIN_PASSWORD=Your-Strong-Password-1
+   ```
+
+   The password must have at least 6 characters and contain an upper-case letter, a lower-case
+   letter, a digit and a non-alphanumeric character. Otherwise the admin is not created and sign-in
+   fails. `deploy/.env` is ignored by git.
+
+3. Start the stack and open Squidex:
+
+   ```bash
+   docker compose up -d
+   ```
+
+   Open <http://localhost:8080> and sign in with that e-mail and password.
+
+Changing `.env` later does **not** change an existing password. Either change it in Squidex
+(profile → password), or set `SQUIDEX_ADMIN_RECREATE=true` in `.env`, run `docker compose up -d`,
+sign in, and set it back to `false`. A completely fresh start (deletes all data) is
+`docker compose down -v`.
+
 ## 1. App
 
 Sign in with the admin account from `deploy/.env` and create an app named **`docryx`**

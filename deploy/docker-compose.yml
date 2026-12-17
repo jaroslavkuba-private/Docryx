@@ -3,7 +3,7 @@
 # (Squidex: "squidex", Docryx DMS: "docryx").
 #
 # Usage:
-#   cp .env.example .env   # then set the admin password
+#   cp .env.example .env   # then set the admin e-mail and password (see docs/squidex-setup.md)
 #   docker compose up -d
 #   open http://localhost:8080
 
@@ -30,6 +30,7 @@ services:
       STORE__MONGODB__CONFIGURATION: "mongodb://mongo"
       IDENTITY__ADMINEMAIL: "${SQUIDEX_ADMIN_EMAIL}"
       IDENTITY__ADMINPASSWORD: "${SQUIDEX_ADMIN_PASSWORD}"
+      IDENTITY__ADMINRECREATE: "${SQUIDEX_ADMIN_RECREATE:-false}"
       ASPNETCORE_URLS: "http://+:80"
 
 volumes:
