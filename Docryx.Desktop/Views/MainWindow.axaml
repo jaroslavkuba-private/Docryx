@@ -1,0 +1,115 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Docryx.Desktop.ViewModels"
+        xmlns:model="using:Docryx.DMS.Model"
+        xmlns:res="using:Docryx.Desktop.Resources"
+        x:Class="Docryx.Desktop.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="{x:Static res:Strings.AppTitle}" Width="1100" Height="700">
+
+  <DockPanel Margin="12">
+    <!-- Status bar -->
+    <TextBlock DockPanel.Dock="Bottom" Margin="0,8,0,0" Text="{Binding Status}" TextWrapping="Wrap" />
+
+    <Grid>
+      <!-- Sign-in -->
+      <StackPanel IsVisible="{Binding IsSignedOut}" Width="360" Spacing="8"
+                  HorizontalAlignment="Center" VerticalAlignment="Center">
+        <TextBlock Text="{x:Static res:Strings.AppTitle}" FontSize="28" FontWeight="SemiBold" />
+        <TextBox PlaceholderText="{x:Static res:Strings.SignIn_ClientId}" Text="{Binding ClientId}" />
+        <TextBox PlaceholderText="{x:Static res:Strings.SignIn_ClientSecret}" PasswordChar="●" Text="{Binding ClientSecret}" />
+        <Button Content="{x:Static res:Strings.SignIn_Button}" HorizontalAlignment="Stretch" Command="{Binding SignInCommand}" />
+        <Button Content="{x:Static res:Strings.SignIn_Demo}" HorizontalAlignment="Stretch" Command="{Binding StartDemoCommand}" />
+      </StackPanel>
+
+      <!-- Documents -->
+      <Grid IsVisible="{Binding IsSignedIn}" ColumnDefinitions="340,12,*">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,8">
+            <TextBox PlaceholderText="{x:Static res:Strings.Document_Title}" Text="{Binding NewTitle}" />
+            <ComboBox HorizontalAlignment="Stretch" PlaceholderText="{x:Static res:Strings.Document_Type}"
+                      ItemsSource="{Binding DocumentTypes}" SelectedItem="{Binding NewType}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="model:ReferenceItem">
+                  <TextBlock Text="{Binding DisplayName}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Button Content="{x:Static res:Strings.Document_New}" Command="{Binding CreateDocumentCommand}" />
+              <Button Content="{x:Static res:Strings.Document_Refresh}" Command="{Binding RefreshCommand}" />
+            </StackPanel>
+            <CheckBox Content="{x:Static res:Strings.Document_ShowDeleted}" IsChecked="{Binding ShowDeleted}" />
+          </StackPanel>
+          <ListBox ItemsSource="{Binding Documents}" SelectedItem="{Binding Selected}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:DocumentRow">
+                <StackPanel>
+                  <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding TypeName}" Opacity="0.7" />
+                  <TextBlock Opacity="0.7" Text="{Binding CurrentVersionText}" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+
+        <Grid Grid.Column="2" RowDefinitions="Auto,*,Auto,Auto,*">
+          <WrapPanel ItemSpacing="6" LineSpacing="6">
+            <TextBlock Text="{x:Static res:Strings.Versions_Header}" FontSize="18" VerticalAlignment="Center" />
+            <Button Content="{x:Static res:Strings.Versions_AddContent}" Command="{Binding AddVersionCommand}" />
+            <TextBox Width="220" PlaceholderText="{x:Static res:Strings.Document_Reason}" Text="{Binding Reason}" />
+            <Button Content="{x:Static res:Strings.Document_Delete}" Command="{Binding DeleteCommand}" />
+            <Button Content="{x:Static res:Strings.Document_Restore}" Command="{Binding RestoreCommand}" />
+            <Button Content="{x:Static res:Strings.Document_Verify}" Command="{Binding VerifyCommand}" />
+          </WrapPanel>
+          <ListBox Grid.Row="1" x:Name="VersionList" ItemsSource="{Binding Versions}" Margin="0,6">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:VersionRow">
+                <Grid ColumnDefinitions="60,90,*,Auto">
+                  <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                  <TextBlock Grid.Column="1" Text="{Binding Change}" />
+                  <TextBlock Grid.Column="2" TextTrimming="CharacterEllipsis">
+                    <Run Text="{Binding CreatedBy}" />
+                    <Run Text="·" />
+                    <Run Text="{Binding CreatedAt, StringFormat='{}{0:yyyy-MM-dd HH:mm}'}" />
+                    <Run Text="{Binding Comment}" />
+                  </TextBlock>
+                  <TextBlock Grid.Column="3" Text="{x:Static res:Strings.Versions_Current}" IsVisible="{Binding IsCurrent}" FontWeight="SemiBold" />
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <Button Grid.Row="2" Content="{x:Static res:Strings.Versions_Save}"
+                  Command="{Binding SaveContentCommand}"
+                  CommandParameter="{Binding #VersionList.SelectedItem}" />
+
+          <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="6" Margin="0,12,0,0">
+            <TextBlock Text="{x:Static res:Strings.Metadata_Header}" FontSize="18" VerticalAlignment="Center" />
+            <ComboBox Width="180" PlaceholderText="{x:Static res:Strings.Metadata_Field}"
+                      ItemsSource="{Binding MetadataFields}" SelectedItem="{Binding MetadataField}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="model:ReferenceItem">
+                  <TextBlock Text="{Binding DisplayName}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBox Width="140" PlaceholderText="{x:Static res:Strings.Metadata_Key}" Text="{Binding MetadataKey}" />
+            <TextBox Width="220" PlaceholderText="{x:Static res:Strings.Metadata_Value}" Text="{Binding MetadataValue}" />
+            <Button Content="{x:Static res:Strings.Metadata_Append}" Command="{Binding AddMetadataCommand}" />
+          </StackPanel>
+          <ListBox Grid.Row="4" ItemsSource="{Binding Metadata}" Margin="0,6">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:MetadataRow">
+                <Grid ColumnDefinitions="200,*">
+                  <TextBlock Text="{Binding Label}" FontWeight="SemiBold" ToolTip.Tip="{Binding Key}" />
+                  <TextBlock Grid.Column="1" Text="{Binding Value}" />
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Grid>
+      </Grid>
+    </Grid>
+  </DockPanel>
+</Window>

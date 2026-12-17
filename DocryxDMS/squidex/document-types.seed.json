@@ -1,0 +1,203 @@
+{
+  "publish": true,
+  "jobs": [
+    {
+      "type": "Create",
+      "data": {
+        "code": {
+          "iv": "invoice-received"
+        },
+        "name": {
+          "en": "Received invoice",
+          "cs": "Přijatá faktura"
+        },
+        "sortOrder": {
+          "iv": 10
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Create",
+      "data": {
+        "code": {
+          "iv": "invoice-issued"
+        },
+        "name": {
+          "en": "Issued invoice",
+          "cs": "Vydaná faktura"
+        },
+        "sortOrder": {
+          "iv": 20
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Create",
+      "data": {
+        "code": {
+          "iv": "contract"
+        },
+        "name": {
+          "en": "Contract",
+          "cs": "Smlouva"
+        },
+        "sortOrder": {
+          "iv": 30
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Create",
+      "data": {
+        "code": {
+          "iv": "order"
+        },
+        "name": {
+          "en": "Order",
+          "cs": "Objednávka"
+        },
+        "sortOrder": {
+          "iv": 40
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Create",
+      "data": {
+        "code": {
+          "iv": "quote"
+        },
+        "name": {
+          "en": "Quote",
+          "cs": "Nabídka"
+        },
+        "sortOrder": {
+          "iv": 50
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Create",
+      "data": {
+        "code": {
+          "iv": "delivery-note"
+        },
+        "name": {
+          "en": "Delivery note",
+          "cs": "Dodací list"
+        },
+        "sortOrder": {
+          "iv": 60
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Create",
+      "data": {
+        "code": {
+          "iv": "receipt"
+        },
+        "name": {
+          "en": "Receipt",
+          "cs": "Účtenka"
+        },
+        "sortOrder": {
+          "iv": 70
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Create",
+      "data": {
+        "code": {
+          "iv": "bank-statement"
+        },
+        "name": {
+          "en": "Bank statement",
+          "cs": "Bankovní výpis"
+        },
+        "sortOrder": {
+          "iv": 80
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Create",
+      "data": {
+        "code": {
+          "iv": "correspondence"
+        },
+        "name": {
+          "en": "Correspondence",
+          "cs": "Korespondence"
+        },
+        "sortOrder": {
+          "iv": 90
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Create",
+      "data": {
+        "code": {
+          "iv": "hr"
+        },
+        "name": {
+          "en": "HR document",
+          "cs": "Personální dokument"
+        },
+        "sortOrder": {
+          "iv": 100
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Create",
+      "data": {
+        "code": {
+          "iv": "other"
+        },
+        "name": {
+          "en": "Other",
+          "cs": "Ostatní"
+        },
+        "sortOrder": {
+          "iv": 1000
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    }
+  ]
+}

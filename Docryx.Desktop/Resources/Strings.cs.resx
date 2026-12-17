@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppTitle" xml:space="preserve">
+    <value>Docryx</value>
+  </data>
+  <data name="SignIn_Hint" xml:space="preserve">
+    <value>Přihlaste se klientem Squidex aplikace, nebo spusťte offline demo.</value>
+  </data>
+  <data name="SignIn_ClientId" xml:space="preserve">
+    <value>ID klienta Squidex (např. docryx:alice)</value>
+  </data>
+  <data name="SignIn_ClientSecret" xml:space="preserve">
+    <value>Tajný klíč klienta</value>
+  </data>
+  <data name="SignIn_Button" xml:space="preserve">
+    <value>Přihlásit</value>
+  </data>
+  <data name="SignIn_Demo" xml:space="preserve">
+    <value>Offline demo (v paměti)</value>
+  </data>
+  <data name="SignIn_Success" xml:space="preserve">
+    <value>Přihlášen jako {0} ({1}).</value>
+  </data>
+  <data name="Document_Title" xml:space="preserve">
+    <value>Název</value>
+  </data>
+  <data name="Document_Type" xml:space="preserve">
+    <value>Typ dokumentu</value>
+  </data>
+  <data name="Document_New" xml:space="preserve">
+    <value>Nový dokument…</value>
+  </data>
+  <data name="Document_Refresh" xml:space="preserve">
+    <value>Obnovit</value>
+  </data>
+  <data name="Document_CurrentVersion" xml:space="preserve">
+    <value>Aktuální verze: {0}</value>
+  </data>
+  <data name="Document_MissingInput" xml:space="preserve">
+    <value>Nejprve zadejte název a vyberte typ dokumentu.</value>
+  </data>
+  <data name="Document_Created" xml:space="preserve">
+    <value>Dokument „{0}“ byl vytvořen.</value>
+  </data>
+  <data name="Document_PickContent" xml:space="preserve">
+    <value>Vyberte obsah dokumentu</value>
+  </data>
+  <data name="Versions_Header" xml:space="preserve">
+    <value>Verze</value>
+  </data>
+  <data name="Versions_AddContent" xml:space="preserve">
+    <value>Přidat verzi obsahu…</value>
+  </data>
+  <data name="Versions_PickContent" xml:space="preserve">
+    <value>Vyberte nový obsah</value>
+  </data>
+  <data name="Versions_Added" xml:space="preserve">
+    <value>Verze {0} byla přidána.</value>
+  </data>
+  <data name="Versions_Current" xml:space="preserve">
+    <value>aktuální</value>
+  </data>
+  <data name="Versions_Number" xml:space="preserve">
+    <value>v{0}</value>
+  </data>
+  <data name="Versions_Save" xml:space="preserve">
+    <value>Uložit obsah vybrané verze…</value>
+  </data>
+  <data name="Versions_SaveDialog" xml:space="preserve">
+    <value>Uložit obsah</value>
+  </data>
+  <data name="Versions_Saved" xml:space="preserve">
+    <value>Soubor „{0}“ byl uložen (verze {1}).</value>
+  </data>
+  <data name="Change_Created" xml:space="preserve">
+    <value>Vytvořeno</value>
+  </data>
+  <data name="Metadata_Header" xml:space="preserve">
+    <value>Metadata</value>
+  </data>
+  <data name="Metadata_Field" xml:space="preserve">
+    <value>Pole</value>
+  </data>
+  <data name="Metadata_Key" xml:space="preserve">
+    <value>Klíč</value>
+  </data>
+  <data name="Metadata_Value" xml:space="preserve">
+    <value>Hodnota</value>
+  </data>
+  <data name="Metadata_Append" xml:space="preserve">
+    <value>Přidat</value>
+  </data>
+  <data name="Metadata_Appended" xml:space="preserve">
+    <value>Metadata byla přidána jako verze {0}.</value>
+  </data>
+  <data name="Error_SignInFailed" xml:space="preserve">
+    <value>Přihlášení se nezdařilo. Zkontrolujte ID klienta, tajný klíč a adresu Squidexu.</value>
+  </data>
+  <data name="Error_AccessDenied" xml:space="preserve">
+    <value>K této akci nemáte oprávnění.</value>
+  </data>
+  <data name="Error_UnknownType" xml:space="preserve">
+    <value>Neznámý nebo neaktivní typ dokumentu: {0}.</value>
+  </data>
+  <data name="Error_TooLarge" xml:space="preserve">
+    <value>Soubor je větší než povolených {0} MB.</value>
+  </data>
+  <data name="Error_NotSignedIn" xml:space="preserve">
+    <value>Nejste přihlášeni.</value>
+  </data>
+  <data name="Error_Unexpected" xml:space="preserve">
+    <value>Něco se pokazilo: {0}</value>
+  </data>
+  <data name="Change_ContentAdded" xml:space="preserve">
+    <value>Přidán obsah</value>
+  </data>
+  <data name="Change_MetadataChanged" xml:space="preserve">
+    <value>Změna metadat</value>
+  </data>
+  <data name="Change_Deleted" xml:space="preserve">
+    <value>Smazáno</value>
+  </data>
+  <data name="Change_Restored" xml:space="preserve">
+    <value>Obnoveno</value>
+  </data>
+  <data name="Document_Reason" xml:space="preserve">
+    <value>Důvod / komentář</value>
+  </data>
+  <data name="Document_Delete" xml:space="preserve">
+    <value>Smazat…</value>
+  </data>
+  <data name="Document_Restore" xml:space="preserve">
+    <value>Obnovit dokument</value>
+  </data>
+  <data name="Document_ShowDeleted" xml:space="preserve">
+    <value>Zobrazit smazané</value>
+  </data>
+  <data name="Document_DeletedMark" xml:space="preserve">
+    <value>smazáno</value>
+  </data>
+  <data name="Document_ReasonRequired" xml:space="preserve">
+    <value>Nejprve zadejte důvod.</value>
+  </data>
+  <data name="Document_DeletedDone" xml:space="preserve">
+    <value>Dokument byl smazán (verze {0}). Obsah i historie zůstávají.</value>
+  </data>
+  <data name="Document_RestoredDone" xml:space="preserve">
+    <value>Dokument byl obnoven (verze {0}).</value>
+  </data>
+  <data name="Document_Verify" xml:space="preserve">
+    <value>Ověřit integritu</value>
+  </data>
+  <data name="Document_VerifyOk" xml:space="preserve">
+    <value>Integrita v pořádku: všechna metadata i obsahy odpovídají otiskům.</value>
+  </data>
+  <data name="Document_VerifyFailed" xml:space="preserve">
+    <value>Problémy s integritou: {0}</value>
+  </data>
+  <data name="Error_DocumentDeleted" xml:space="preserve">
+    <value>Dokument je smazaný. Nejprve ho obnovte.</value>
+  </data>
+</root>

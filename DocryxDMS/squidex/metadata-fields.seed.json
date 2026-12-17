@@ -1,0 +1,131 @@
+{
+  "publish": true,
+  "jobs": [
+    {
+      "type": "Create",
+      "data": {
+        "code": {
+          "iv": "number"
+        },
+        "name": {
+          "en": "Document number",
+          "cs": "Číslo dokladu"
+        },
+        "sortOrder": {
+          "iv": 10
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Create",
+      "data": {
+        "code": {
+          "iv": "partner"
+        },
+        "name": {
+          "en": "Business partner",
+          "cs": "Obchodní partner"
+        },
+        "sortOrder": {
+          "iv": 20
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Create",
+      "data": {
+        "code": {
+          "iv": "issue-date"
+        },
+        "name": {
+          "en": "Issue date",
+          "cs": "Datum vystavení"
+        },
+        "sortOrder": {
+          "iv": 30
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Create",
+      "data": {
+        "code": {
+          "iv": "due-date"
+        },
+        "name": {
+          "en": "Due date",
+          "cs": "Datum splatnosti"
+        },
+        "sortOrder": {
+          "iv": 40
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Create",
+      "data": {
+        "code": {
+          "iv": "amount"
+        },
+        "name": {
+          "en": "Amount",
+          "cs": "Částka"
+        },
+        "sortOrder": {
+          "iv": 50
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Create",
+      "data": {
+        "code": {
+          "iv": "currency"
+        },
+        "name": {
+          "en": "Currency",
+          "cs": "Měna"
+        },
+        "sortOrder": {
+          "iv": 60
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Create",
+      "data": {
+        "code": {
+          "iv": "note"
+        },
+        "name": {
+          "en": "Note",
+          "cs": "Poznámka"
+        },
+        "sortOrder": {
+          "iv": 70
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <!-- Neutral (English) UI texts. To add a language, copy this file to Strings.<culture>.resx and translate the values. -->
+  <data name="AppTitle" xml:space="preserve">
+    <value>Docryx</value>
+  </data>
+  <data name="SignIn_Hint" xml:space="preserve">
+    <value>Sign in with a Squidex app client, or start the offline demo.</value>
+  </data>
+  <data name="SignIn_ClientId" xml:space="preserve">
+    <value>Squidex client id (e.g. docryx:alice)</value>
+  </data>
+  <data name="SignIn_ClientSecret" xml:space="preserve">
+    <value>Client secret</value>
+  </data>
+  <data name="SignIn_Button" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="SignIn_Demo" xml:space="preserve">
+    <value>Offline demo (in-memory)</value>
+  </data>
+  <data name="SignIn_Success" xml:space="preserve">
+    <value>Signed in as {0} ({1}).</value>
+  </data>
+  <data name="Document_Title" xml:space="preserve">
+    <value>Title</value>
+  </data>
+  <data name="Document_Type" xml:space="preserve">
+    <value>Document type</value>
+  </data>
+  <data name="Document_New" xml:space="preserve">
+    <value>New document…</value>
+  </data>
+  <data name="Document_Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="Document_CurrentVersion" xml:space="preserve">
+    <value>Current version: {0}</value>
+  </data>
+  <data name="Document_MissingInput" xml:space="preserve">
+    <value>Enter a title and choose a document type first.</value>
+  </data>
+  <data name="Document_Created" xml:space="preserve">
+    <value>Created '{0}'.</value>
+  </data>
+  <data name="Document_PickContent" xml:space="preserve">
+    <value>Choose the document content</value>
+  </data>
+  <data name="Versions_Header" xml:space="preserve">
+    <value>Versions</value>
+  </data>
+  <data name="Versions_AddContent" xml:space="preserve">
+    <value>Add content version…</value>
+  </data>
+  <data name="Versions_PickContent" xml:space="preserve">
+    <value>Choose the new content</value>
+  </data>
+  <data name="Versions_Added" xml:space="preserve">
+    <value>Version {0} added.</value>
+  </data>
+  <data name="Versions_Current" xml:space="preserve">
+    <value>current</value>
+  </data>
+  <data name="Versions_Number" xml:space="preserve">
+    <value>v{0}</value>
+  </data>
+  <data name="Versions_Save" xml:space="preserve">
+    <value>Save content of selected version…</value>
+  </data>
+  <data name="Versions_SaveDialog" xml:space="preserve">
+    <value>Save content</value>
+  </data>
+  <data name="Versions_Saved" xml:space="preserve">
+    <value>Saved '{0}' (version {1}).</value>
+  </data>
+  <data name="Change_Created" xml:space="preserve">
+    <value>Created</value>
+  </data>
+  <data name="Metadata_Header" xml:space="preserve">
+    <value>Metadata</value>
+  </data>
+  <data name="Metadata_Field" xml:space="preserve">
+    <value>Field</value>
+  </data>
+  <data name="Metadata_Key" xml:space="preserve">
+    <value>Key</value>
+  </data>
+  <data name="Metadata_Value" xml:space="preserve">
+    <value>Value</value>
+  </data>
+  <data name="Metadata_Append" xml:space="preserve">
+    <value>Append</value>
+  </data>
+  <data name="Metadata_Appended" xml:space="preserve">
+    <value>Metadata appended as version {0}.</value>
+  </data>
+  <data name="Error_SignInFailed" xml:space="preserve">
+    <value>Sign-in failed. Check the client id, secret and the Squidex address.</value>
+  </data>
+  <data name="Error_AccessDenied" xml:space="preserve">
+    <value>You do not have permission for this action.</value>
+  </data>
+  <data name="Error_UnknownType" xml:space="preserve">
+    <value>Unknown or inactive document type: {0}.</value>
+  </data>
+  <data name="Error_TooLarge" xml:space="preserve">
+    <value>The file is larger than the allowed {0} MB.</value>
+  </data>
+  <data name="Error_NotSignedIn" xml:space="preserve">
+    <value>Not signed in.</value>
+  </data>
+  <data name="Error_Unexpected" xml:space="preserve">
+    <value>Something went wrong: {0}</value>
+  </data>
+  <data name="Change_ContentAdded" xml:space="preserve">
+    <value>Content added</value>
+  </data>
+  <data name="Change_MetadataChanged" xml:space="preserve">
+    <value>Metadata changed</value>
+  </data>
+  <data name="Change_Deleted" xml:space="preserve">
+    <value>Deleted</value>
+  </data>
+  <data name="Change_Restored" xml:space="preserve">
+    <value>Restored</value>
+  </data>
+  <data name="Document_Reason" xml:space="preserve">
+    <value>Reason / comment</value>
+  </data>
+  <data name="Document_Delete" xml:space="preserve">
+    <value>Delete…</value>
+  </data>
+  <data name="Document_Restore" xml:space="preserve">
+    <value>Restore</value>
+  </data>
+  <data name="Document_ShowDeleted" xml:space="preserve">
+    <value>Show deleted</value>
+  </data>
+  <data name="Document_DeletedMark" xml:space="preserve">
+    <value>deleted</value>
+  </data>
+  <data name="Document_ReasonRequired" xml:space="preserve">
+    <value>Enter a reason first.</value>
+  </data>
+  <data name="Document_DeletedDone" xml:space="preserve">
+    <value>Document deleted (version {0}). Content and history are kept.</value>
+  </data>
+  <data name="Document_RestoredDone" xml:space="preserve">
+    <value>Document restored (version {0}).</value>
+  </data>
+  <data name="Document_Verify" xml:space="preserve">
+    <value>Verify integrity</value>
+  </data>
+  <data name="Document_VerifyOk" xml:space="preserve">
+    <value>Integrity OK: all metadata entries and contents match their hashes.</value>
+  </data>
+  <data name="Document_VerifyFailed" xml:space="preserve">
+    <value>Integrity problems: {0}</value>
+  </data>
+  <data name="Error_DocumentDeleted" xml:space="preserve">
+    <value>The document is deleted. Restore it first.</value>
+  </data>
+</root>

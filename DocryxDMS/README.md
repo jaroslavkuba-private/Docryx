@@ -1,0 +1,19 @@
+# DocryxDMS
+
+Document management module of Docryx.
+
+- A document consists of **immutable content** (MongoDB + GridFS, addressed by a generated id) and
+  **append-only metadata** (Squidex schema `document-metadata`).
+- Every change, including deletion, appends one metadata entry recording who, when and what, and
+  one row of the document's ascending version series; the document points to its current row.
+- Document types and metadata field labels are Squidex schemas with localized names.
+
+| Path | Content |
+| --- | --- |
+| `src/Docryx.DMS` | The library (`DocumentService`, stores for MongoDB, Squidex and in-memory). |
+| `tests/Docryx.DMS.Tests` | xUnit v3 tests. |
+| `squidex/` | Squidex schema definitions and starter data. |
+| [`docs/architecture.md`](docs/architecture.md) | Data model, versioning, immutability, content storage. |
+| [`docs/metadata.md`](docs/metadata.md) | The metadata entry: fields, audit, integrity hash. |
+
+Depends on [DocryxAD](../DocryxAD/README.md) for permissions.
