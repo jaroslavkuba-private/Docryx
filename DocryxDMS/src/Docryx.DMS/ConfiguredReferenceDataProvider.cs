@@ -113,6 +113,18 @@ public sealed class ConfiguredReferenceDataProvider(IOptions<DmsOptions> options
         ReferenceItem.Create("persons", 590, "Persons", "Osoby"),
         ReferenceItem.Create("fullName", 600, "Name", "Jméno a příjmení"),
         ReferenceItem.Create("since", 610, "Since", "Od"),
+        ReferenceItem.Create("groupPartner", 620, "Partner", "Partner"),
+        ReferenceItem.Create("groupPayment", 630, "Dates and payment", "Data a platba"),
+        ReferenceItem.Create("groupItems", 640, "Items", "Položky"),
+        ReferenceItem.Create("groupTotals", 650, "Totals", "Součty"),
+        ReferenceItem.Create("groupNote", 660, "Note", "Poznámka"),
+        ReferenceItem.Create("groupName", 670, "Name", "Jméno"),
+        ReferenceItem.Create("groupWork", 680, "Work", "Zaměstnání"),
+        ReferenceItem.Create("groupAddresses", 690, "Addresses", "Adresy"),
+        ReferenceItem.Create("groupContacts", 700, "Contacts", "Kontakty"),
+        ReferenceItem.Create("groupCompany", 710, "Company", "Firma"),
+        ReferenceItem.Create("groupRegister", 720, "Commercial register", "Obchodní rejstřík"),
+        ReferenceItem.Create("groupPersons", 730, "Persons", "Osoby"),
     ];
 
     /// <summary>

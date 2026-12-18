@@ -291,6 +291,30 @@ public class StructuredDataTests
     }
 
     [Fact]
+    public void Groups_hold_no_data_and_must_be_at_the_top_level()
+    {
+        var data = StructuredData.Require(Invoice, SampleInput(), Czech);
+        Assert.DoesNotContain(Invoice.Fields.Where(f => f.IsGroup), g => data.ContainsKey(g.Code));
+        Assert.Null(Invoice.Find("groupItems"));
+
+        var nested = new ContentStructure
+        {
+            Name = "s",
+            Fields = [new StructureField { Code = "a", Type = StructureFieldType.Collection, Fields = [new StructureField { Code = "g", Type = StructureFieldType.Group }, new StructureField { Code = "b" }] }],
+        };
+        var tooWide = new ContentStructure { Name = "s", Fields = [new StructureField { Code = "g", Type = StructureFieldType.Group, Columns = 7 }] };
+        var usedInFormula = new ContentStructure
+        {
+            Name = "s",
+            Fields = [new StructureField { Code = "g", Type = StructureFieldType.Group }, new StructureField { Code = "x", Type = StructureFieldType.Number, Formula = "g * 2" }],
+        };
+
+        Assert.Throws<InvalidContentStructureException>(() => StructuredData.Check(nested));
+        Assert.Throws<InvalidContentStructureException>(() => StructuredData.Check(tooWide));
+        Assert.Throws<InvalidContentStructureException>(() => StructuredData.Check(usedInFormula));
+    }
+
+    [Fact]
     public void Invalid_patterns_are_rejected()
     {
         var structure = new ContentStructure { Name = "s", Fields = [new StructureField { Code = "a", Pattern = "([" }] };
@@ -384,6 +408,8 @@ public class StructuredDataTests
                 Assert.Equal(e.Decimals, a.Decimals);
                 Assert.Equal(e.Digits, a.Digits);
                 Assert.Equal(e.Pattern, a.Pattern);
+                Assert.Equal(e.Columns, a.Columns);
+                Assert.Equal(e.IsCollapsed, a.IsCollapsed);
                 AssertSame(e.Fields, a.Fields);
             }
         }

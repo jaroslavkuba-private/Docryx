@@ -1586,6 +1586,318 @@
           "iv": true
         }
       }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "groupPartner"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "groupPartner"
+        },
+        "name": {
+          "en": "Partner",
+          "cs": "Partner"
+        },
+        "sortOrder": {
+          "iv": 620
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "groupPayment"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "groupPayment"
+        },
+        "name": {
+          "en": "Dates and payment",
+          "cs": "Data a platba"
+        },
+        "sortOrder": {
+          "iv": 630
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "groupItems"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "groupItems"
+        },
+        "name": {
+          "en": "Items",
+          "cs": "Položky"
+        },
+        "sortOrder": {
+          "iv": 640
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "groupTotals"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "groupTotals"
+        },
+        "name": {
+          "en": "Totals",
+          "cs": "Součty"
+        },
+        "sortOrder": {
+          "iv": 650
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "groupNote"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "groupNote"
+        },
+        "name": {
+          "en": "Note",
+          "cs": "Poznámka"
+        },
+        "sortOrder": {
+          "iv": 660
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "groupName"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "groupName"
+        },
+        "name": {
+          "en": "Name",
+          "cs": "Jméno"
+        },
+        "sortOrder": {
+          "iv": 670
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "groupWork"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "groupWork"
+        },
+        "name": {
+          "en": "Work",
+          "cs": "Zaměstnání"
+        },
+        "sortOrder": {
+          "iv": 680
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "groupAddresses"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "groupAddresses"
+        },
+        "name": {
+          "en": "Addresses",
+          "cs": "Adresy"
+        },
+        "sortOrder": {
+          "iv": 690
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "groupContacts"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "groupContacts"
+        },
+        "name": {
+          "en": "Contacts",
+          "cs": "Kontakty"
+        },
+        "sortOrder": {
+          "iv": 700
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "groupCompany"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "groupCompany"
+        },
+        "name": {
+          "en": "Company",
+          "cs": "Firma"
+        },
+        "sortOrder": {
+          "iv": 710
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "groupRegister"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "groupRegister"
+        },
+        "name": {
+          "en": "Commercial register",
+          "cs": "Obchodní rejstřík"
+        },
+        "sortOrder": {
+          "iv": 720
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "groupPersons"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "groupPersons"
+        },
+        "name": {
+          "en": "Persons",
+          "cs": "Osoby"
+        },
+        "sortOrder": {
+          "iv": 730
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
     }
   ]
 }

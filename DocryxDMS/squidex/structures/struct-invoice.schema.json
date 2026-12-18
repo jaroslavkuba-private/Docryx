@@ -4,22 +4,35 @@
   "isPublished": true,
   "properties": {
     "label": "Invoice with items",
-    "hints": "DocryxDMS content structure. Defines the JSON data of structured documents (stored as immutable content in MongoDB, not as Squidex content) and the generated form. Tags: 'formula:<expression>' computes a number, 'metadata:<code>' fills a metadata field. Labels are translated in the structure-fields list."
+    "hints": "DocryxDMS content structure. Defines the JSON data of structured documents (stored as immutable content in MongoDB, not as Squidex content) and the generated form. Tags: 'formula:<expression>' computes a number, 'metadata:<code>' fills a metadata field, 'decimals:<n>'/'digits:<n>' format numbers; UI separator fields start groups ('columns:<n>', 'collapsed'). Labels are translated in the structure-fields list."
   },
   "fields": [
     {
+      "name": "groupPartner",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "UI",
+        "editor": "Separator",
+        "label": "Partner",
+        "tags": [
+          "columns:2"
+        ]
+      }
+    },
+    {
       "name": "number",
+      "partitioning": "invariant",
       "properties": {
         "fieldType": "String",
         "label": "Document number",
         "tags": [
           "metadata:number"
         ]
-      },
-      "partitioning": "invariant"
+      }
     },
     {
       "name": "partner",
+      "partitioning": "invariant",
       "properties": {
         "fieldType": "String",
         "label": "Business partner",
@@ -27,36 +40,48 @@
         "tags": [
           "metadata:partner"
         ]
-      },
-      "partitioning": "invariant"
+      }
     },
     {
       "name": "partnerId",
+      "partitioning": "invariant",
       "properties": {
         "fieldType": "String",
         "label": "Company ID"
-      },
-      "partitioning": "invariant"
+      }
     },
     {
       "name": "partnerVatId",
+      "partitioning": "invariant",
       "properties": {
         "fieldType": "String",
         "label": "VAT ID"
-      },
-      "partitioning": "invariant"
+      }
     },
     {
       "name": "partnerAddress",
+      "partitioning": "invariant",
       "properties": {
         "fieldType": "String",
         "label": "Address",
         "editor": "TextArea"
-      },
-      "partitioning": "invariant"
+      }
+    },
+    {
+      "name": "groupPayment",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "UI",
+        "editor": "Separator",
+        "label": "Dates and payment",
+        "tags": [
+          "columns:3"
+        ]
+      }
     },
     {
       "name": "issueDate",
+      "partitioning": "invariant",
       "properties": {
         "fieldType": "DateTime",
         "label": "Issue date",
@@ -65,11 +90,11 @@
           "metadata:issue-date"
         ],
         "editor": "Date"
-      },
-      "partitioning": "invariant"
+      }
     },
     {
       "name": "taxableDate",
+      "partitioning": "invariant",
       "properties": {
         "fieldType": "DateTime",
         "label": "Taxable supply date",
@@ -77,11 +102,11 @@
           "metadata:taxable-date"
         ],
         "editor": "Date"
-      },
-      "partitioning": "invariant"
+      }
     },
     {
       "name": "dueDate",
+      "partitioning": "invariant",
       "properties": {
         "fieldType": "DateTime",
         "label": "Due date",
@@ -90,22 +115,22 @@
           "metadata:due-date"
         ],
         "editor": "Date"
-      },
-      "partitioning": "invariant"
+      }
     },
     {
       "name": "variableSymbol",
+      "partitioning": "invariant",
       "properties": {
         "fieldType": "String",
         "label": "Variable symbol",
         "tags": [
           "metadata:variable-symbol"
         ]
-      },
-      "partitioning": "invariant"
+      }
     },
     {
       "name": "currency",
+      "partitioning": "invariant",
       "properties": {
         "fieldType": "String",
         "label": "Currency",
@@ -120,11 +145,20 @@
           "USD"
         ],
         "editor": "Dropdown"
-      },
-      "partitioning": "invariant"
+      }
+    },
+    {
+      "name": "groupItems",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "UI",
+        "editor": "Separator",
+        "label": "Items"
+      }
     },
     {
       "name": "items",
+      "partitioning": "invariant",
       "properties": {
         "fieldType": "Array",
         "label": "Items",
@@ -145,11 +179,11 @@
             "fieldType": "Number",
             "label": "Quantity",
             "isRequired": true,
-            "defaultValue": 1,
             "tags": [
               "decimals:3",
               "digits:10"
-            ]
+            ],
+            "defaultValue": 1
           }
         },
         {
@@ -177,13 +211,13 @@
           "properties": {
             "fieldType": "Number",
             "label": "VAT rate %",
-            "defaultValue": 21,
-            "minValue": 0,
-            "maxValue": 100,
             "tags": [
               "decimals:0",
               "digits:3"
-            ]
+            ],
+            "defaultValue": 21,
+            "minValue": 0,
+            "maxValue": 100
           }
         },
         {
@@ -225,11 +259,23 @@
             "hints": "Computed by Docryx: amount + vat"
           }
         }
-      ],
-      "partitioning": "invariant"
+      ]
+    },
+    {
+      "name": "groupTotals",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "UI",
+        "editor": "Separator",
+        "label": "Totals",
+        "tags": [
+          "columns:3"
+        ]
+      }
     },
     {
       "name": "amount",
+      "partitioning": "invariant",
       "properties": {
         "fieldType": "Number",
         "label": "Amount excl. VAT",
@@ -239,11 +285,11 @@
           "digits:14"
         ],
         "hints": "Computed by Docryx: sum(items.amount)"
-      },
-      "partitioning": "invariant"
+      }
     },
     {
       "name": "vat",
+      "partitioning": "invariant",
       "properties": {
         "fieldType": "Number",
         "label": "VAT",
@@ -253,11 +299,11 @@
           "digits:14"
         ],
         "hints": "Computed by Docryx: sum(items.vat)"
-      },
-      "partitioning": "invariant"
+      }
     },
     {
       "name": "total",
+      "partitioning": "invariant",
       "properties": {
         "fieldType": "Number",
         "label": "Total",
@@ -268,11 +314,20 @@
           "digits:14"
         ],
         "hints": "Computed by Docryx: sum(items.total)"
-      },
-      "partitioning": "invariant"
+      }
+    },
+    {
+      "name": "groupNote",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "UI",
+        "editor": "Separator",
+        "label": "Note"
+      }
     },
     {
       "name": "note",
+      "partitioning": "invariant",
       "properties": {
         "fieldType": "String",
         "label": "Note",
@@ -280,8 +335,7 @@
           "metadata:note"
         ],
         "editor": "TextArea"
-      },
-      "partitioning": "invariant"
+      }
     }
   ],
   "fieldsInLists": [

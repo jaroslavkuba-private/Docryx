@@ -10,7 +10,8 @@ namespace Docryx.DMS.Squidex;
 /// String (text; allowed values = list, TextArea editor = multi-line), Number (min/max), DateTime
 /// (date), Boolean and Array (collection of items with nested fields). Field tags add behaviour:
 /// <c>formula:&lt;expression&gt;</c> computes a number, <c>metadata:&lt;code&gt;</c> fills a metadata
-/// field of the document, <c>decimals:&lt;n&gt;</c> and <c>digits:&lt;n&gt;</c> format a number. Hidden fields are ignored. Definitions are cached for
+/// field of the document, a UI field with the Separator editor starts a group of the form
+/// (tags <c>columns:&lt;n&gt;</c> and <c>collapsed</c>), <c>decimals:&lt;n&gt;</c> and <c>digits:&lt;n&gt;</c> format a number. Hidden fields are ignored. Definitions are cached for
 /// <see cref="SquidexMetadataOptions.ReferenceCacheDuration"/>.
 /// </summary>
 public sealed class SquidexContentStructureProvider(
@@ -23,6 +24,12 @@ public sealed class SquidexContentStructureProvider(
 
     /// <summary>Tag prefix of the metadata field filled from the value.</summary>
     public const string MetadataTag = "metadata:";
+
+    /// <summary>Tag prefix of the number of columns of a group.</summary>
+    public const string ColumnsTag = "columns:";
+
+    /// <summary>Tag of a group that starts collapsed.</summary>
+    public const string CollapsedTag = "collapsed";
 
     /// <summary>Tag prefix of the number of decimal places of a number.</summary>
     public const string DecimalsTag = "decimals:";
@@ -87,6 +94,7 @@ public sealed class SquidexContentStructureProvider(
             DateTimeFieldPropertiesDto => StructureFieldType.Date,
             BooleanFieldPropertiesDto => StructureFieldType.Boolean,
             ArrayFieldPropertiesDto => StructureFieldType.Collection,
+            UIFieldPropertiesDto => StructureFieldType.Group,
             _ => null,
         };
 
@@ -114,6 +122,8 @@ public sealed class SquidexContentStructureProvider(
             MinValue = (properties as NumberFieldPropertiesDto)?.MinValue is { } min ? (decimal)min : null,
             MaxValue = (properties as NumberFieldPropertiesDto)?.MaxValue is { } max ? (decimal)max : null,
             MaxItems = (properties as ArrayFieldPropertiesDto)?.MaxItems,
+            Columns = Integer(Tag(ColumnsTag)) ?? 1,
+            IsCollapsed = tags.Any(t => string.Equals(t.Trim(), CollapsedTag, StringComparison.OrdinalIgnoreCase)),
             Decimals = Integer(Tag(DecimalsTag)),
             Digits = Integer(Tag(DigitsTag)),
             DefaultValue = properties switch

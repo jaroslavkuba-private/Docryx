@@ -113,6 +113,26 @@ public static class StructuredData
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var field in fields)
         {
+            if (field.IsGroup)
+            {
+                if (parent is not null)
+                {
+                    Fail(structure, $"group '{field.Code}' cannot be inside collection '{parent.Code}'.");
+                }
+
+                if (field.Columns is < 1 or > 6)
+                {
+                    Fail(structure, $"group '{field.Code}': columns must be 1 to 6.");
+                }
+
+                if (!seen.Add(field.Code))
+                {
+                    Fail(structure, $"field '{field.Code}' is defined twice.");
+                }
+
+                continue;
+            }
+
             if (!IsName(field.Code) || field.Code == ContentStructure.StructureProperty)
             {
                 Fail(structure, $"field name '{field.Code}' must start with a letter and contain only letters, digits and '_'.");
@@ -245,7 +265,7 @@ public static class StructuredData
         var errors = new List<StructuredDataError>();
         var output = new JsonObject { [ContentStructure.StructureProperty] = structure.Name };
 
-        foreach (var field in structure.Fields)
+        foreach (var field in structure.ValueFields)
         {
             if (field.Type == StructureFieldType.Collection)
             {
@@ -287,7 +307,7 @@ public static class StructuredData
         Compute(structure, output);
 
         // Computed values are rounded to their decimals, but can still be too long.
-        foreach (var field in structure.Fields)
+        foreach (var field in structure.ValueFields)
         {
             if (field.Type == StructureFieldType.Collection)
             {
@@ -308,7 +328,7 @@ public static class StructuredData
         }
 
         // Required computed values are checked after computing.
-        foreach (var field in structure.Fields.Where(f => f.IsComputed && f.IsRequired && output[f.Code] is null))
+        foreach (var field in structure.ValueFields.Where(f => f.IsComputed && f.IsRequired && output[f.Code] is null))
         {
             errors.Add(new StructuredDataError(field.Code, field, StructuredDataProblem.Required));
         }
@@ -330,7 +350,7 @@ public static class StructuredData
     /// </summary>
     public static void Compute(ContentStructure structure, JsonObject data)
     {
-        foreach (var collection in structure.Fields.Where(f => f.Type == StructureFieldType.Collection))
+        foreach (var collection in structure.ValueFields.Where(f => f.Type == StructureFieldType.Collection))
         {
             if (collection.Fields.All(f => !f.IsComputed) || data[collection.Code] is not JsonArray items)
             {
@@ -349,7 +369,7 @@ public static class StructuredData
             }
         }
 
-        foreach (var field in structure.Fields.Where(f => f.IsComputed))
+        foreach (var field in structure.ValueFields.Where(f => f.IsComputed))
         {
             var value = Formula.Parse(field.Formula!).Evaluate(
                 name => NumberOf(data[name]),
@@ -397,7 +417,7 @@ public static class StructuredData
     public static IReadOnlyDictionary<string, string> ExtractMetadata(ContentStructure structure, JsonObject data)
     {
         var values = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var field in structure.Fields.Where(f => !string.IsNullOrWhiteSpace(f.MetadataField) && f.Type != StructureFieldType.Collection))
+        foreach (var field in structure.ValueFields.Where(f => !string.IsNullOrWhiteSpace(f.MetadataField) && f.Type != StructureFieldType.Collection))
         {
             values[field.MetadataField!.Trim()] = ToCanonicalText(field, data[field.Code]) ?? string.Empty;
         }

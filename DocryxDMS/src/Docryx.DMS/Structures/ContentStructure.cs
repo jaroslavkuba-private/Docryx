@@ -19,6 +19,12 @@ public enum StructureFieldType
 
     /// <summary>List of items (JSON array of objects), e.g. the lines of an invoice. Its item fields are in <see cref="StructureField.Fields"/>.</summary>
     Collection,
+
+    /// <summary>
+    /// Not a value: starts a group of the form (a titled box); the fields after it belong to the group
+    /// until the next group. Squidex: a UI field with the Separator editor.
+    /// </summary>
+    Group,
 }
 
 /// <summary>
@@ -76,6 +82,12 @@ public sealed class StructureField
     /// </summary>
     public int? Digits { get; init; }
 
+    /// <summary>Groups only: number of columns the group's fields are laid out in (default 1).</summary>
+    public int Columns { get; init; } = 1;
+
+    /// <summary>Groups only: the group starts collapsed.</summary>
+    public bool IsCollapsed { get; init; }
+
     /// <summary>Collections only: largest number of items.</summary>
     public int? MaxItems { get; init; }
 
@@ -100,6 +112,9 @@ public sealed class StructureField
     /// <summary>Display name of an allowed value in the current UI culture (falls back to the value).</summary>
     public string ValueDisplayName(string value) =>
         AllowedValueNames.TryGetValue(value, out var names) ? Localization.Resolve(names, CultureInfo.CurrentUICulture, null) ?? value : value;
+
+    /// <summary>Whether this is a group, not a value.</summary>
+    public bool IsGroup => Type == StructureFieldType.Group;
 
     /// <summary>Whether the value is computed by <see cref="Formula"/>.</summary>
     public bool IsComputed => !string.IsNullOrWhiteSpace(Formula);
@@ -136,7 +151,10 @@ public sealed class ContentStructure
     /// <summary>Label in the current UI culture (falls back to the schema name).</summary>
     public string DisplayName => Localization.Resolve(Label, CultureInfo.CurrentUICulture, null) ?? Name;
 
-    /// <summary>Finds a top-level field by code, or null.</summary>
+    /// <summary>Top-level fields that hold values (groups left out).</summary>
+    public IEnumerable<StructureField> ValueFields => Fields.Where(f => !f.IsGroup);
+
+    /// <summary>Finds a top-level value field by code, or null.</summary>
     public StructureField? Find(string code) =>
-        Fields.FirstOrDefault(f => string.Equals(f.Code, code, StringComparison.Ordinal));
+        ValueFields.FirstOrDefault(f => string.Equals(f.Code, code, StringComparison.Ordinal));
 }

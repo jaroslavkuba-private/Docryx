@@ -182,6 +182,8 @@ public sealed class StructuredDocumentService(
             MinValue = field.MinValue,
             MaxValue = field.MaxValue,
             MaxItems = field.MaxItems,
+            Columns = field.Columns,
+            IsCollapsed = field.IsCollapsed,
             Decimals = field.Decimals,
             Digits = field.Digits,
             Formula = field.Formula,

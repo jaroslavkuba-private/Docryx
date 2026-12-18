@@ -44,6 +44,24 @@ Squidex content items are written to it. A document type names its structure in 
 - Labels come from the `structure-fields` list (code = field name, **localized** `name`), falling back
   to the Squidex field label and then to the field name.
 
+### Groups
+
+Fields are grouped in the form by Squidex **UI fields with the Separator editor** (*Add field → UI →
+Separator* in the schema editor). A separator starts a titled, collapsible box; the fields after it
+belong to it until the next separator. Fields before the first separator are shown without a box.
+
+| Separator tag | Meaning |
+| --- | --- |
+| `columns:<n>` | The group's fields are laid out in *n* columns (1–6), row by row; collections always take the full width. |
+| `collapsed` | The group starts collapsed. |
+
+- The group title comes from `structure-fields` (code = the separator's name, e.g. `groupContacts`),
+  falling back to the Squidex label.
+- Groups hold no data and only exist at the top level (not inside a collection).
+- A group with a single collection shows only the group title.
+- Tab order still follows the schema: left to right, row by row, group by group; group headers are
+  not tab stops.
+
 Behaviour that Squidex has no setting for is given by **field tags**:
 
 | Tag | Meaning |

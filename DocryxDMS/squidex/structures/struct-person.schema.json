@@ -8,6 +8,18 @@
   },
   "fields": [
     {
+      "name": "groupName",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "UI",
+        "editor": "Separator",
+        "label": "Name",
+        "tags": [
+          "columns:4"
+        ]
+      }
+    },
+    {
       "name": "titleBefore",
       "partitioning": "invariant",
       "properties": {
@@ -42,6 +54,18 @@
       }
     },
     {
+      "name": "groupWork",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "UI",
+        "editor": "Separator",
+        "label": "Work",
+        "tags": [
+          "columns:2"
+        ]
+      }
+    },
+    {
       "name": "position",
       "partitioning": "invariant",
       "properties": {
@@ -58,6 +82,15 @@
         "tags": [
           "metadata:partner"
         ]
+      }
+    },
+    {
+      "name": "groupAddresses",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "UI",
+        "editor": "Separator",
+        "label": "Addresses"
       }
     },
     {
@@ -106,6 +139,15 @@
           }
         }
       ]
+    },
+    {
+      "name": "groupContacts",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "UI",
+        "editor": "Separator",
+        "label": "Contacts"
+      }
     },
     {
       "name": "phones",
@@ -250,6 +292,15 @@
           }
         }
       ]
+    },
+    {
+      "name": "groupNote",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "UI",
+        "editor": "Separator",
+        "label": "Note"
+      }
     },
     {
       "name": "note",

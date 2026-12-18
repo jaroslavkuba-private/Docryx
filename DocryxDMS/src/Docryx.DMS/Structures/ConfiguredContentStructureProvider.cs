@@ -39,16 +39,19 @@ public sealed class ConfiguredContentStructureProvider(IOptions<DmsOptions> opti
             Label = new Dictionary<string, string> { ["en"] = "Invoice with items" },
             Fields =
             [
+                new StructureField { Code = "groupPartner", Type = StructureFieldType.Group, Columns = 2 },
                 new StructureField { Code = "number", Type = T, MetadataField = "number" },
                 new StructureField { Code = "partner", Type = T, IsRequired = true, MetadataField = "partner" },
                 new StructureField { Code = "partnerId", Type = T },
                 new StructureField { Code = "partnerVatId", Type = T },
                 new StructureField { Code = "partnerAddress", Type = T, IsMultiline = true },
+                new StructureField { Code = "groupPayment", Type = StructureFieldType.Group, Columns = 3 },
                 new StructureField { Code = "issueDate", Type = D, IsRequired = true, MetadataField = "issue-date" },
                 new StructureField { Code = "taxableDate", Type = D, MetadataField = "taxable-date" },
                 new StructureField { Code = "dueDate", Type = D, IsRequired = true, MetadataField = "due-date" },
                 new StructureField { Code = "variableSymbol", Type = T, MetadataField = "variable-symbol" },
                 new StructureField { Code = "currency", Type = T, IsRequired = true, AllowedValues = ["CZK", "EUR", "USD"], DefaultValue = "CZK", MetadataField = "currency" },
+                new StructureField { Code = "groupItems", Type = StructureFieldType.Group },
                 new StructureField
                 {
                     Code = "items",
@@ -66,9 +69,11 @@ public sealed class ConfiguredContentStructureProvider(IOptions<DmsOptions> opti
                         new StructureField { Code = "total", Type = N, Formula = "amount + vat", Decimals = 2, Digits = 14 },
                     ],
                 },
+                new StructureField { Code = "groupTotals", Type = StructureFieldType.Group, Columns = 3 },
                 new StructureField { Code = "amount", Type = N, Formula = "sum(items.amount)", Decimals = 2, Digits = 14 },
                 new StructureField { Code = "vat", Type = N, Formula = "sum(items.vat)", Decimals = 2, Digits = 14 },
                 new StructureField { Code = "total", Type = N, Formula = "sum(items.total)", MetadataField = "amount", Decimals = 2, Digits = 14 },
+                new StructureField { Code = "groupNote", Type = StructureFieldType.Group },
                 new StructureField { Code = "note", Type = T, IsMultiline = true, MetadataField = "note" },
             ],
         },
@@ -78,12 +83,15 @@ public sealed class ConfiguredContentStructureProvider(IOptions<DmsOptions> opti
             Label = new Dictionary<string, string> { ["en"] = "Person (contact)" },
             Fields =
             [
+                new StructureField { Code = "groupName", Type = StructureFieldType.Group, Columns = 4 },
                 new StructureField { Code = "titleBefore", Type = T },
                 new StructureField { Code = "firstName", Type = T, IsRequired = true },
                 new StructureField { Code = "lastName", Type = T, IsRequired = true },
                 new StructureField { Code = "titleAfter", Type = T },
+                new StructureField { Code = "groupWork", Type = StructureFieldType.Group, Columns = 2 },
                 new StructureField { Code = "position", Type = T },
                 new StructureField { Code = "company", Type = T, MetadataField = "partner" },
+                new StructureField { Code = "groupAddresses", Type = StructureFieldType.Group },
                 new StructureField
                 {
                     Code = "addresses",
@@ -97,6 +105,7 @@ public sealed class ConfiguredContentStructureProvider(IOptions<DmsOptions> opti
                         new StructureField { Code = "country", Type = T },
                     ],
                 },
+                new StructureField { Code = "groupContacts", Type = StructureFieldType.Group },
                 new StructureField
                 {
                     Code = "phones",
@@ -145,6 +154,7 @@ public sealed class ConfiguredContentStructureProvider(IOptions<DmsOptions> opti
                         new StructureField { Code = "handle", Type = T, IsRequired = true },
                     ],
                 },
+                new StructureField { Code = "groupNote", Type = StructureFieldType.Group },
                 new StructureField { Code = "note", Type = T, IsMultiline = true, MetadataField = "note" },
             ],
         },
@@ -154,17 +164,20 @@ public sealed class ConfiguredContentStructureProvider(IOptions<DmsOptions> opti
             Label = new Dictionary<string, string> { ["en"] = "Business partner" },
             Fields =
             [
+                new StructureField { Code = "groupCompany", Type = StructureFieldType.Group, Columns = 2 },
                 new StructureField { Code = "name", Type = T, IsRequired = true, MetadataField = "partner" },
                 new StructureField { Code = "companyId", Type = T, Pattern = CompanyIdPattern },
                 new StructureField { Code = "vatId", Type = T, Pattern = VatIdPattern },
                 new StructureField { Code = "vatPayer", Type = B },
                 new StructureField { Code = "legalForm", Type = T },
+                new StructureField { Code = "groupRegister", Type = StructureFieldType.Group, Columns = 2 },
                 new StructureField { Code = "registryCourt", Type = T },
                 new StructureField { Code = "fileNumber", Type = T },
                 new StructureField { Code = "establishedOn", Type = D },
                 new StructureField { Code = "registeredCapital", Type = N, Decimals = 2, Digits = 15 },
                 new StructureField { Code = "businessActivities", Type = T, IsMultiline = true },
                 new StructureField { Code = "dataBox", Type = T },
+                new StructureField { Code = "groupAddresses", Type = StructureFieldType.Group },
                 new StructureField
                 {
                     Code = "addresses",
@@ -178,6 +191,7 @@ public sealed class ConfiguredContentStructureProvider(IOptions<DmsOptions> opti
                         new StructureField { Code = "country", Type = T },
                     ],
                 },
+                new StructureField { Code = "groupPersons", Type = StructureFieldType.Group },
                 new StructureField
                 {
                     Code = "persons",
@@ -191,6 +205,7 @@ public sealed class ConfiguredContentStructureProvider(IOptions<DmsOptions> opti
                         new StructureField { Code = "email", Type = T, Pattern = EmailPattern },
                     ],
                 },
+                new StructureField { Code = "groupContacts", Type = StructureFieldType.Group },
                 new StructureField
                 {
                     Code = "phones",
@@ -223,6 +238,7 @@ public sealed class ConfiguredContentStructureProvider(IOptions<DmsOptions> opti
                         new StructureField { Code = "description", Type = T },
                     ],
                 },
+                new StructureField { Code = "groupNote", Type = StructureFieldType.Group },
                 new StructureField { Code = "note", Type = T, IsMultiline = true, MetadataField = "note" },
             ],
         },

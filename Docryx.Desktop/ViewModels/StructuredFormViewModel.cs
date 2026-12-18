@@ -172,9 +172,46 @@ public sealed partial class FormChoice(StructureField field, Action changed) : F
     partial void OnSelectedChanged(Choice? value) => Changed();
 }
 
-/// <summary>A labelled top-level field of the form.</summary>
+/// <summary>A labelled top-level field of the form (label left of the editor).</summary>
 /// <param name="Value">The editable value.</param>
 public sealed record FormFieldRow(FormValue Value);
+
+/// <summary>A top-level field in a multi-column group (label above the editor).</summary>
+/// <param name="Value">The editable value.</param>
+public sealed record FormFieldCell(FormValue Value);
+
+/// <summary>One row of a multi-column field grid; each row is as tall as its tallest field.</summary>
+/// <param name="Columns">Number of columns.</param>
+/// <param name="Cells">The fields of the row (the last row may have fewer).</param>
+public sealed record FormFieldGridRow(int Columns, IReadOnlyList<object> Cells);
+
+/// <summary>Consecutive fields of a group, laid out in <see cref="Columns"/> columns (row by row, so Tab goes left to right).</summary>
+/// <param name="Columns">Number of columns.</param>
+/// <param name="Fields"><see cref="FormFieldRow"/> (one column) or <see cref="FormFieldCell"/> entries.</param>
+public sealed record FormFieldGrid(int Columns, IReadOnlyList<object> Fields)
+{
+    /// <summary>The fields split into rows of <see cref="Columns"/>.</summary>
+    public IReadOnlyList<FormFieldGridRow> Rows { get; } = Fields.Chunk(Columns).Select(c => new FormFieldGridRow(Columns, c)).ToList();
+}
+
+/// <summary>A group of the form: a titled, collapsible box (Squidex UI separator field) or the untitled start of the form.</summary>
+public sealed partial class FormGroup(string? label, bool isExpanded) : ObservableObject
+{
+    [ObservableProperty]
+    private bool isExpanded = isExpanded;
+
+    /// <summary>Localized title, or null for fields before the first group.</summary>
+    public string? Label { get; } = label;
+
+    /// <summary>Whether the group has a title (shown as a collapsible box).</summary>
+    public bool HasHeader => Label is not null;
+
+    /// <summary>Whether the group has no title (fields shown directly).</summary>
+    public bool IsPlain => Label is null;
+
+    /// <summary>Field grids (<see cref="FormFieldGrid"/>) and collections (<see cref="FormCollection"/>) in structure order.</summary>
+    public ObservableCollection<object> Blocks { get; } = [];
+}
 
 /// <summary>Column header of a collection table.</summary>
 /// <param name="Label">Localized label.</param>
@@ -201,6 +238,10 @@ public sealed partial class FormCollection(StructureField field, Action changed)
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
     private string? error;
+
+    /// <summary>Whether the heading is shown (hidden when the collection is the only content of a titled group).</summary>
+    [ObservableProperty]
+    private bool showLabel = true;
 
     /// <summary>The field definition.</summary>
     public StructureField Field { get; } = field;
@@ -282,6 +323,7 @@ public sealed partial class StructuredFormViewModel : ObservableObject
 {
     private readonly ContentStructure structure;
     private readonly JsonObject extra;
+    private readonly List<object> items = [];
     private bool loading = true;
     private bool showErrors;
 
@@ -294,28 +336,63 @@ public sealed partial class StructuredFormViewModel : ObservableObject
         this.structure = structure;
         Title = title;
         data ??= StructuredData.CreateEmpty(structure);
+        FormGroup? group = null;
+        StructureField? groupField = null;
+        var pending = new List<FormValue>();
+
+        // Consecutive fields of a group form one grid; a collection or a new group ends it.
+        void Flush()
+        {
+            if (pending.Count == 0)
+            {
+                return;
+            }
+
+            var columns = groupField?.Columns ?? 1;
+            group ??= AddGroup(null, null);
+            group.Blocks.Add(new FormFieldGrid(columns, pending.Select(v => columns > 1 ? (object)new FormFieldCell(v) : new FormFieldRow(v)).ToList()));
+            pending.Clear();
+        }
+
         foreach (var field in structure.Fields)
         {
-            if (field.Type == StructureFieldType.Collection)
+            if (field.IsGroup)
             {
+                Flush();
+                groupField = field;
+                group = AddGroup(field.DisplayName, field);
+            }
+            else if (field.Type == StructureFieldType.Collection)
+            {
+                Flush();
                 var collection = new FormCollection(field, OnValueChanged);
                 foreach (var item in (data[field.Code] as JsonArray ?? []).OfType<JsonObject>())
                 {
                     collection.AddRowCore(item);
                 }
 
-                Sections.Add(collection);
+                items.Add(collection);
+                (group ??= AddGroup(null, null)).Blocks.Add(collection);
             }
             else
             {
                 var value = FormValue.Create(field, OnValueChanged);
                 value.Load(data[field.Code]);
-                Sections.Add(new FormFieldRow(value));
+                items.Add(new FormFieldRow(value));
+                pending.Add(value);
             }
         }
 
+        Flush();
+
+        // A titled group that holds just one collection shows the group title only.
+        foreach (var g in Groups.Where(g => g.HasHeader && g.Blocks.Count == 1 && g.Blocks[0] is FormCollection))
+        {
+            ((FormCollection)g.Blocks[0]).ShowLabel = false;
+        }
+
         // Data of a new document start with one empty item, ready to be filled.
-        foreach (var collection in Sections.OfType<FormCollection>().Where(c => c.Rows.Count == 0 && c.Field.IsRequired))
+        foreach (var collection in items.OfType<FormCollection>().Where(c => c.Rows.Count == 0 && c.Field.IsRequired))
         {
             collection.AddRowCore(null);
         }
@@ -323,7 +400,7 @@ public sealed partial class StructuredFormViewModel : ObservableObject
         extra = data;
 
         // The cursor starts in the first editable field.
-        if (Sections.OfType<FormFieldRow>().Select(r => r.Value).FirstOrDefault(v => !v.IsReadOnly) is { } firstField)
+        if (items.OfType<FormFieldRow>().Select(r => r.Value).FirstOrDefault(v => !v.IsReadOnly) is { } firstField)
         {
             firstField.FocusOnLoad = true;
         }
@@ -338,8 +415,18 @@ public sealed partial class StructuredFormViewModel : ObservableObject
     /// <summary>Window title (structure and document).</summary>
     public string Title { get; }
 
+    /// <summary>Groups of the form in structure order (fields before the first group form an untitled group).</summary>
+    public ObservableCollection<FormGroup> Groups { get; } = [];
+
     /// <summary>Fields (<see cref="FormFieldRow"/>) and collections (<see cref="FormCollection"/>) in structure order.</summary>
-    public ObservableCollection<object> Sections { get; } = [];
+    public IReadOnlyList<object> Items => items;
+
+    private FormGroup AddGroup(string? label, StructureField? field)
+    {
+        var group = new FormGroup(label, field is not { IsCollapsed: true });
+        Groups.Add(group);
+        return group;
+    }
 
     /// <summary>The checked data after <see cref="SaveCommand"/> succeeded.</summary>
     public JsonObject? Result { get; private set; }
@@ -374,12 +461,12 @@ public sealed partial class StructuredFormViewModel : ObservableObject
         var input = new JsonObject();
 
         // Properties that are not fields (older data) are passed on unchanged.
-        foreach (var (key, value) in extra.Where(p => structure.Fields.All(f => f.Code != p.Key)))
+        foreach (var (key, value) in extra.Where(p => structure.ValueFields.All(f => f.Code != p.Key)))
         {
             input[key] = value?.DeepClone();
         }
 
-        foreach (var section in Sections)
+        foreach (var section in items)
         {
             switch (section)
             {
@@ -396,7 +483,7 @@ public sealed partial class StructuredFormViewModel : ObservableObject
         loading = true;
         try
         {
-            foreach (var section in Sections)
+            foreach (var section in items)
             {
                 switch (section)
                 {
@@ -429,7 +516,7 @@ public sealed partial class StructuredFormViewModel : ObservableObject
     private void ShowErrors(StructuredDataResult result)
     {
         var errors = showErrors ? result.Errors : [];
-        foreach (var section in Sections)
+        foreach (var section in items)
         {
             switch (section)
             {

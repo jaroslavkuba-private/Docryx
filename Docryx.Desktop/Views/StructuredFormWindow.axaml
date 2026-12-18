@@ -47,11 +47,51 @@
       </Grid>
     </DataTemplate>
 
+    <!-- Field of a multi-column group: label above the editor. -->
+    <DataTemplate DataType="vm:FormFieldCell">
+      <StackPanel Margin="0,3,16,3" Spacing="2">
+        <TextBlock Text="{Binding Value.Label}" ToolTip.Tip="{Binding Value.Field.Code}"
+                   FontWeight="{Binding Value.IsReadOnly, Converter={x:Static vm:FormConverters.Bold}}" />
+        <ContentControl Content="{Binding Value}" IsTabStop="False" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" />
+      </StackPanel>
+    </DataTemplate>
+
+    <!-- Consecutive fields of a group, in one or more columns (Tab goes row by row). -->
+    <DataTemplate DataType="vm:FormFieldGrid">
+      <ItemsControl ItemsSource="{Binding Rows}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:FormFieldGridRow">
+            <ItemsControl ItemsSource="{Binding Cells}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <UniformGrid Rows="1" Columns="{Binding $parent[ItemsControl].((vm:FormFieldGridRow)DataContext).Columns}" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+            </ItemsControl>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </DataTemplate>
+
+    <!-- Group: titled, collapsible box; fields before the first group are shown without a box. -->
+    <DataTemplate DataType="vm:FormGroup">
+      <Panel Margin="0,0,0,10">
+        <ItemsControl ItemsSource="{Binding Blocks}" IsVisible="{Binding IsPlain}" />
+        <Expander IsVisible="{Binding HasHeader}" IsExpanded="{Binding IsExpanded}" HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Stretch">
+          <Expander.Header>
+            <TextBlock Text="{Binding Label}" FontSize="16" FontWeight="SemiBold" />
+          </Expander.Header>
+          <ItemsControl ItemsSource="{Binding Blocks}" />
+        </Expander>
+      </Panel>
+    </DataTemplate>
+
     <!-- Collection: editable table with add/remove. -->
     <DataTemplate DataType="vm:FormCollection">
       <StackPanel Margin="0,12" Spacing="4">
         <StackPanel Orientation="Horizontal" Spacing="10">
-          <TextBlock Text="{Binding Label}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding Label}" IsVisible="{Binding ShowLabel}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
           <TextBlock Text="{Binding Error}" IsVisible="{Binding HasError}" Foreground="#C62828" VerticalAlignment="Center" />
         </StackPanel>
         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" IsTabStop="False">
@@ -101,6 +141,10 @@
   </Window.DataTemplates>
 
   <Window.Styles>
+    <!-- Group headers are clicked, not tabbed to: Tab goes from field to field. -->
+    <Style Selector="Expander /template/ ToggleButton">
+      <Setter Property="IsTabStop" Value="False" />
+    </Style>
     <Style Selector="TextBox.computed">
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="Background" Value="#F2F4F7" />
@@ -123,7 +167,7 @@
       </StackPanel>
     </StackPanel>
     <ScrollViewer>
-      <ItemsControl ItemsSource="{Binding Sections}" />
+      <ItemsControl ItemsSource="{Binding Groups}" />
     </ScrollViewer>
   </DockPanel>
 </Window>
