@@ -13,6 +13,10 @@
     <PackageReference Include="Microsoft.Extensions.Options" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Czech postal codes for the offline demo; the same file is imported into Squidex. -->
+    <EmbeddedResource Include="..\..\squidex\lookups\lookup-postal-codes.csv" LogicalName="Docryx.DMS.Lookups.lookup-postal-codes.csv" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="Docryx.DMS.Tests" />
   </ItemGroup>
 </Project>

@@ -156,6 +156,32 @@
           "iv": true
         }
       }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "lookup-postal-codes"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "lookup-postal-codes"
+        },
+        "name": {
+          "en": "Postal codes",
+          "cs": "PSČ"
+        },
+        "sortOrder": {
+          "iv": 70
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
     }
   ]
 }

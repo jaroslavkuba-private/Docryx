@@ -62,6 +62,7 @@ public sealed class ConfiguredLookupProvider(IOptions<DmsOptions> options) : ILo
             Row("21", "Basic rate", "Základní sazba", ("rate", "21")),
             Row("12", "Reduced rate", "Snížená sazba", ("rate", "12")),
             Row("0", "Exempt", "Osvobozeno", ("rate", "0"))),
+        PostalCodes.Table,
     ];
 
     /// <inheritdoc />
@@ -117,7 +118,7 @@ public sealed class ConfiguredLookupProvider(IOptions<DmsOptions> options) : ILo
         Label = Name(label),
         Columns =
         [
-            new LookupColumn { Code = "code", Type = StructureFieldType.Text, IsRequired = true, Name = Name("Code") },
+            new LookupColumn { Code = "code", Type = StructureFieldType.Text, IsRequired = true, IsUnique = true, Name = Name("Code") },
             new LookupColumn { Code = "description", Type = StructureFieldType.Text, IsLocalized = true, IsRequired = true, Name = Name("Description") },
             .. extra,
         ],

@@ -30,8 +30,8 @@ public sealed class SquidexLookupProvider(
     /// <summary>Display text filled by the schema script, shown by Squidex in reference fields.</summary>
     public const string TitleField = "title";
 
-    /// <summary>Most entries read from one list.</summary>
-    public const int MaxEntries = 2000;
+    /// <summary>Entries read per request; longer lists (e.g. postal codes) are read page by page.</summary>
+    public const int PageSize = 1000;
 
     private readonly SquidexMetadataOptions options = options.Value;
     private readonly TimeProvider clock = clock ?? TimeProvider.System;
@@ -60,19 +60,31 @@ public sealed class SquidexLookupProvider(
             }
 
             var columns = ToColumns(schema);
-            var query = new ContentQuery { Top = MaxEntries };
-            if (schema.Fields.Any(f => f.Name == SortOrderField))
+            // Ordered by sortOrder, then by code (lists without a sort order, e.g. postal codes); id keeps paging stable.
+            var order = string.Join(", ", new[]
             {
-                query.OrderBy = $"data/{SortOrderField}/iv asc";
+                schema.Fields.Any(f => f.Name == SortOrderField) ? $"data/{SortOrderField}/iv asc" : null,
+                schema.Fields.Any(f => f.Name == LookupTable.CodeColumn) ? $"data/{LookupTable.CodeColumn}/iv asc" : null,
+                "id asc",
+            }.OfType<string>());
+            var rows = new List<LookupRow>();
+            while (true)
+            {
+                var page = await factory.Client.DynamicContents(name).GetAsync(
+                    new ContentQuery { OrderBy = order, Skip = rows.Count, Top = PageSize }, QueryContext.Default.Unpublished(), ct);
+                rows.AddRange(page.Items.Select(c => ToRow(c, columns)));
+                if (page.Items.Count < PageSize || rows.Count >= page.Total)
+                {
+                    break;
+                }
             }
 
-            var contents = await factory.Client.DynamicContents(name).GetAsync(query, QueryContext.Default.Unpublished(), ct);
             var table = new LookupTable
             {
                 Name = schema.Name,
                 Label = Label(schema.Properties?.Label),
                 Columns = columns,
-                Rows = contents.Items.Select(c => ToRow(c, columns)).ToList(),
+                Rows = rows,
             };
             cache[name] = (clock.GetUtcNow(), table);
             return table;
@@ -100,6 +112,7 @@ public sealed class SquidexLookupProvider(
             Type = x.Type!.Value,
             IsLocalized = string.Equals(x.Field.Partitioning, "language", StringComparison.OrdinalIgnoreCase),
             IsRequired = x.Field.Properties.IsRequired,
+            IsUnique = x.Field.Properties is StringFieldPropertiesDto { IsUnique: true } or NumberFieldPropertiesDto { IsUnique: true },
             Name = Label(x.Field.Properties.Label),
         })
         .ToList();

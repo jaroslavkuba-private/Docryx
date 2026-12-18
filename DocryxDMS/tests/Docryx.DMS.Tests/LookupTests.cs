@@ -125,6 +125,7 @@ public class LookupTests
     [InlineData("lookup-vat-rates")]
     [InlineData("lookup-contact-types")]
     [InlineData("lookup-address-types")]
+    [InlineData("lookup-postal-codes")]
     public void Squidex_lookup_files_match_the_built_in_lists(string name)
     {
         var builtIn = ConfiguredLookupProvider.DefaultLookups.Single(l => l.Name == name);
@@ -132,8 +133,17 @@ public class LookupTests
         var schema = JsonConvert.DeserializeObject<SchemaDto>(File.ReadAllText(Path.Combine(dir, name + ".schema.json")), Settings)!;
 
         var columns = SquidexLookupProvider.ToColumns(schema);
-        Assert.Equal(builtIn.Columns.Select(c => (c.Code, c.Type, c.IsLocalized, c.IsRequired)), columns.Select(c => (c.Code, c.Type, c.IsLocalized, c.IsRequired)));
+        Assert.Equal(builtIn.Columns.Select(c => (c.Code, c.Type, c.IsLocalized, c.IsRequired, c.IsUnique)), columns.Select(c => (c.Code, c.Type, c.IsLocalized, c.IsRequired, c.IsUnique)));
         Assert.Contains("title", schema.FieldsInReferences);
+
+        var labels = ConfiguredReferenceDataProvider.DefaultStructureFields.Select(f => f.Code).ToHashSet();
+        Assert.All(builtIn.Columns, c => Assert.Contains(c.Code, labels));
+        if (!File.Exists(Path.Combine(dir, name + ".seed.json")))
+        {
+            // Long lists are imported from CSV (see Postal_codes_cover_the_whole_country).
+            Assert.True(File.Exists(Path.Combine(dir, name + ".csv")));
+            return;
+        }
 
         var seed = JObject.Parse(File.ReadAllText(Path.Combine(dir, name + ".seed.json")));
         var rows = seed["jobs"]!.Select(j => SquidexLookupProvider.ToRow(
@@ -142,8 +152,26 @@ public class LookupTests
         Assert.All(seed["jobs"]!, j => Assert.Equal(
             $"{j["data"]!["code"]!["iv"]} - {j["data"]!["description"]!["cs"]}", j["data"]!["title"]!["cs"]!.Value<string>()));
 
-        var labels = ConfiguredReferenceDataProvider.DefaultStructureFields.Select(f => f.Code).ToHashSet();
-        Assert.All(builtIn.Columns, c => Assert.Contains(c.Code, labels));
+    }
+
+    [Fact]
+    public async Task Postal_codes_cover_the_whole_country()
+    {
+        var table = PostalCodes.Table;
+        Assert.True(table.Rows.Count > 15000);
+        Assert.True(table.Rows.Select(r => r.Get("code")).Distinct().Count() > 2500);
+        Assert.All(table.Rows, r => Assert.Matches("^[0-9]{3} [0-9]{2}$", r.Get("code")!));
+
+        Assert.Contains(table.Query("382 78", culture: Czech), r => r.Get("description") == "Lipno nad Vltavou");
+        Assert.Contains(table.Query("lipno vltavou", culture: Czech), r => r.Get("code") == "382 78");
+        Assert.Equal("Český Krumlov", table.Query("382 78", culture: Czech).First().Get("district"));
+
+        // One postal code serves several places, so the code is not unique.
+        var service = CreateService();
+        var saved = await service.SaveAsync(PostalCodes.Name, null,
+            new Dictionary<string, string?> { ["code"] = "382 78", ["description"] = "Nová osada" }, true, Czech, TestContext.Current.CancellationToken);
+        Assert.Single(saved.Query("382 78 osada", culture: Czech));
+        Assert.Equal(["PSČ", "Obec", "Okres", "Kraj"], saved.Columns.Select(c => Localization.Resolve(c.Name, Czech)));
     }
 
     [Fact]

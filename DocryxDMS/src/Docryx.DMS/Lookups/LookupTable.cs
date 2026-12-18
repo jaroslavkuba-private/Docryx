@@ -18,6 +18,9 @@ public sealed class LookupColumn
     /// <summary>Whether every entry must have a value.</summary>
     public bool IsRequired { get; init; }
 
+    /// <summary>Whether no two entries may have the same value (e.g. the code of a currency, but not a postal code shared by several places).</summary>
+    public bool IsUnique { get; init; }
+
     /// <summary>Localized labels: language → text.</summary>
     public IReadOnlyDictionary<string, string> Name { get; init; } = new Dictionary<string, string>();
 
@@ -87,7 +90,7 @@ public sealed class LookupTable
 
     /// <summary>
     /// "code - description" of the entry whose <paramref name="column"/> equals <paramref name="value"/>,
-    /// or null when there is no such entry.
+    /// or null when there is no such entry or several (e.g. a postal code shared by several places).
     /// </summary>
     public string? CaptionOf(string column, string? value, CultureInfo? culture = null)
     {
@@ -96,11 +99,11 @@ public sealed class LookupTable
             return null;
         }
 
-        var row = Rows.FirstOrDefault(r => c.Type == StructureFieldType.Number
+        var matches = Rows.Where(r => c.Type == StructureFieldType.Number
             ? decimal.TryParse(r.Get(column, culture), NumberStyles.Number, CultureInfo.InvariantCulture, out var a) &&
               decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var b) && a == b
-            : string.Equals(r.Get(column, culture), value.Trim(), StringComparison.OrdinalIgnoreCase));
-        return row is null ? null : Caption(row, culture);
+            : string.Equals(r.Get(column, culture), value.Trim(), StringComparison.OrdinalIgnoreCase)).Take(2).ToList();
+        return matches.Count == 1 ? Caption(matches[0], culture) : null;
     }
 
     /// <summary>Finds a column by code, or null.</summary>
@@ -116,11 +119,12 @@ public sealed class LookupTable
     {
         culture ??= CultureInfo.CurrentUICulture;
         var words = SearchFolding.Fold(search).Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        IEnumerable<LookupRow> rows = Rows.Where(r => includeHidden || r.IsActive).Where(r =>
-        {
-            var text = string.Join('\n', Columns.Select(c => SearchFolding.Fold(Display(r, c, culture))));
-            return words.All(w => text.Contains(w, StringComparison.Ordinal));
-        });
+        var texts = words.Length == 0 ? null : SearchTexts(culture);
+        IEnumerable<LookupRow> rows = Rows
+            .Select((r, i) => (Row: r, Index: i))
+            .Where(x => includeHidden || x.Row.IsActive)
+            .Where(x => texts is null || words.All(w => texts[x.Index].Contains(w, StringComparison.Ordinal)))
+            .Select(x => x.Row);
 
         if (sortColumn is not null && Find(sortColumn) is { } column)
         {
@@ -129,6 +133,23 @@ public sealed class LookupTable
         }
 
         return rows.ToList();
+    }
+
+    // Folded text of every row (all columns), built once per culture: long lists such as postal codes stay fast.
+    private readonly Dictionary<string, string[]> searchTexts = new(StringComparer.Ordinal);
+
+    private string[] SearchTexts(CultureInfo culture)
+    {
+        lock (searchTexts)
+        {
+            if (!searchTexts.TryGetValue(culture.Name, out var texts))
+            {
+                texts = Rows.Select(r => string.Join('\n', Columns.Select(c => SearchFolding.Fold(Display(r, c, culture))))).ToArray();
+                searchTexts[culture.Name] = texts;
+            }
+
+            return texts;
+        }
     }
 
     /// <summary>Value of a cell formatted for display in <paramref name="culture"/>.</summary>

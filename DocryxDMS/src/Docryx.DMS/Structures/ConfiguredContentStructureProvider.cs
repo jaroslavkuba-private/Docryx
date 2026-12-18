@@ -100,7 +100,7 @@ public sealed class ConfiguredContentStructureProvider(IOptions<DmsOptions> opti
                     [
                         new StructureField { Code = "description", Type = T, Lookup = "lookup-address-types", LookupColumn = "description" },
                         new StructureField { Code = "street", Type = T, IsRequired = true },
-                        new StructureField { Code = "zip", Type = T },
+                        new StructureField { Code = "zip", Type = T, Lookup = "lookup-postal-codes", LookupFill = new Dictionary<string, string> { ["city"] = "description" } },
                         new StructureField { Code = "city", Type = T, IsRequired = true },
                         new StructureField { Code = "country", Type = T, Lookup = "lookup-countries" },
                     ],
@@ -186,7 +186,7 @@ public sealed class ConfiguredContentStructureProvider(IOptions<DmsOptions> opti
                     [
                         new StructureField { Code = "description", Type = T, Lookup = "lookup-address-types", LookupColumn = "description" },
                         new StructureField { Code = "street", Type = T, IsRequired = true },
-                        new StructureField { Code = "zip", Type = T },
+                        new StructureField { Code = "zip", Type = T, Lookup = "lookup-postal-codes", LookupFill = new Dictionary<string, string> { ["city"] = "description" } },
                         new StructureField { Code = "city", Type = T, IsRequired = true },
                         new StructureField { Code = "country", Type = T, Lookup = "lookup-countries" },
                     ],

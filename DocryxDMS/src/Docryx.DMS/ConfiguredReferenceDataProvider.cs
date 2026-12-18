@@ -40,6 +40,7 @@ public sealed class ConfiguredReferenceDataProvider(IOptions<DmsOptions> options
         ReferenceItem.Create("lookup-countries", 40, "Countries", "Státy"),
         ReferenceItem.Create("lookup-contact-types", 50, "Contact types", "Typy kontaktů"),
         ReferenceItem.Create("lookup-address-types", 60, "Address types", "Typy adres"),
+        ReferenceItem.Create("lookup-postal-codes", 70, "Postal codes", "PSČ"),
     ];
 
     /// <summary>Starter metadata fields; also in DocryxDMS/squidex/metadata-fields.seed.json.</summary>
@@ -136,6 +137,10 @@ public sealed class ConfiguredReferenceDataProvider(IOptions<DmsOptions> options
         ReferenceItem.Create("groupPersons", 730, "Persons", "Osoby"),
         ReferenceItem.Create("code", 740, "Code", "Kód"),
         ReferenceItem.Create("rate", 750, "Rate (%)", "Sazba (%)"),
+        ReferenceItem.Create("district", 760, "District", "Okres"),
+        ReferenceItem.Create("region", 770, "Region", "Kraj"),
+        ReferenceItem.Create("lookup-postal-codes:code", 780, "Postal code", "PSČ"),
+        ReferenceItem.Create("lookup-postal-codes:description", 790, "Place", "Obec"),
     ];
 
     /// <summary>

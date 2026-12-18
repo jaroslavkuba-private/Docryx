@@ -13,7 +13,9 @@
     - the starter number series are imported only while the number-series schema is empty, because
       series are managed from the app afterwards and must not be overwritten;
     - the starter entries of a lookup list (DocryxDMS/squidex/lookups, lookup-currencies, ...) are
-      imported only while that list is empty, because lookup lists are edited in Squidex afterwards.
+      imported only while that list is empty, because lookup lists are edited in Squidex afterwards;
+      long lists come from a CSV file (lookup-postal-codes.csv: about 15 500 Czech postal codes,
+      source GeoNames, CC BY 4.0) and are sent in batches of 500.
 
     Imported schemas: access-roles and access-users (DocryxAD), document-metadata, document-types,
     metadata-fields, folders, number-series, structure-fields, lookups (register of lookup lists),
@@ -88,26 +90,57 @@ $series = Invoke-RestMethod "$Url/api/content/$App/number-series?`$top=1" -Heade
 if ($series.total -eq 0) { $lists += "number-series" }
 else { Write-Host "Number series already exist; starter series skipped." }
 
-$seeds = @{}
-foreach ($list in $lists) { $seeds[$list] = Join-Path $root "$list.seed.json" }
-foreach ($file in Get-ChildItem (Join-Path $root "lookups\*.seed.json")) {
-    $list = $file.Name -replace '\.seed\.json$', ''
-    $entries = Invoke-RestMethod "$Url/api/content/$App/$list`?`$top=1" -Headers ($headers + @{ "X-Unpublished" = "1" })
-    if ($entries.total -eq 0) { $lists += $list; $seeds[$list] = $file.FullName }
-    else { Write-Host "Lookup list $list already has entries; starter entries skipped." }
+# Jobs of every starter list: list name -> array of bulk jobs.
+$jobs = [ordered]@{}
+foreach ($list in $lists) {
+    $jobs[$list] = @((Get-Content (Join-Path $root "$list.seed.json") -Raw -Encoding UTF8 | ConvertFrom-Json).jobs)
 }
 
-foreach ($list in $lists) {
-    $json = Get-Content $seeds[$list] -Raw -Encoding UTF8
-    # The bulk API answers 200 even when single jobs fail, so check every result.
-    $results = Invoke-RestMethod -Method Post "$Url/api/content/$App/$list/bulk" -Headers $headers `
-        -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes($json))
-    $failed = @($results | Where-Object { $_.error })
-    foreach ($f in $failed) {
-        $details = ($f.error.details -join "; ")
-        Write-Warning "$list, job $($f.jobIndex): $($f.error.message) $details"
+# Lookup lists: starter entries from <list>.seed.json or, for long lists such as postal codes,
+# from <list>.csv (semicolon separated, header = field names). Imported only into an empty list.
+foreach ($file in @(Get-ChildItem (Join-Path $root "lookups\*.seed.json")) + @(Get-ChildItem (Join-Path $root "lookups\*.csv"))) {
+    $list = $file.Name -replace '\.(seed\.json|csv)$', ''
+    $entries = Invoke-RestMethod "$Url/api/content/$App/$list`?`$top=1" -Headers ($headers + @{ "X-Unpublished" = "1" })
+    if ($entries.total -ne 0) {
+        Write-Host "Lookup list $list already has entries; starter entries skipped."
+        continue
     }
-    Write-Host "Starter list ${list}: $(@($results).Count - $failed.Count) imported, $($failed.Count) failed."
+
+    if ($file.Extension -eq ".csv") {
+        $jobs[$list] = @(Import-Csv $file.FullName -Delimiter ";" -Encoding UTF8 | ForEach-Object {
+            $data = [ordered]@{}
+            foreach ($p in $_.PSObject.Properties) {
+                if ($p.Value) { $data[$p.Name] = @{ iv = $p.Value } }
+            }
+            $data["title"] = @{ iv = "$($_.code) - $($_.description)" }
+            $data["isActive"] = @{ iv = $true }
+            @{ type = "Upsert"; status = "Published"; data = $data }
+        })
+    }
+    else {
+        $jobs[$list] = @((Get-Content $file.FullName -Raw -Encoding UTF8 | ConvertFrom-Json).jobs)
+    }
+}
+
+foreach ($list in $jobs.Keys) {
+    $all = $jobs[$list]
+    $imported = 0
+    $failedCount = 0
+    # Sent in batches so long lists (thousands of postal codes) stay within request limits.
+    for ($i = 0; $i -lt $all.Count; $i += 500) {
+        $batch = @{ publish = $true; jobs = @($all[$i..([Math]::Min($i + 499, $all.Count - 1))]) } | ConvertTo-Json -Depth 32
+        # The bulk API answers 200 even when single jobs fail, so check every result.
+        $results = Invoke-RestMethod -Method Post "$Url/api/content/$App/$list/bulk" -Headers $headers `
+            -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes($batch))
+        $failed = @($results | Where-Object { $_.error })
+        foreach ($f in $failed) {
+            $details = ($f.error.details -join "; ")
+            Write-Warning "$list, job $($i + $f.jobIndex): $($f.error.message) $details"
+        }
+        $imported += @($results).Count - $failed.Count
+        $failedCount += $failed.Count
+    }
+    Write-Host "Starter list ${list}: $imported imported, $failedCount failed."
 }
 
 Write-Host "Done."

@@ -180,8 +180,9 @@ public sealed partial class LookupViewModel : ObservableObject
     /// <summary>Column headers.</summary>
     public IReadOnlyList<LookupHeader> Headers { get; }
 
-    /// <summary>Entries matching <see cref="Search"/>, in the chosen order.</summary>
-    public ObservableCollection<LookupItem> Items { get; } = [];
+    /// <summary>Entries matching <see cref="Search"/>, in the chosen order (replaced as a whole, so long lists stay fast).</summary>
+    [ObservableProperty]
+    private IReadOnlyList<LookupItem> items = [];
 
     /// <summary>The picked entry after <see cref="ChooseCommand"/>.</summary>
     public LookupRow? Result { get; private set; }
@@ -207,7 +208,7 @@ public sealed partial class LookupViewModel : ObservableObject
             return;
         }
 
-        var index = Selected is null ? -1 : Items.IndexOf(Selected);
+        var index = Selected is null ? -1 : IndexOf(Selected);
         Selected = Items[Math.Clamp(index + delta, 0, Items.Count - 1)];
     }
 
@@ -310,16 +311,27 @@ public sealed partial class LookupViewModel : ObservableObject
     private void Refresh()
     {
         var keep = Selected?.Row;
-        Items.Clear();
-        foreach (var row in Table.Query(Search, sortColumn, descending, CultureInfo.CurrentUICulture, ShowHidden))
-        {
-            Items.Add(new LookupItem(row, Headers
+        Items = Table.Query(Search, sortColumn, descending, CultureInfo.CurrentUICulture, ShowHidden)
+            .Select(row => new LookupItem(row, Headers
                 .Select(h => new LookupCell(LookupTable.Display(row, h.Column, CultureInfo.CurrentUICulture), h.Width, h.Column.Type == StructureFieldType.Number))
-                .ToList()));
-        }
+                .ToList()))
+            .ToList();
 
         Selected = Items.FirstOrDefault(i => i.Row.Id is not null && i.Row.Id == keep?.Id) ?? Items.FirstOrDefault();
         Count = Text.Format(Strings.Lookup_Count, Items.Count, Table.Rows.Count(r => ShowHidden || r.IsActive));
+    }
+
+    private int IndexOf(LookupItem item)
+    {
+        for (var i = 0; i < Items.Count; i++)
+        {
+            if (ReferenceEquals(Items[i], item))
+            {
+                return i;
+            }
+        }
+
+        return -1;
     }
 
     private static double Width(LookupColumn column) => column switch

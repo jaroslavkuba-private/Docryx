@@ -7,7 +7,8 @@ namespace Docryx.DMS.Lookups;
 
 /// <summary>
 /// Lookup lists for the UI. Column labels are localized from the structure field labels (Squidex
-/// list <c>structure-fields</c>, by column name), falling back to the schema's own labels. Entries
+/// list <c>structure-fields</c>, by <c>&lt;schema&gt;:&lt;column&gt;</c> for one list or by column name for
+/// all lists), falling back to the schema's own labels. Entries
 /// can be added, corrected and hidden; they are never deleted, because documents keep the values
 /// they were saved with.
 /// </summary>
@@ -29,8 +30,8 @@ public sealed class LookupService(ILookupProvider lookups, IReferenceDataProvide
             Name = table.Name,
             Label = table.Label,
             Rows = table.Rows,
-            Columns = table.Columns.Select(c => labels.TryGetValue(c.Code, out var label) && label.Count > 0
-                ? new LookupColumn { Code = c.Code, Type = c.Type, IsLocalized = c.IsLocalized, IsRequired = c.IsRequired, Name = label }
+            Columns = table.Columns.Select(c => (labels.GetValueOrDefault($"{table.Name}:{c.Code}") ?? labels.GetValueOrDefault(c.Code)) is { Count: > 0 } label
+                ? new LookupColumn { Code = c.Code, Type = c.Type, IsLocalized = c.IsLocalized, IsRequired = c.IsRequired, IsUnique = c.IsUnique, Name = label }
                 : c).ToList(),
         };
     }
@@ -96,8 +97,8 @@ public sealed class LookupService(ILookupProvider lookups, IReferenceDataProvide
                 continue;
             }
 
-            if (column.Code == LookupTable.CodeColumn &&
-                table.Rows.Any(r => r.Id != existing?.Id && string.Equals(r.Get(LookupTable.CodeColumn), value, StringComparison.OrdinalIgnoreCase)))
+            if (column.IsUnique &&
+                table.Rows.Any(r => r.Id != existing?.Id && string.Equals(r.Get(column.Code), value, StringComparison.OrdinalIgnoreCase)))
             {
                 throw new LookupEntryException(column, LookupEntryProblem.DuplicateCode, value);
             }

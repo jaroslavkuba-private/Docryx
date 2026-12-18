@@ -1820,6 +1820,110 @@
           "iv": true
         }
       }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "district"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "district"
+        },
+        "name": {
+          "en": "District",
+          "cs": "Okres"
+        },
+        "sortOrder": {
+          "iv": 760
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "region"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "region"
+        },
+        "name": {
+          "en": "Region",
+          "cs": "Kraj"
+        },
+        "sortOrder": {
+          "iv": 770
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "lookup-postal-codes:code"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "lookup-postal-codes:code"
+        },
+        "name": {
+          "en": "Postal code",
+          "cs": "PSČ"
+        },
+        "sortOrder": {
+          "iv": 780
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "lookup-postal-codes:description"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "lookup-postal-codes:description"
+        },
+        "name": {
+          "en": "Place",
+          "cs": "Obec"
+        },
+        "sortOrder": {
+          "iv": 790
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
     }
   ]
 }

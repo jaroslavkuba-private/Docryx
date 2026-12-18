@@ -103,6 +103,16 @@ e.g. `fill:countryCode=code`. The list only helps to fill the field: any value c
 | [`lookup-countries`](../squidex/lookups/lookup-countries.schema.json) | code, description | address `country` of persons and partners |
 | [`lookup-contact-types`](../squidex/lookups/lookup-contact-types.schema.json) | code, description | `kind` of phones and e-mails of persons and partners |
 | [`lookup-address-types`](../squidex/lookups/lookup-address-types.schema.json) | code, description | address `description` of persons and partners (column `description`: the text is copied, so any other description can still be typed) |
+| [`lookup-postal-codes`](../squidex/lookups/lookup-postal-codes.schema.json) | postal code (PSČ, not unique), place, district, region | address `zip` of persons and partners; picking fills `city` (`fill:city=description`) |
+
+**Postal codes.** [`lookup-postal-codes.csv`](../squidex/lookups/lookup-postal-codes.csv) holds about
+15 500 places with their PSČ for the whole Czech Republic (2 694 postal codes). Source: the
+[GeoNames](https://www.geonames.org/) postal code export `CZ.zip`, licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (attribution: GeoNames). To refresh it,
+download `https://download.geonames.org/export/zip/CZ.zip` and convert `CZ.txt` to
+`code;description;district;region` (columns 2, 3, 6 and 4). The import script sends it to Squidex in
+batches of 500 while the list is empty. A postal code shared by several places shows no
+"code - description" caption in the form; the place goes into `city`.
 
 **Register (rozcestník).** Each list is its own schema; the schema
 [`lookups`](../squidex/lookups.schema.json) lists them (code = schema name, localized name, sort
@@ -112,7 +122,10 @@ correct and hide entries. A new list appears there once it is added to the regis
 - **Columns** are the visible String, Number, DateTime and Boolean fields in schema order; fields
   partitioned by language are localized. Column labels come from `structure-fields` (by field name),
   falling back to the Squidex field label.
-- Every list has a `code` and a localized `description`, plus any other fields (e.g. `rate`).
+- Every list has a `code` and a `description` (usually localized), plus any other fields (e.g. `rate`).
+  The code must be unique when the Squidex field is marked unique (all starter lists except postal codes).
+- Column labels can be set for one list with the `structure-fields` code `<schema>:<column>`
+  (e.g. `lookup-postal-codes:description` → *Obec*).
 - `sortOrder` orders the entries and `isActive` = false **hides** an entry. Entries are never
   deleted: documents keep the values they were saved with, and a hidden entry still shows its
   description next to the value in older documents.

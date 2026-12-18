@@ -14,8 +14,8 @@
         "fieldType": "String",
         "label": "Code",
         "isRequired": true,
-        "isUnique": true,
-        "hints": "Value copied into documents. Never rename a code in use."
+        "hints": "Value copied into documents. Never rename a code in use.",
+        "isUnique": true
       }
     },
     {
