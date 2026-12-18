@@ -83,26 +83,14 @@
   <data name="Metadata_Header" xml:space="preserve">
     <value>Metadata</value>
   </data>
-  <data name="Metadata_Field" xml:space="preserve">
-    <value>Field</value>
-  </data>
-  <data name="Metadata_Key" xml:space="preserve">
-    <value>Key</value>
-  </data>
-  <data name="Metadata_Value" xml:space="preserve">
-    <value>Value</value>
-  </data>
-  <data name="Metadata_Append" xml:space="preserve">
-    <value>Append</value>
-  </data>
   <data name="Metadata_Appended" xml:space="preserve">
     <value>Metadata appended as version {0}.</value>
   </data>
   <data name="Error_SignInFailed" xml:space="preserve">
-    <value>Sign-in failed. Check the client id, secret and the Squidex address.</value>
+    <value>Sign-in failed. Check the client id, secret and the Squidex address ({0}).</value>
   </data>
   <data name="Error_AccessDenied" xml:space="preserve">
-    <value>You do not have permission for this action.</value>
+    <value>You are not allowed to do this. Your Squidex role: {0}. Creating and changing documents and folders needs Editor, Developer or Owner.</value>
   </data>
   <data name="Error_UnknownType" xml:space="preserve">
     <value>Unknown or inactive document type: {0}.</value>
@@ -163,5 +151,497 @@
   </data>
   <data name="Error_DocumentDeleted" xml:space="preserve">
     <value>The document is deleted. Restore it first.</value>
+  </data>
+  <data name="Error_ServiceConnection" xml:space="preserve">
+    <value>Signed in, but loading data failed. Check Squidex:ServiceClientId / ServiceClientSecret and Mongo:ConnectionString in appsettings.Local.json. Details: {0}</value>
+  </data>
+  <data name="Metadata_Save" xml:space="preserve">
+    <value>Save metadata</value>
+  </data>
+  <data name="Metadata_NothingChanged" xml:space="preserve">
+    <value>No metadata value was changed.</value>
+  </data>
+  <data name="Metadata_Fields" xml:space="preserve">
+    <value>Fields of the document type</value>
+  </data>
+  <data name="Metadata_NoFields" xml:space="preserve">
+    <value>This document type has no metadata fields.</value>
+  </data>
+  <data name="Metadata_TypeNumber" xml:space="preserve">
+    <value>number</value>
+  </data>
+  <data name="Metadata_TypeDate" xml:space="preserve">
+    <value>date</value>
+  </data>
+  <data name="Metadata_TypeBoolean" xml:space="preserve">
+    <value>yes / no</value>
+  </data>
+  <data name="Base_Header" xml:space="preserve">
+    <value>Document record</value>
+  </data>
+  <data name="Base_Created" xml:space="preserve">
+    <value>Created</value>
+  </data>
+  <data name="Base_Modified" xml:space="preserve">
+    <value>Edited</value>
+  </data>
+  <data name="Base_Deleted" xml:space="preserve">
+    <value>Deleted</value>
+  </data>
+  <data name="Base_Version" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="Base_Content" xml:space="preserve">
+    <value>Content</value>
+  </data>
+  <data name="Base_Dictionary" xml:space="preserve">
+    <value>Data dictionary</value>
+  </data>
+  <data name="Base_ByAt" xml:space="preserve">
+    <value>{0} · {1:g}</value>
+  </data>
+  <data name="Error_InvalidValue" xml:space="preserve">
+    <value>Field {0}: the value “{1}” is not a valid {2}.</value>
+  </data>
+  <data name="Error_UnknownField" xml:space="preserve">
+    <value>Field {0} does not belong to the document type's data dictionary {1}.</value>
+  </data>
+  <data name="Error_UnknownDictionary" xml:space="preserve">
+    <value>Data dictionary {0} does not exist in Squidex. Import its schema (see docs/squidex-setup.md).</value>
+  </data>
+  <data name="Folders_Header" xml:space="preserve">
+    <value>Folders</value>
+  </data>
+  <data name="Folders_All" xml:space="preserve">
+    <value>All documents</value>
+  </data>
+  <data name="Folders_Name" xml:space="preserve">
+    <value>Name of a subfolder of the selected one</value>
+  </data>
+  <data name="Folders_New" xml:space="preserve">
+    <value>New folder</value>
+  </data>
+  <data name="Folders_Rename" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="Folders_Delete" xml:space="preserve">
+    <value>Delete folder</value>
+  </data>
+  <data name="Folders_Root" xml:space="preserve">
+    <value>(no folder)</value>
+  </data>
+  <data name="Folders_Created" xml:space="preserve">
+    <value>Folder {0} was created.</value>
+  </data>
+  <data name="Folders_Renamed" xml:space="preserve">
+    <value>Folder was renamed to {0}.</value>
+  </data>
+  <data name="Folders_Deleted" xml:space="preserve">
+    <value>Folder {0} was deleted.</value>
+  </data>
+  <data name="Error_FolderNotEmpty" xml:space="preserve">
+    <value>The folder cannot be deleted: it contains subfolders or documents.</value>
+  </data>
+  <data name="Error_FolderNotFound" xml:space="preserve">
+    <value>The folder no longer exists. Refresh the list.</value>
+  </data>
+  <data name="Error_FolderNameTaken" xml:space="preserve">
+    <value>A folder named {0} already exists here.</value>
+  </data>
+  <data name="Metadata_Folder" xml:space="preserve">
+    <value>Folder</value>
+  </data>
+  <data name="Metadata_AddField" xml:space="preserve">
+    <value>Add field</value>
+  </data>
+  <data name="Metadata_MoreFields" xml:space="preserve">
+    <value>More fields…</value>
+  </data>
+  <data name="Folders_NameRequired" xml:space="preserve">
+    <value>Type the folder name first (field below the tree).</value>
+  </data>
+  <data name="Error_SquidexForbidden" xml:space="preserve">
+    <value>Squidex refused the operation: the DMS service client (ServiceClientId) needs the role Developer. ({0})</value>
+  </data>
+  <data name="Error_SquidexNotFound" xml:space="preserve">
+    <value>Squidex schema or item not found. Run deploy/import-squidex.ps1 to create the schemas. ({0})</value>
+  </data>
+  <data name="Tabs_Documents" xml:space="preserve">
+    <value>Documents</value>
+  </data>
+  <data name="Tabs_NumberSeries" xml:space="preserve">
+    <value>Number series</value>
+  </data>
+  <data name="Numbering_Series" xml:space="preserve">
+    <value>Number series</value>
+  </data>
+  <data name="Numbering_None" xml:space="preserve">
+    <value>No number</value>
+  </data>
+  <data name="Numbering_DefaultMark" xml:space="preserve">
+    <value>{0} (default)</value>
+  </data>
+  <data name="Numbering_Assign" xml:space="preserve">
+    <value>Assign number</value>
+  </data>
+  <data name="Numbering_Assigned" xml:space="preserve">
+    <value>Document got the number {0} (version {1}).</value>
+  </data>
+  <data name="Numbering_NoSeriesForType" xml:space="preserve">
+    <value>No active number series exists for this document type.</value>
+  </data>
+  <data name="Base_Number" xml:space="preserve">
+    <value>Document number</value>
+  </data>
+  <data name="Base_NoNumber" xml:space="preserve">
+    <value>(no number yet)</value>
+  </data>
+  <data name="Series_Header" xml:space="preserve">
+    <value>Number series</value>
+  </data>
+  <data name="Series_New" xml:space="preserve">
+    <value>New series</value>
+  </data>
+  <data name="Series_Save" xml:space="preserve">
+    <value>Save series</value>
+  </data>
+  <data name="Series_Code" xml:space="preserve">
+    <value>Code (e.g. FAV)</value>
+  </data>
+  <data name="Series_NameCs" xml:space="preserve">
+    <value>Name (Czech)</value>
+  </data>
+  <data name="Series_NameEn" xml:space="preserve">
+    <value>Name (English)</value>
+  </data>
+  <data name="Series_Format" xml:space="preserve">
+    <value>Number format</value>
+  </data>
+  <data name="Series_FormatHelp" xml:space="preserve">
+    <value>Text with placeholders: {YYYY} year, {YY} two-digit year, {MM} month, {N} counter, {N:5} counter padded to 5 digits. Example: FAV{YYYY}_{N:5} → FAV2026_00005.</value>
+  </data>
+  <data name="Series_Reset" xml:space="preserve">
+    <value>Counter starts again</value>
+  </data>
+  <data name="Series_ResetNever" xml:space="preserve">
+    <value>Never (one continuous counter)</value>
+  </data>
+  <data name="Series_ResetYearly" xml:space="preserve">
+    <value>Every year</value>
+  </data>
+  <data name="Series_ResetMonthly" xml:space="preserve">
+    <value>Every month</value>
+  </data>
+  <data name="Series_StartNumber" xml:space="preserve">
+    <value>Start number</value>
+  </data>
+  <data name="Series_StartNumberHelp" xml:space="preserve">
+    <value>First number of every year (month). Raise it to continue numbering taken over from another system.</value>
+  </data>
+  <data name="Series_DocumentTypes" xml:space="preserve">
+    <value>Document types</value>
+  </data>
+  <data name="Series_IsDefault" xml:space="preserve">
+    <value>Number new documents of these types automatically (default series)</value>
+  </data>
+  <data name="Series_IsActive" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="Series_Preview" xml:space="preserve">
+    <value>Next number: {0}</value>
+  </data>
+  <data name="Series_PreviewSample" xml:space="preserve">
+    <value>Sample: {0}</value>
+  </data>
+  <data name="Series_PreviewInvalid" xml:space="preserve">
+    <value>The format is not valid.</value>
+  </data>
+  <data name="Series_Inactive" xml:space="preserve">
+    <value>inactive</value>
+  </data>
+  <data name="Series_Created" xml:space="preserve">
+    <value>Number series {0} was created.</value>
+  </data>
+  <data name="Series_Updated" xml:space="preserve">
+    <value>Number series {0} was saved.</value>
+  </data>
+  <data name="Series_InvalidStartNumber" xml:space="preserve">
+    <value>The start number must be a whole number of 1 or more.</value>
+  </data>
+  <data name="Error_FormatCounter" xml:space="preserve">
+    <value>The number format must contain the counter {N} (or {N:5}) exactly once.</value>
+  </data>
+  <data name="Error_FormatPlaceholder" xml:space="preserve">
+    <value>The number format contains an unknown placeholder or a stray brace. Use {YYYY}, {YY}, {MM}, {N} or {N:5}.</value>
+  </data>
+  <data name="Error_FormatPeriod" xml:space="preserve">
+    <value>When the counter starts again every year (month), the format must contain the year (and the month), otherwise numbers would repeat.</value>
+  </data>
+  <data name="Error_SeriesCode" xml:space="preserve">
+    <value>The code may contain only letters, digits, '-' and '_' (at most 32 characters).</value>
+  </data>
+  <data name="Error_SeriesCodeTaken" xml:space="preserve">
+    <value>A number series with the code {0} already exists.</value>
+  </data>
+  <data name="Error_SeriesName" xml:space="preserve">
+    <value>Enter a name of the number series.</value>
+  </data>
+  <data name="Error_SeriesTypes" xml:space="preserve">
+    <value>Choose at least one document type.</value>
+  </data>
+  <data name="Error_SeriesDefaultConflict" xml:space="preserve">
+    <value>Document type {0} already has the default series {1}. Turn off its default first.</value>
+  </data>
+  <data name="Error_UnknownSeries" xml:space="preserve">
+    <value>Number series {0} does not exist, is inactive or is not meant for this document type.</value>
+  </data>
+  <data name="Error_AlreadyNumbered" xml:space="preserve">
+    <value>The document already has the number {0}; a number never changes.</value>
+  </data>
+  <data name="Error_NumberTaken" xml:space="preserve">
+    <value>The number {0} is already used by another document. Check the format and start number of the series.</value>
+  </data>
+  <data name="Access_Header" xml:space="preserve">
+    <value>Rights</value>
+  </data>
+  <data name="Access_User" xml:space="preserve">
+    <value>User</value>
+  </data>
+  <data name="Access_Role" xml:space="preserve">
+    <value>Role</value>
+  </data>
+  <data name="Access_Principal" xml:space="preserve">
+    <value>User (client) or role code</value>
+  </data>
+  <data name="Access_Add" xml:space="preserve">
+    <value>Add right</value>
+  </data>
+  <data name="Access_Remove" xml:space="preserve">
+    <value>✕</value>
+  </data>
+  <data name="Level_None" xml:space="preserve">
+    <value>none</value>
+  </data>
+  <data name="Level_Read" xml:space="preserve">
+    <value>read</value>
+  </data>
+  <data name="Level_Edit" xml:space="preserve">
+    <value>edit</value>
+  </data>
+  <data name="Level_Delete" xml:space="preserve">
+    <value>delete</value>
+  </data>
+  <data name="Base_YourAccess" xml:space="preserve">
+    <value>Your rights</value>
+  </data>
+  <data name="Error_UnknownRole" xml:space="preserve">
+    <value>Role {0} does not exist (Squidex schema access-roles).</value>
+  </data>
+  <data name="Pin_Pin" xml:space="preserve">
+    <value>PIN</value>
+  </data>
+  <data name="Pin_SignIn" xml:space="preserve">
+    <value>Sign in with PIN</value>
+  </data>
+  <data name="Pin_Forget" xml:space="preserve">
+    <value>Forget PIN</value>
+  </data>
+  <data name="Pin_New" xml:space="preserve">
+    <value>PIN for next time (optional, 4–12 digits)</value>
+  </data>
+  <data name="Pin_Invalid" xml:space="preserve">
+    <value>The PIN must have 4 to 12 digits.</value>
+  </data>
+  <data name="Pin_Wrong" xml:space="preserve">
+    <value>Wrong PIN. Attempts left: {0}.</value>
+  </data>
+  <data name="Pin_Removed" xml:space="preserve">
+    <value>Wrong PIN too many times. The PIN was removed; sign in with the client secret.</value>
+  </data>
+  <data name="Pin_Forgotten" xml:space="preserve">
+    <value>The PIN was removed from this computer.</value>
+  </data>
+  <data name="SignIn_OrSecret" xml:space="preserve">
+    <value>or sign in with the client secret:</value>
+  </data>
+  <data name="Metadata_Keywords" xml:space="preserve">
+    <value>Keywords</value>
+  </data>
+  <data name="Keywords_Placeholder" xml:space="preserve">
+    <value>Type a keyword and press Enter</value>
+  </data>
+  <data name="Keywords_Remove" xml:space="preserve">
+    <value>Remove keyword</value>
+  </data>
+  <data name="Keywords_Pick" xml:space="preserve">
+    <value>Add this keyword</value>
+  </data>
+  <data name="Keywords_TooLong" xml:space="preserve">
+    <value>A keyword can have at most {0} characters.</value>
+  </data>
+  <data name="Search_Placeholder" xml:space="preserve">
+    <value>Search in titles and keywords</value>
+  </data>
+  <data name="Document_NewForm" xml:space="preserve">
+    <value>New from form…</value>
+  </data>
+  <data name="Form_Edit" xml:space="preserve">
+    <value>Fill in form…</value>
+  </data>
+  <data name="Form_Title" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Form_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Form_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Form_AddItem" xml:space="preserve">
+    <value>+ Add item</value>
+  </data>
+  <data name="Form_RemoveItem" xml:space="preserve">
+    <value>Remove item</value>
+  </data>
+  <data name="Form_RequiredHint" xml:space="preserve">
+    <value>* required</value>
+  </data>
+  <data name="Form_Required" xml:space="preserve">
+    <value>required</value>
+  </data>
+  <data name="Form_Invalid" xml:space="preserve">
+    <value>invalid value '{0}'</value>
+  </data>
+  <data name="Form_NotAllowed" xml:space="preserve">
+    <value>'{0}' is not an allowed value</value>
+  </data>
+  <data name="Form_NotInLookup" xml:space="preserve">
+    <value>'{0}' is not in the lookup list</value>
+  </data>
+  <data name="Form_TooSmall" xml:space="preserve">
+    <value>the minimum is {0}</value>
+  </data>
+  <data name="Form_TooLarge" xml:space="preserve">
+    <value>the maximum is {0}</value>
+  </data>
+  <data name="Form_TooManyItems" xml:space="preserve">
+    <value>at most {0} items</value>
+  </data>
+  <data name="Form_Errors" xml:space="preserve">
+    <value>Please correct: {0}</value>
+  </data>
+  <data name="Form_ItemNumber" xml:space="preserve">
+    <value>Item {0},</value>
+  </data>
+  <data name="Form_Saved" xml:space="preserve">
+    <value>Form saved as version {0}.</value>
+  </data>
+  <data name="Form_Unchanged" xml:space="preserve">
+    <value>The form was not changed; no version was created.</value>
+  </data>
+  <data name="Form_NoStructure" xml:space="preserve">
+    <value>Documents of type {0} have no form.</value>
+  </data>
+  <data name="Form_FileContent" xml:space="preserve">
+    <value>The current content is a file; the form starts empty and is saved as a new version.</value>
+  </data>
+  <data name="Base_Form" xml:space="preserve">
+    <value>Form</value>
+  </data>
+  <data name="Error_UnknownStructure" xml:space="preserve">
+    <value>Content structure {0} does not exist in Squidex. Import its schema (see docs/squidex-setup.md).</value>
+  </data>
+  <data name="Error_InvalidStructure" xml:space="preserve">
+    <value>Content structure {0} is not valid: {1}</value>
+  </data>
+  <data name="Form_TooManyDecimals" xml:space="preserve">
+    <value>at most {0} decimal places</value>
+  </data>
+  <data name="Form_TooManyDigits" xml:space="preserve">
+    <value>at most {0} digits before the decimal point</value>
+  </data>
+  <data name="Form_InvalidFormat" xml:space="preserve">
+    <value>'{0}' has a wrong format</value>
+  </data>
+  <data name="Lookup_Title" xml:space="preserve">
+    <value>Lookup list: {0}</value>
+  </data>
+  <data name="Lookup_Count" xml:space="preserve">
+    <value>{0} of {1} entries</value>
+  </data>
+  <data name="Lookup_Search" xml:space="preserve">
+    <value>Search in all columns…</value>
+  </data>
+  <data name="Lookup_Choose" xml:space="preserve">
+    <value>Choose</value>
+  </data>
+  <data name="Lookup_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Lookup_Hint" xml:space="preserve">
+    <value>Enter chooses, Esc closes, click a column header to sort.</value>
+  </data>
+  <data name="Lookup_Pick" xml:space="preserve">
+    <value>Pick from the lookup list (F4, Ctrl+↓)</value>
+  </data>
+  <data name="Lookup_Unknown" xml:space="preserve">
+    <value>Lookup list {0} does not exist.</value>
+  </data>
+  <data name="Lookup_Failed" xml:space="preserve">
+    <value>The lookup list could not be loaded: {0}</value>
+  </data>
+  <data name="Lookup_New" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="Lookup_Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Lookup_Hide" xml:space="preserve">
+    <value>Hide</value>
+  </data>
+  <data name="Lookup_Show" xml:space="preserve">
+    <value>Show again</value>
+  </data>
+  <data name="Lookup_ShowHidden" xml:space="preserve">
+    <value>Show hidden entries</value>
+  </data>
+  <data name="Lookup_SaveEntry" xml:space="preserve">
+    <value>Save entry</value>
+  </data>
+  <data name="Lookup_CancelEdit" xml:space="preserve">
+    <value>Back to list</value>
+  </data>
+  <data name="Lookup_NewEntry" xml:space="preserve">
+    <value>New entry</value>
+  </data>
+  <data name="Lookup_EditEntry" xml:space="preserve">
+    <value>Edit entry {0}</value>
+  </data>
+  <data name="Lookup_Required" xml:space="preserve">
+    <value>{0}: fill in a value.</value>
+  </data>
+  <data name="Lookup_InvalidValue" xml:space="preserve">
+    <value>{0}: '{1}' is not a valid value.</value>
+  </data>
+  <data name="Lookup_DuplicateCode" xml:space="preserve">
+    <value>Code '{0}' is already used by another entry.</value>
+  </data>
+  <data name="Lookup_SaveFailed" xml:space="preserve">
+    <value>The change could not be saved: {0}</value>
+  </data>
+  <data name="Lookup_EditHint" xml:space="preserve">
+    <value>Entries are never deleted, only hidden: documents keep the values they were saved with.</value>
+  </data>
+  <data name="Lookup_ManageHint" xml:space="preserve">
+    <value>Enter or a double click edits the entry, click a column header to sort.</value>
+  </data>
+  <data name="Tabs_Lookups" xml:space="preserve">
+    <value>Lookup lists</value>
+  </data>
+  <data name="Lookups_Header" xml:space="preserve">
+    <value>Lookup lists</value>
+  </data>
+  <data name="Lookups_Schema" xml:space="preserve">
+    <value>Schema: {0}</value>
   </data>
 </root>

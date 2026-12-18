@@ -1,0 +1,34 @@
+{
+  "name": "access-users",
+  "type": "Default",
+  "isPublished": true,
+  "properties": {
+    "label": "Access users",
+    "hints": "Assignment of Docryx roles to users (Squidex client id, e.g. docryx:alice or alice)."
+  },
+  "fields": [
+    {
+      "name": "principal",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "User (client id)",
+        "isRequired": true,
+        "isUnique": true
+      }
+    },
+    {
+      "name": "roles",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Tags",
+        "label": "Roles",
+        "hints": "Codes from access-roles."
+      }
+    }
+  ],
+  "fieldsInLists": [
+    "principal",
+    "roles"
+  ]
+}

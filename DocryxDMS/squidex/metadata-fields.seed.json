@@ -2,7 +2,15 @@
   "publish": true,
   "jobs": [
     {
-      "type": "Create",
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "number"
+        }
+      },
+      "status": "Published",
       "data": {
         "code": {
           "iv": "number"
@@ -20,7 +28,15 @@
       }
     },
     {
-      "type": "Create",
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "partner"
+        }
+      },
+      "status": "Published",
       "data": {
         "code": {
           "iv": "partner"
@@ -38,7 +54,15 @@
       }
     },
     {
-      "type": "Create",
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "issue-date"
+        }
+      },
+      "status": "Published",
       "data": {
         "code": {
           "iv": "issue-date"
@@ -56,7 +80,15 @@
       }
     },
     {
-      "type": "Create",
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "due-date"
+        }
+      },
+      "status": "Published",
       "data": {
         "code": {
           "iv": "due-date"
@@ -74,7 +106,15 @@
       }
     },
     {
-      "type": "Create",
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "amount"
+        }
+      },
+      "status": "Published",
       "data": {
         "code": {
           "iv": "amount"
@@ -92,7 +132,15 @@
       }
     },
     {
-      "type": "Create",
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "currency"
+        }
+      },
+      "status": "Published",
       "data": {
         "code": {
           "iv": "currency"
@@ -110,7 +158,15 @@
       }
     },
     {
-      "type": "Create",
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "note"
+        }
+      },
+      "status": "Published",
       "data": {
         "code": {
           "iv": "note"
@@ -121,6 +177,240 @@
         },
         "sortOrder": {
           "iv": 70
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "taxable-date"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "taxable-date"
+        },
+        "name": {
+          "en": "Taxable supply date",
+          "cs": "Datum zdanitelného plnění"
+        },
+        "sortOrder": {
+          "iv": 80
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "variable-symbol"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "variable-symbol"
+        },
+        "name": {
+          "en": "Variable symbol",
+          "cs": "Variabilní symbol"
+        },
+        "sortOrder": {
+          "iv": 90
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "valid-from"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "valid-from"
+        },
+        "name": {
+          "en": "Valid from",
+          "cs": "Platnost od"
+        },
+        "sortOrder": {
+          "iv": 100
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "valid-to"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "valid-to"
+        },
+        "name": {
+          "en": "Valid to",
+          "cs": "Platnost do"
+        },
+        "sortOrder": {
+          "iv": 110
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "account-number"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "account-number"
+        },
+        "name": {
+          "en": "Account number",
+          "cs": "Číslo účtu"
+        },
+        "sortOrder": {
+          "iv": 120
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "period-from"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "period-from"
+        },
+        "name": {
+          "en": "Period from",
+          "cs": "Období od"
+        },
+        "sortOrder": {
+          "iv": 130
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "period-to"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "period-to"
+        },
+        "name": {
+          "en": "Period to",
+          "cs": "Období do"
+        },
+        "sortOrder": {
+          "iv": 140
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "employee"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "employee"
+        },
+        "name": {
+          "en": "Employee",
+          "cs": "Zaměstnanec"
+        },
+        "sortOrder": {
+          "iv": 150
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "subject"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "subject"
+        },
+        "name": {
+          "en": "Subject",
+          "cs": "Předmět"
+        },
+        "sortOrder": {
+          "iv": 160
         },
         "isActive": {
           "iv": true

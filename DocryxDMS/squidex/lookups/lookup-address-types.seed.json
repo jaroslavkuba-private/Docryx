@@ -1,0 +1,208 @@
+{
+  "publish": true,
+  "jobs": [
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "permanent"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "permanent"
+        },
+        "description": {
+          "en": "Permanent residence",
+          "cs": "Trvalé bydliště"
+        },
+        "display": {
+          "iv": "permanent - Trvalé bydliště"
+        },
+        "sortOrder": {
+          "iv": 10
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "mailing"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "mailing"
+        },
+        "description": {
+          "en": "Mailing address",
+          "cs": "Korespondenční adresa"
+        },
+        "display": {
+          "iv": "mailing - Korespondenční adresa"
+        },
+        "sortOrder": {
+          "iv": 20
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "work"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "work"
+        },
+        "description": {
+          "en": "Work",
+          "cs": "Pracovní"
+        },
+        "display": {
+          "iv": "work - Pracovní"
+        },
+        "sortOrder": {
+          "iv": 30
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "registered"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "registered"
+        },
+        "description": {
+          "en": "Registered office",
+          "cs": "Sídlo"
+        },
+        "display": {
+          "iv": "registered - Sídlo"
+        },
+        "sortOrder": {
+          "iv": 40
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "branch"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "branch"
+        },
+        "description": {
+          "en": "Branch",
+          "cs": "Provozovna"
+        },
+        "display": {
+          "iv": "branch - Provozovna"
+        },
+        "sortOrder": {
+          "iv": 50
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "cottage"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "cottage"
+        },
+        "description": {
+          "en": "Cottage",
+          "cs": "Chata"
+        },
+        "display": {
+          "iv": "cottage - Chata"
+        },
+        "sortOrder": {
+          "iv": 60
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "invoicing"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "invoicing"
+        },
+        "description": {
+          "en": "Invoicing address",
+          "cs": "Fakturační adresa"
+        },
+        "display": {
+          "iv": "invoicing - Fakturační adresa"
+        },
+        "sortOrder": {
+          "iv": 70
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    }
+  ]
+}

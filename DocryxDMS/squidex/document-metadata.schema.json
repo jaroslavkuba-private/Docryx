@@ -167,6 +167,108 @@
       }
     },
     {
+      "name": "folderId",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Folder",
+        "hints": "Id of the folder (folders schema); empty = root."
+      }
+    },
+    {
+      "name": "tags",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Tags",
+        "label": "Keywords",
+        "hints": "Free keywords for finding the document (multi-word allowed)."
+      }
+    },
+    {
+      "name": "access",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Json",
+        "label": "Document rights",
+        "hints": "Rights on this document: [{kind: user|role, principal, level: none|read|edit|delete}]."
+      }
+    },
+    {
+      "name": "documentNumber",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Document number",
+        "hints": "Issued from a number series (number-series schema); never changes once set."
+      }
+    },
+    {
+      "name": "numberSeries",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Number series",
+        "hints": "Code of the number series the document number comes from."
+      }
+    },
+    {
+      "name": "createdAt",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "DateTime",
+        "label": "Created at (UTC)",
+        "isRequired": true,
+        "editor": "DateTime"
+      }
+    },
+    {
+      "name": "createdBy",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Created by",
+        "isRequired": true
+      }
+    },
+    {
+      "name": "modifiedAt",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "DateTime",
+        "label": "Modified at (UTC)",
+        "isRequired": true,
+        "editor": "DateTime"
+      }
+    },
+    {
+      "name": "modifiedBy",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Modified by",
+        "isRequired": true
+      }
+    },
+    {
+      "name": "deletedAt",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "DateTime",
+        "label": "Deleted at (UTC)",
+        "isRequired": false,
+        "editor": "DateTime"
+      }
+    },
+    {
+      "name": "deletedBy",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Deleted by",
+        "isRequired": false
+      }
+    },
+    {
       "name": "hash",
       "partitioning": "invariant",
       "properties": {

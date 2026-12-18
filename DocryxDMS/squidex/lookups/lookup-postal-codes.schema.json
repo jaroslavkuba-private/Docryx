@@ -1,0 +1,97 @@
+{
+  "name": "lookup-postal-codes",
+  "type": "Default",
+  "isPublished": true,
+  "properties": {
+    "label": "PSČ",
+    "hints": "PSČ celé ČR s částí obce, obcí, okresem a krajem; jedno PSČ má více obcí. Zdroj: RÚIAN, ČÚZK (CC BY 4.0), import z lookup-postal-codes.csv. Číselník Docryx. Sloupce okna číselníku jsou pole schématu; Pořadí řadí položky, Aktivní = ne položku skryje."
+  },
+  "fields": [
+    {
+      "name": "code",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "PSČ",
+        "isRequired": true,
+        "hints": "Hodnota, která se ukládá do dokladů. Použitý kód neměňte."
+      }
+    },
+    {
+      "name": "description",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Část obce",
+        "isRequired": true
+      }
+    },
+    {
+      "name": "municipality",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Obec"
+      }
+    },
+    {
+      "name": "district",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Okres"
+      }
+    },
+    {
+      "name": "region",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Kraj"
+      }
+    },
+    {
+      "name": "display",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Zobrazení",
+        "hints": "Vyplní se samo jako 'kód - popis' (česky); zobrazuje se v navázaných polích. Neupravujte."
+      }
+    },
+    {
+      "name": "search",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Hledání",
+        "hints": "Vyplní se samo: PSČ bez mezery i s mezerou a obec, aby se dalo hledat '50601' i '506 01'. Neupravujte."
+      }
+    },
+    {
+      "name": "isActive",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Boolean",
+        "label": "Aktivní",
+        "hints": "Vypnutím položku skryjete (nemaže se, doklady si hodnotu ponechají).",
+        "defaultValue": true
+      }
+    }
+  ],
+  "fieldsInLists": [
+    "code",
+    "description",
+    "municipality",
+    "district",
+    "region",
+    "isActive"
+  ],
+  "fieldsInReferences": [
+    "display"
+  ],
+  "scripts": {
+    "create": "var code = ctx.data.code && ctx.data.code.iv ? ctx.data.code.iv : ''; var d = ctx.data.description || {}; var text = d.iv || d.cs || d[Object.keys(d)[0]] || ''; ctx.data.display = { iv: text ? code + ' - ' + text : code }; if (ctx.data.district !== undefined || ctx.data.region !== undefined) { ctx.data.search = { iv: code.replace(/ /g, '') + ' ' + code + ' ' + text }; } replace();",
+    "update": "var code = ctx.data.code && ctx.data.code.iv ? ctx.data.code.iv : ''; var d = ctx.data.description || {}; var text = d.iv || d.cs || d[Object.keys(d)[0]] || ''; ctx.data.display = { iv: text ? code + ' - ' + text : code }; if (ctx.data.district !== undefined || ctx.data.region !== undefined) { ctx.data.search = { iv: code.replace(/ /g, '') + ' ' + code + ' ' + text }; } replace();"
+  }
+}

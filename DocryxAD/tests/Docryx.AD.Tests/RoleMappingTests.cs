@@ -51,4 +51,13 @@ public class RoleMappingTests
     {
         Assert.DoesNotContain("s3cret", new DocryxCredentials("docryx:alice", "s3cret").ToString());
     }
+
+    [Theory]
+    [InlineData("kuba", "docryx:kuba")]
+    [InlineData(" docryx:kuba ", "docryx:kuba")]
+    [InlineData("other:kuba", "other:kuba")]
+    public void Client_id_gets_app_prefix_when_missing(string input, string expected)
+    {
+        Assert.Equal(expected, SquidexAuthenticator.NormalizeClientId(input, "docryx"));
+    }
 }

@@ -13,7 +13,7 @@ public sealed class SquidexClientFactory(IOptions<SquidexMetadataOptions> option
         {
             Url = o.Url,
             AppName = o.AppName,
-            ClientId = o.ServiceClientId,
+            ClientId = global::Docryx.AD.Squidex.SquidexAuthenticator.NormalizeClientId(o.ServiceClientId, o.AppName),
             ClientSecret = o.ServiceClientSecret,
             IgnoreSelfSignedCertificates = o.IgnoreSelfSignedCertificates,
         });

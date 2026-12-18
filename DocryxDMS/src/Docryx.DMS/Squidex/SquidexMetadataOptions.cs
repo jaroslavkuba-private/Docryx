@@ -21,14 +21,23 @@ public sealed class SquidexMetadataOptions
     /// <summary>Client secret of the DMS service client.</summary>
     public string ServiceClientSecret { get; set; } = string.Empty;
 
-    /// <summary>Schema that stores the metadata entries.</summary>
-    public string MetadataSchema { get; set; } = "document-metadata";
+    /// <summary>Schema with the folder tree.</summary>
+    public string FoldersSchema { get; set; } = "folders";
+
+    /// <summary>Schema with the number series (evidenční řady).</summary>
+    public string NumberSeriesSchema { get; set; } = "number-series";
 
     /// <summary>Schema with the fixed list of document types (localized names).</summary>
     public string DocumentTypesSchema { get; set; } = "document-types";
 
     /// <summary>Schema with known metadata fields (localized labels).</summary>
     public string MetadataFieldsSchema { get; set; } = "metadata-fields";
+
+    /// <summary>Schema with localized labels of content structure fields.</summary>
+    public string StructureFieldsSchema { get; set; } = "structure-fields";
+
+    /// <summary>Schema with the register of lookup lists (code = schema of the list, localized name).</summary>
+    public string LookupListsSchema { get; set; } = "lookups";
 
     /// <summary>How long reference lists read from Squidex are cached.</summary>
     public TimeSpan ReferenceCacheDuration { get; set; } = TimeSpan.FromMinutes(5);

@@ -33,5 +33,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Local overrides and secrets (git-ignored); must be next to the executable to be read. -->
+    <None Update="appsettings.Local.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

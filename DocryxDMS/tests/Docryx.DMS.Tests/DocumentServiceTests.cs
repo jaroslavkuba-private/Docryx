@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Docryx.AD;
+using Docryx.AD.Access;
 using Docryx.DMS.Abstractions;
 using Docryx.DMS.InMemory;
 using Docryx.DMS.Model;
@@ -14,22 +15,39 @@ public class DocumentServiceTests
     private static readonly DocryxUser Owner = new("docryx:owner", "owner", "Owner", RoleMapping.SquidexDefaults().Resolve("Owner"));
     private static readonly DocryxUser Reader = new("docryx:reader", "reader", "Reader", RoleMapping.SquidexDefaults().Resolve("Reader"));
 
+    // Docryx roles: "accounting" edits invoices and reads everything else; "hr" deletes HR documents only.
+    private static readonly StaticAccessPolicyProvider Policy = new(
+        [
+            new AccessRole
+            {
+                Code = "accounting",
+                Rules = [new AccessRule("invoice-received", AccessLevel.Edit), new AccessRule(AccessRule.AnyType, AccessLevel.Read)],
+            },
+            new AccessRole { Code = "hr", Rules = [new AccessRule("hr", AccessLevel.Delete)] },
+        ],
+        [new UserRoles("docryx:clerk", ["accounting"]), new UserRoles("docryx:hrman", ["hr"])]);
+
+    // Squidex role Reader, but Docryx roles decide once assigned.
+    private static readonly DocryxUser Clerk = new("docryx:clerk", "clerk", "Reader", RoleMapping.SquidexDefaults().Resolve("Reader"));
+    private static readonly DocryxUser HrMan = new("docryx:hrman", "hrman", "Reader", RoleMapping.SquidexDefaults().Resolve("Reader"));
+
     private readonly InMemoryDocumentRepository documents = new();
     private readonly InMemoryContentStore contents = new();
     private readonly InMemoryMetadataStore metadata = new();
+    private readonly InMemoryFolderStore folders = new();
     private readonly DocumentService sut;
 
     public DocumentServiceTests()
     {
         var options = Options.Create(new DmsOptions { MaxContentBytes = 1024 });
-        sut = new DocumentService(documents, contents, metadata, new ConfiguredReferenceDataProvider(options), new AccessControl(), options);
+        sut = new DocumentService(documents, contents, metadata, new ConfiguredReferenceDataProvider(options), new ConfiguredDataDictionaryProvider(options), folders, new InMemoryNumberSeriesStore(), new InMemoryNumberCounterStore(), new AccessControl(), Policy, options);
     }
 
     private static ContentUpload Text(string text) => ContentUpload.FromBytes("note.txt", "text/plain", Encoding.UTF8.GetBytes(text));
 
     private Task<DocumentHeader> CreateAsync() =>
         sut.CreateAsync(Editor, new NewDocument("Invoice 2026/001", "invoice-received", Text("v1"),
-            new Dictionary<string, string> { ["supplier"] = "ACME" }), TestContext.Current.CancellationToken);
+            new Dictionary<string, string> { ["partner"] = "ACME" }), TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task Create_writes_version_1_and_points_to_it()
@@ -54,7 +72,7 @@ public class DocumentServiceTests
         var header = await CreateAsync();
 
         await sut.AddContentAsync(Editor, header.Id, Text("v2"), "second draft", ct);
-        await sut.AddMetadataAsync(Editor, header.Id, new MetadataChange(Values: new Dictionary<string, string> { ["paid"] = "yes" }), ct: ct);
+        await sut.AddMetadataAsync(Editor, header.Id, new MetadataChange(Values: new Dictionary<string, string> { ["note"] = "paid" }), ct: ct);
 
         var versions = await sut.GetVersionsAsync(Reader, header.Id, ct);
         Assert.Equal([1L, 2L, 3L], versions.Select(v => v.Number));
@@ -75,16 +93,16 @@ public class DocumentServiceTests
         var ct = TestContext.Current.CancellationToken;
         var header = await CreateAsync();
 
-        await sut.AddMetadataAsync(Editor, header.Id, new MetadataChange(Values: new Dictionary<string, string> { ["paid"] = "yes" }), ct: ct);
+        await sut.AddMetadataAsync(Editor, header.Id, new MetadataChange(Values: new Dictionary<string, string> { ["note"] = "paid" }), ct: ct);
 
         var history = await sut.GetMetadataHistoryAsync(Reader, header.Id, ct);
         Assert.Equal(2, history.Count);
 
         // The first entry is untouched.
-        Assert.Equal(new Dictionary<string, string> { ["supplier"] = "ACME" }, history[0].Values);
+        Assert.Equal(new Dictionary<string, string> { ["partner"] = "ACME" }, history[0].Values);
         // The second entry contains old and new values and says what changed.
-        Assert.Equal(new Dictionary<string, string> { ["supplier"] = "ACME", ["paid"] = "yes" }, history[1].Values);
-        Assert.Equal(["values.paid"], history[1].ChangedFields);
+        Assert.Equal(new Dictionary<string, string> { ["partner"] = "ACME", ["note"] = "paid" }, history[1].Values);
+        Assert.Equal(["values.note"], history[1].ChangedFields);
     }
 
     [Fact]
@@ -140,7 +158,7 @@ public class DocumentServiceTests
         var inactive = ReferenceItem.Create("old", 1, "Old", "Starý");
         inactive.IsActive = false;
         var options = Options.Create(new DmsOptions { DocumentTypes = [inactive, ReferenceItem.Create("new", 2, "New", "Nový")] });
-        var service = new DocumentService(documents, contents, metadata, new ConfiguredReferenceDataProvider(options), new AccessControl(), options);
+        var service = new DocumentService(documents, contents, metadata, new ConfiguredReferenceDataProvider(options), new ConfiguredDataDictionaryProvider(options), folders, new InMemoryNumberSeriesStore(), new InMemoryNumberCounterStore(), new AccessControl(), Policy, options);
 
         var types = await service.GetDocumentTypesAsync(ct);
         Assert.Equal(["new"], types.Active.Select(t => t.Code));
@@ -172,7 +190,7 @@ public class DocumentServiceTests
         Assert.Equal(Editor.Id, created.ActorId);
         Assert.Equal(Editor.DisplayName, created.ActorName);
         Assert.Equal(0, created.OccurredAt.Millisecond);
-        Assert.Equal(["title", "documentType", "content", "values.supplier"], created.ChangedFields);
+        Assert.Equal(["title", "documentType", "content", "values.partner"], created.ChangedFields);
         Assert.Equal("Invoice 2026/001", created.Title);
         Assert.Equal("invoice-received", created.DocumentType);
 
@@ -196,7 +214,7 @@ public class DocumentServiceTests
         var current = await sut.GetAsync(Reader, header.Id, ct);
         Assert.Equal("Invoice 2026/001 (paid)", current!.Title);
         Assert.Equal("invoice-issued", current.DocumentType);
-        Assert.Equal(["title", "documentType"], (await sut.GetMetadataAsync(Reader, current.CurrentMetadataId!, ct))!.ChangedFields);
+        Assert.Equal(["title", "documentType"], (await sut.GetMetadataAsync(Reader, header.Id, current.CurrentMetadataId!, ct))!.ChangedFields);
 
         await Assert.ThrowsAsync<ArgumentException>(() =>
             sut.AddMetadataAsync(Editor, header.Id, new MetadataChange(Title: current.Title), ct: ct));
@@ -213,7 +231,7 @@ public class DocumentServiceTests
         Assert.True(deleted.IsDeleted);
 
         Assert.Empty(await sut.ListAsync(Reader, ct: ct));
-        Assert.Single(await sut.ListAsync(Reader, includeDeleted: true, ct: ct));
+        Assert.Single(await sut.ListAsync(Reader, new DocumentQuery(IncludeDeleted: true), ct));
 
         // Content stays immutable and readable; the deleted version still points to it.
         Assert.Equal(header.CurrentContentId, deleted.ContentId);
@@ -230,6 +248,220 @@ public class DocumentServiceTests
         var restored = await sut.RestoreAsync(Owner, header.Id, "deleted by mistake", ct);
         Assert.Equal(3, restored.Number);
         Assert.False((await sut.GetAsync(Reader, header.Id, ct))!.IsDeleted);
+    }
+
+    [Fact]
+    public async Task Metadata_is_stored_in_the_data_dictionary_of_the_type()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var header = await CreateAsync();
+        await sut.CreateAsync(Editor, new NewDocument("Lease", "contract", Text("x")), ct);
+
+        Assert.Equal("dms-invoices", header.DataDictionary);
+        Assert.Equal(1, metadata.CountIn("dms-invoices"));
+        Assert.Equal(1, metadata.CountIn("dms-contracts"));
+
+        var dictionary = await sut.GetDataDictionaryAsync("invoice-received", ct);
+        var due = dictionary.Find("due-date")!;
+        Assert.Equal(MetadataFieldType.Date, due.Type);
+        Assert.Equal("Datum splatnosti", Localization.Resolve(due.Name, CultureInfo.GetCultureInfo("cs")));
+    }
+
+    [Fact]
+    public async Task Values_are_validated_and_normalized_by_field_type()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var header = await CreateAsync();
+
+        await Assert.ThrowsAsync<MetadataValueException>(() =>
+            sut.AddMetadataAsync(Editor, header.Id, new MetadataChange(Values: new Dictionary<string, string> { ["amount"] = "a lot" }), ct: ct));
+
+        var previous = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("cs-CZ");
+        try
+        {
+            await sut.AddMetadataAsync(Editor, header.Id, new MetadataChange(Values: new Dictionary<string, string>
+            {
+                ["amount"] = "1 200,50",
+                ["due-date"] = "18.12.2026",
+            }), ct: ct);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
+
+        var current = (await sut.GetMetadataAsync(Reader, header.Id, ct: ct))!;
+        Assert.Equal("1200.5", current.Values["amount"]);
+        Assert.Equal("2026-12-18", current.Values["due-date"]);
+
+        // An empty value removes the key.
+        await sut.AddMetadataAsync(Editor, header.Id, new MetadataChange(Values: new Dictionary<string, string> { ["partner"] = " " }), ct: ct);
+        current = (await sut.GetMetadataAsync(Reader, header.Id, ct: ct))!;
+        Assert.False(current.Values.ContainsKey("partner"));
+        Assert.Equal(["values.partner"], current.ChangedFields);
+    }
+
+    [Fact]
+    public async Task Type_cannot_change_to_a_type_in_another_data_dictionary()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var header = await CreateAsync();
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            sut.AddMetadataAsync(Editor, header.Id, new MetadataChange(DocumentType: "contract"), ct: ct));
+    }
+
+    [Fact]
+    public async Task Extra_values_outside_the_dictionary_can_be_added_any_time()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var header = await CreateAsync();
+
+        await sut.AddMetadataAsync(Editor, header.Id, new MetadataChange(Values: new Dictionary<string, string> { ["project"] = "Alpha" }), ct: ct);
+
+        var current = (await sut.GetMetadataAsync(Reader, header.Id, ct: ct))!;
+        Assert.Equal("Alpha", current.Values["project"]);
+        Assert.True((await sut.VerifyAsync(Reader, header.Id, ct: ct)).IsValid);
+    }
+
+    [Fact]
+    public async Task Documents_live_in_a_folder_tree_and_moving_is_a_metadata_entry()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var accounting = await sut.CreateFolderAsync(Editor, "Accounting", ct: ct);
+        var year = await sut.CreateFolderAsync(Editor, "2026", accounting.Id, ct);
+        await Assert.ThrowsAsync<FolderNameTakenException>(() => sut.CreateFolderAsync(Editor, "accounting", ct: ct));
+
+        var doc = await sut.CreateAsync(Editor, new NewDocument("Invoice", "invoice-received", Text("x"), FolderId: year.Id), ct);
+        Assert.Equal(year.Id, doc.FolderId);
+        Assert.Equal("Accounting / 2026", (await sut.GetFoldersAsync(Reader, ct)).PathOf(doc.FolderId));
+
+        Assert.Single(await sut.ListAsync(Reader, new DocumentQuery(FolderId: year.Id), ct));
+        Assert.Empty(await sut.ListAsync(Reader, new DocumentQuery(FolderId: accounting.Id), ct));
+        Assert.Empty(await sut.ListAsync(Reader, new DocumentQuery(FolderId: string.Empty), ct));
+
+        // A non-empty folder cannot be deleted.
+        await Assert.ThrowsAsync<FolderNotEmptyException>(() => sut.DeleteFolderAsync(Owner, year.Id, ct));
+
+        await sut.AddMetadataAsync(Editor, doc.Id, new MetadataChange(FolderId: accounting.Id), ct: ct);
+        var entry = (await sut.GetMetadataAsync(Reader, doc.Id, ct: ct))!;
+        Assert.Equal(["folderId"], entry.ChangedFields);
+        Assert.Equal(accounting.Id, entry.FolderId);
+        Assert.Single(await sut.ListAsync(Reader, new DocumentQuery(FolderId: accounting.Id), ct));
+
+        await sut.DeleteFolderAsync(Owner, year.Id, ct);
+        await Assert.ThrowsAsync<FolderNotFoundException>(() =>
+            sut.AddMetadataAsync(Editor, doc.Id, new MetadataChange(FolderId: year.Id), ct: ct));
+
+        // Back to the root.
+        await sut.AddMetadataAsync(Editor, doc.Id, new MetadataChange(FolderId: string.Empty), ct: ct);
+        Assert.Single(await sut.ListAsync(Reader, new DocumentQuery(FolderId: string.Empty), ct));
+    }
+
+    [Fact]
+    public async Task Keywords_are_free_words_and_searchable()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var header = await CreateAsync();
+
+        await sut.AddMetadataAsync(Editor, header.Id,
+            new MetadataChange(Keywords: ["  Škoda   Octavia ", "servis", "škoda octavia", " "]), ct: ct);
+        var entry = (await sut.GetMetadataAsync(Reader, header.Id, ct: ct))!;
+        Assert.Equal(["servis", "Škoda Octavia"], entry.Keywords);
+        Assert.Equal(["tags"], entry.ChangedFields);
+
+        Assert.Single(await sut.ListAsync(Reader, new DocumentQuery(Search: "octavia"), ct));
+        Assert.Single(await sut.ListAsync(Reader, new DocumentQuery(Search: "SERV"), ct));
+        Assert.Single(await sut.ListAsync(Reader, new DocumentQuery(Search: "skoda  OCTAVIA"), ct));
+        Assert.Single(await sut.ListAsync(Reader, new DocumentQuery(Search: "invoice"), ct));
+        Assert.Empty(await sut.ListAsync(Reader, new DocumentQuery(Search: "pneumatiky"), ct));
+        Assert.Equal(["servis", "Škoda Octavia"], await sut.GetKeywordsAsync(ct));
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            sut.AddMetadataAsync(Editor, header.Id, new MetadataChange(Keywords: [new string('x', 61)]), ct: ct));
+        Assert.True((await sut.VerifyAsync(Reader, header.Id, ct: ct)).IsValid);
+    }
+
+    [Fact]
+    public async Task Roles_grant_levels_per_document_type()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var invoice = await sut.CreateAsync(Clerk, new NewDocument("Invoice", "invoice-received", Text("x")), ct);
+        await Assert.ThrowsAsync<DocryxAccessDeniedException>(() =>
+            sut.CreateAsync(Clerk, new NewDocument("Lease", "contract", Text("x")), ct));
+        var hr = await sut.CreateAsync(Owner, new NewDocument("Payslip", "hr", Text("x")), ct);
+        var contract = await sut.CreateAsync(Owner, new NewDocument("Lease", "contract", Text("x")), ct);
+
+        // Clerk: edit invoices, read the rest, never delete.
+        Assert.Equal(AccessLevel.Edit, await sut.GetAccessLevelAsync(Clerk, invoice.Id, ct));
+        Assert.Equal(AccessLevel.Read, await sut.GetAccessLevelAsync(Clerk, contract.Id, ct));
+        await Assert.ThrowsAsync<DocryxAccessDeniedException>(() => sut.AddContentAsync(Clerk, contract.Id, Text("y"), ct: ct));
+        await Assert.ThrowsAsync<DocryxAccessDeniedException>(() => sut.DeleteAsync(Clerk, invoice.Id, "x", ct));
+
+        // HR manager sees only HR documents.
+        Assert.Equal([hr.Id], (await sut.ListAsync(HrMan, ct: ct)).Select(d => d.Id));
+        await Assert.ThrowsAsync<DocryxAccessDeniedException>(() => sut.GetMetadataAsync(HrMan, invoice.Id, ct: ct));
+        await sut.DeleteAsync(HrMan, hr.Id, "duplicate", ct);
+    }
+
+    [Fact]
+    public async Task Rights_on_a_document_override_roles_and_are_audited()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var contract = await sut.CreateAsync(Owner, new NewDocument("Lease", "contract", Text("x")), ct);
+
+        // Only users with level Delete may change rights.
+        await Assert.ThrowsAsync<DocryxAccessDeniedException>(() => sut.AddMetadataAsync(Editor, contract.Id,
+            new MetadataChange(Access: [new AccessEntry(PrincipalKind.User, "clerk", AccessLevel.Delete)]), ct: ct));
+
+        await sut.AddMetadataAsync(Owner, contract.Id, new MetadataChange(Access:
+        [
+            new AccessEntry(PrincipalKind.User, "clerk", AccessLevel.Edit),     // user by client name
+            new AccessEntry(PrincipalKind.Role, "HR", AccessLevel.None),        // role, explicit deny
+        ]), ct: ct);
+
+        Assert.Equal(AccessLevel.Edit, await sut.GetAccessLevelAsync(Clerk, contract.Id, ct));
+        await sut.AddContentAsync(Clerk, contract.Id, Text("v2"), ct: ct);
+        Assert.Equal(AccessLevel.None, await sut.GetAccessLevelAsync(HrMan, contract.Id, ct));
+
+        var entry = (await sut.GetMetadataHistoryAsync(Owner, contract.Id, ct))[1];
+        Assert.Equal(["access"], entry.ChangedFields);
+        Assert.Equal("hr", entry.Access.Single(a => a.Kind == PrincipalKind.Role).Principal);
+        Assert.True((await sut.VerifyAsync(Owner, contract.Id, ct: ct)).IsValid);
+
+        await Assert.ThrowsAsync<UnknownReferenceException>(() => sut.AddMetadataAsync(Owner, contract.Id,
+            new MetadataChange(Access: [new AccessEntry(PrincipalKind.Role, "nope", AccessLevel.Read)]), ct: ct));
+    }
+
+    [Fact]
+    public async Task Base_audit_fields_track_created_edited_and_deleted()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var header = await CreateAsync();
+        await sut.AddContentAsync(Owner, header.Id, Text("v2"), ct: ct);
+        await sut.DeleteAsync(Owner, header.Id, "duplicate", ct);
+
+        var history = await sut.GetMetadataHistoryAsync(Reader, header.Id, ct);
+        var (created, edited, deleted) = (history[0], history[1], history[2]);
+
+        Assert.Equal("editor", created.CreatedBy);
+        Assert.Equal(created.CreatedAt, created.ModifiedAt);
+        Assert.Null(created.DeletedBy);
+
+        Assert.Equal("editor", edited.CreatedBy);
+        Assert.Equal("owner", edited.ModifiedBy);
+
+        // Deletion is not an edit: modified stays, deleted is filled in.
+        Assert.Equal("owner", deleted.ModifiedBy);
+        Assert.Equal(edited.ModifiedAt, deleted.ModifiedAt);
+        Assert.Equal("owner", deleted.DeletedBy);
+        Assert.Equal(deleted.OccurredAt, deleted.DeletedAt);
+
+        await sut.RestoreAsync(Owner, header.Id, "mistake", ct);
+        var current = (await sut.GetMetadataHistoryAsync(Reader, header.Id, ct))[^1];
+        Assert.Null(current.DeletedAt);
+        Assert.Null(current.DeletedBy);
+        Assert.True((await sut.VerifyAsync(Reader, header.Id, ct: ct)).IsValid);
     }
 
     [Fact]

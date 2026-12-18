@@ -26,6 +26,7 @@ public sealed class MongoContext
         Documents = database.GetCollection<DocumentHeader>(o.DocumentsCollection);
         Versions = database.GetCollection<DocumentVersion>(o.VersionsCollection);
         Contents = database.GetCollection<ContentInfo>(o.ContentsCollection);
+        NumberCounters = database.GetCollection<BsonDocument>(o.NumberCountersCollection);
         ContentBucket = new GridFSBucket<string>(database, new GridFSBucketOptions { BucketName = o.ContentBucket });
     }
 
@@ -37,6 +38,9 @@ public sealed class MongoContext
 
     /// <summary>Content description rows.</summary>
     public IMongoCollection<ContentInfo> Contents { get; }
+
+    /// <summary>Counters of number series: <c>_id</c> = "series|period", <c>last</c> = last issued value.</summary>
+    public IMongoCollection<BsonDocument> NumberCounters { get; }
 
     /// <summary>GridFS bucket with the content bytes; file id = content id.</summary>
     public IGridFSBucket<string> ContentBucket { get; }
@@ -61,6 +65,41 @@ public sealed class MongoContext
                 Builders<DocumentHeader>.IndexKeys.Descending(d => d.ModifiedAt),
                 new CreateIndexOptions { Name = "modifiedAt" }),
             cancellationToken: ct);
+
+        await Documents.Indexes.CreateManyAsync(
+            [
+                new CreateIndexModel<DocumentHeader>(
+                    Builders<DocumentHeader>.IndexKeys.Ascending(d => d.FolderId).Descending(d => d.ModifiedAt),
+                    new CreateIndexOptions { Name = "folder" }),
+                new CreateIndexModel<DocumentHeader>(
+                    Builders<DocumentHeader>.IndexKeys.Ascending(d => d.Keywords),
+                    new CreateIndexOptions { Name = "tags" }),
+
+                // A document number is unique; documents without a number are not indexed.
+                new CreateIndexModel<DocumentHeader>(
+                    Builders<DocumentHeader>.IndexKeys.Ascending(d => d.DocumentNumber),
+                    new CreateIndexOptions<DocumentHeader>
+                    {
+                        Name = "documentNumber",
+                        Unique = true,
+                        PartialFilterExpression = Builders<DocumentHeader>.Filter.Type(d => d.DocumentNumber, BsonType.String),
+                    }),
+            ],
+            ct);
+
+        // Documents written before the search key existed get one now (search ignores case and diacritics).
+        var missing = Builders<DocumentHeader>.Filter.Exists(d => d.SearchKey, false);
+        using var cursor = await Documents.Find(missing).ToCursorAsync(ct);
+        while (await cursor.MoveNextAsync(ct))
+        {
+            foreach (var header in cursor.Current)
+            {
+                await Documents.UpdateOneAsync(
+                    Builders<DocumentHeader>.Filter.Eq(d => d.Id, header.Id),
+                    Builders<DocumentHeader>.Update.Set(d => d.SearchKey, SearchFolding.Key(header.Title, header.Keywords)),
+                    cancellationToken: ct);
+            }
+        }
     }
 
     private static void RegisterClassMaps()
@@ -81,6 +120,7 @@ public sealed class MongoContext
                 m.MapIdMember(x => x.Id);
                 m.MapMember(x => x.CreatedAt).SetSerializer(dateSerializer);
                 m.MapMember(x => x.ModifiedAt).SetSerializer(dateSerializer);
+                m.MapMember(x => x.Keywords).SetElementName("Tags"); // stored name kept from the first data
                 m.SetIgnoreExtraElements(true);
             });
 
@@ -90,6 +130,7 @@ public sealed class MongoContext
                 m.MapIdMember(x => x.Id);
                 m.MapMember(x => x.Action).SetSerializer(new EnumSerializer<DocumentAction>(BsonType.String));
                 m.MapMember(x => x.CreatedAt).SetSerializer(dateSerializer);
+                m.MapMember(x => x.Keywords).SetElementName("Tags");
                 m.SetIgnoreExtraElements(true);
             });
 

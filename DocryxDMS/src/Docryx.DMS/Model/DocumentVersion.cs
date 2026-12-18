@@ -62,6 +62,21 @@ public sealed class DocumentVersion
     /// <summary>Whether the document is deleted after this version.</summary>
     public bool IsDeleted { get; init; }
 
+    /// <summary>Folder of the document (denormalized from the metadata entry), or null for the root.</summary>
+    public string? FolderId { get; init; }
+
+    /// <summary>Document number issued from a number series (e.g. <c>FAV2026_00005</c>), or null.</summary>
+    public string? DocumentNumber { get; init; }
+
+    /// <summary>Code of the number series the document number comes from, or null.</summary>
+    public string? NumberSeries { get; init; }
+
+    /// <summary>Keywords (denormalized from the metadata entry).</summary>
+    public IReadOnlyList<string> Keywords { get; init; } = [];
+
+    /// <summary>Rights on the document (denormalized from the metadata entry), used to filter lists.</summary>
+    public IReadOnlyList<global::Docryx.AD.Access.AccessEntry> Access { get; init; } = [];
+
     /// <summary>Reason or comment entered by the actor.</summary>
     public string? Comment { get; init; }
 

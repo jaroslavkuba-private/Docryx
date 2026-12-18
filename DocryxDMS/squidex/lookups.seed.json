@@ -1,0 +1,187 @@
+{
+  "publish": true,
+  "jobs": [
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "lookup-currencies"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "lookup-currencies"
+        },
+        "name": {
+          "en": "Currencies",
+          "cs": "Měny"
+        },
+        "sortOrder": {
+          "iv": 10
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "lookup-units"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "lookup-units"
+        },
+        "name": {
+          "en": "Units",
+          "cs": "Jednotky"
+        },
+        "sortOrder": {
+          "iv": 20
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "lookup-vat-rates"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "lookup-vat-rates"
+        },
+        "name": {
+          "en": "VAT rates",
+          "cs": "Sazby DPH"
+        },
+        "sortOrder": {
+          "iv": 30
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "lookup-countries"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "lookup-countries"
+        },
+        "name": {
+          "en": "Countries",
+          "cs": "Státy"
+        },
+        "sortOrder": {
+          "iv": 40
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "lookup-contact-types"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "lookup-contact-types"
+        },
+        "name": {
+          "en": "Contact types",
+          "cs": "Typy kontaktů"
+        },
+        "sortOrder": {
+          "iv": 50
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "lookup-address-types"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "lookup-address-types"
+        },
+        "name": {
+          "en": "Address types",
+          "cs": "Typy adres"
+        },
+        "sortOrder": {
+          "iv": 60
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "lookup-postal-codes"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "lookup-postal-codes"
+        },
+        "name": {
+          "en": "Postal codes",
+          "cs": "PSČ"
+        },
+        "sortOrder": {
+          "iv": 70
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    }
+  ]
+}

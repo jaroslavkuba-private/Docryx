@@ -1,0 +1,424 @@
+{
+  "name": "struct-partner",
+  "type": "Default",
+  "isPublished": true,
+  "properties": {
+    "label": "Obchodní partner",
+    "hints": "Struktura obsahu Docryx: obchodní partner (název, IČO, DIČ, údaje z obchodního rejstříku, adresy, osoby a jejich funkce, kontakty). Data dokladů se ukládají v MongoDB, tady je jen definice. Překlady popisků jsou v seznamu structure-fields."
+  },
+  "fields": [
+    {
+      "name": "groupCompany",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "UI",
+        "editor": "Separator",
+        "label": "Firma",
+        "tags": [
+          "columns:2"
+        ]
+      }
+    },
+    {
+      "name": "name",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Název",
+        "isRequired": true,
+        "tags": [
+          "metadata:partner"
+        ]
+      }
+    },
+    {
+      "name": "companyId",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "IČO",
+        "pattern": "^[0-9]{8}$"
+      }
+    },
+    {
+      "name": "vatId",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "DIČ",
+        "pattern": "^[A-Z]{2}[0-9A-Z]{2,12}$"
+      }
+    },
+    {
+      "name": "vatPayer",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Boolean",
+        "label": "Plátce DPH"
+      }
+    },
+    {
+      "name": "legalForm",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Právní forma"
+      }
+    },
+    {
+      "name": "groupRegister",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "UI",
+        "editor": "Separator",
+        "label": "Obchodní rejstřík",
+        "tags": [
+          "columns:2"
+        ]
+      }
+    },
+    {
+      "name": "registryCourt",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Rejstříkový soud"
+      }
+    },
+    {
+      "name": "fileNumber",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Spisová značka"
+      }
+    },
+    {
+      "name": "establishedOn",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "DateTime",
+        "label": "Datum vzniku",
+        "editor": "Date"
+      }
+    },
+    {
+      "name": "registeredCapital",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Number",
+        "label": "Základní kapitál",
+        "tags": [
+          "decimals:2",
+          "digits:15"
+        ]
+      }
+    },
+    {
+      "name": "businessActivities",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Předmět podnikání",
+        "editor": "TextArea"
+      }
+    },
+    {
+      "name": "dataBox",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Datová schránka"
+      }
+    },
+    {
+      "name": "groupAddresses",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "UI",
+        "editor": "Separator",
+        "label": "Adresy"
+      }
+    },
+    {
+      "name": "addresses",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Array",
+        "label": "Adresy"
+      },
+      "nested": [
+        {
+          "name": "description",
+          "properties": {
+            "fieldType": "References",
+            "label": "Popis",
+            "schemaIds": [
+              "lookup-address-types"
+            ],
+            "maxItems": 1,
+            "editor": "Dropdown",
+            "hints": "Číselník Typy adres; do dokladu se uloží sloupec description.",
+            "tags": [
+              "lookup:lookup-address-types/description"
+            ]
+          }
+        },
+        {
+          "name": "street",
+          "properties": {
+            "fieldType": "String",
+            "label": "Ulice",
+            "isRequired": true
+          }
+        },
+        {
+          "name": "zip",
+          "properties": {
+            "fieldType": "References",
+            "label": "PSČ",
+            "schemaIds": [
+              "lookup-postal-codes"
+            ],
+            "maxItems": 1,
+            "editor": "Tags",
+            "hints": "Číselník PSČ.",
+            "tags": [
+              "lookup:lookup-postal-codes",
+              "fill:city=municipality"
+            ]
+          }
+        },
+        {
+          "name": "city",
+          "properties": {
+            "fieldType": "String",
+            "label": "Město",
+            "isRequired": true
+          }
+        },
+        {
+          "name": "country",
+          "properties": {
+            "fieldType": "References",
+            "label": "Stát",
+            "schemaIds": [
+              "lookup-countries"
+            ],
+            "maxItems": 1,
+            "editor": "Dropdown",
+            "hints": "Číselník Státy.",
+            "tags": [
+              "lookup:lookup-countries"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "groupPersons",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "UI",
+        "editor": "Separator",
+        "label": "Osoby"
+      }
+    },
+    {
+      "name": "persons",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Array",
+        "label": "Osoby"
+      },
+      "nested": [
+        {
+          "name": "fullName",
+          "properties": {
+            "fieldType": "String",
+            "label": "Jméno a příjmení",
+            "isRequired": true
+          }
+        },
+        {
+          "name": "position",
+          "properties": {
+            "fieldType": "String",
+            "label": "Funkce"
+          }
+        },
+        {
+          "name": "since",
+          "properties": {
+            "fieldType": "DateTime",
+            "label": "Od",
+            "editor": "Date"
+          }
+        },
+        {
+          "name": "phone",
+          "properties": {
+            "fieldType": "String",
+            "label": "Telefon",
+            "pattern": "^\\+?[0-9][0-9 ()/.-]{4,24}$"
+          }
+        },
+        {
+          "name": "email",
+          "properties": {
+            "fieldType": "String",
+            "label": "E-mail",
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+          }
+        }
+      ]
+    },
+    {
+      "name": "groupContacts",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "UI",
+        "editor": "Separator",
+        "label": "Kontakty"
+      }
+    },
+    {
+      "name": "phones",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Array",
+        "label": "Telefony"
+      },
+      "nested": [
+        {
+          "name": "kind",
+          "properties": {
+            "fieldType": "References",
+            "label": "Typ",
+            "schemaIds": [
+              "lookup-contact-types"
+            ],
+            "maxItems": 1,
+            "editor": "Dropdown",
+            "hints": "Číselník Typy kontaktů.",
+            "tags": [
+              "lookup:lookup-contact-types",
+              "default:work"
+            ]
+          }
+        },
+        {
+          "name": "phone",
+          "properties": {
+            "fieldType": "String",
+            "label": "Telefon",
+            "isRequired": true,
+            "pattern": "^\\+?[0-9][0-9 ()/.-]{4,24}$"
+          }
+        },
+        {
+          "name": "primary",
+          "properties": {
+            "fieldType": "Boolean",
+            "label": "Hlavní"
+          }
+        }
+      ]
+    },
+    {
+      "name": "emails",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Array",
+        "label": "E-maily"
+      },
+      "nested": [
+        {
+          "name": "kind",
+          "properties": {
+            "fieldType": "References",
+            "label": "Typ",
+            "schemaIds": [
+              "lookup-contact-types"
+            ],
+            "maxItems": 1,
+            "editor": "Dropdown",
+            "hints": "Číselník Typy kontaktů.",
+            "tags": [
+              "lookup:lookup-contact-types",
+              "default:work"
+            ]
+          }
+        },
+        {
+          "name": "email",
+          "properties": {
+            "fieldType": "String",
+            "label": "E-mail",
+            "isRequired": true,
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+          }
+        },
+        {
+          "name": "primary",
+          "properties": {
+            "fieldType": "Boolean",
+            "label": "Hlavní"
+          }
+        }
+      ]
+    },
+    {
+      "name": "websites",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Array",
+        "label": "Weby"
+      },
+      "nested": [
+        {
+          "name": "url",
+          "properties": {
+            "fieldType": "String",
+            "label": "Adresa (URL)",
+            "isRequired": true,
+            "pattern": "^(https?://)?[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+(/\\S*)?$"
+          }
+        },
+        {
+          "name": "description",
+          "properties": {
+            "fieldType": "String",
+            "label": "Popis"
+          }
+        }
+      ]
+    },
+    {
+      "name": "groupNote",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "UI",
+        "editor": "Separator",
+        "label": "Poznámka"
+      }
+    },
+    {
+      "name": "note",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Poznámka",
+        "tags": [
+          "metadata:note"
+        ],
+        "editor": "TextArea"
+      }
+    }
+  ],
+  "fieldsInLists": [
+    "name",
+    "companyId",
+    "vatId"
+  ]
+}

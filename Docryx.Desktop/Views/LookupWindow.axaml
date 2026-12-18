@@ -1,0 +1,9 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Docryx.Desktop.ViewModels"
+        xmlns:views="using:Docryx.Desktop.Views"
+        x:Class="Docryx.Desktop.Views.LookupWindow"
+        x:DataType="vm:LookupViewModel"
+        Title="{Binding Title}" Width="800" Height="580" WindowStartupLocation="CenterOwner">
+  <views:LookupView x:Name="View" />
+</Window>

@@ -1,0 +1,42 @@
+{
+  "name": "folders",
+  "type": "Default",
+  "isPublished": true,
+  "properties": {
+    "label": "Folders",
+    "hints": "Folder tree of DocryxDMS. Created and renamed from the app; which folder a document is in is stored in its metadata."
+  },
+  "fields": [
+    {
+      "name": "name",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Name",
+        "isRequired": true
+      }
+    },
+    {
+      "name": "parentId",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Parent folder id",
+        "hints": "Content id of the parent folder; empty = top level."
+      }
+    },
+    {
+      "name": "sortOrder",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Number",
+        "label": "Sort order"
+      }
+    }
+  ],
+  "fieldsInLists": [
+    "name",
+    "parentId",
+    "sortOrder"
+  ]
+}

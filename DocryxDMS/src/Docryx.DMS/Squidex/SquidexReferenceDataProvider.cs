@@ -30,6 +30,14 @@ public sealed class ReferenceData
     /// <summary>Whether the entry can be chosen for new data.</summary>
     [JsonConverter(typeof(InvariantConverter))]
     public bool? IsActive { get; set; }
+
+    /// <summary>Document types only: schema name of the data dictionary.</summary>
+    [JsonConverter(typeof(InvariantConverter))]
+    public string? DataDictionary { get; set; }
+
+    /// <summary>Document types only: schema name of the content structure.</summary>
+    [JsonConverter(typeof(InvariantConverter))]
+    public string? ContentStructure { get; set; }
 }
 
 /// <summary>
@@ -54,6 +62,14 @@ public sealed class SquidexReferenceDataProvider(
     public Task<IReadOnlyList<ReferenceItem>> GetMetadataFieldsAsync(CancellationToken ct = default) =>
         GetAsync(options.MetadataFieldsSchema, ct);
 
+    /// <inheritdoc />
+    public Task<IReadOnlyList<ReferenceItem>> GetStructureFieldsAsync(CancellationToken ct = default) =>
+        GetAsync(options.StructureFieldsSchema, ct);
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<ReferenceItem>> GetLookupListsAsync(CancellationToken ct = default) =>
+        GetAsync(options.LookupListsSchema, ct);
+
     private async Task<IReadOnlyList<ReferenceItem>> GetAsync(string schema, CancellationToken ct)
     {
         await gate.WaitAsync(ct);
@@ -64,9 +80,11 @@ public sealed class SquidexReferenceDataProvider(
                 return cached.Items;
             }
 
-            // Reference lists are small; one page of 500 entries is plenty.
+            // Reference lists are small; one page of 500 entries is plenty. Drafts are included
+            // (X-Unpublished): whether an entry can be used is controlled by isActive, not by the
+            // Squidex publishing status, so entries created as drafts still appear.
             var result = await factory.Client.Contents<ReferenceContent, ReferenceData>(schema)
-                .GetAsync(new ContentQuery { OrderBy = "data/sortOrder/iv asc", Top = 500 }, ct: ct);
+                .GetAsync(new ContentQuery { OrderBy = "data/sortOrder/iv asc", Top = 500 }, QueryContext.Default.Unpublished(), ct);
 
             IReadOnlyList<ReferenceItem> items = result.Items.Select(ToItem).ToList();
             cache[schema] = (clock.GetUtcNow(), items);
@@ -84,5 +102,7 @@ public sealed class SquidexReferenceDataProvider(
         Name = new Dictionary<string, string>(content.Data.Name ?? [], StringComparer.OrdinalIgnoreCase),
         SortOrder = content.Data.SortOrder ?? 0,
         IsActive = content.Data.IsActive ?? true,
+        DataDictionary = string.IsNullOrWhiteSpace(content.Data.DataDictionary) ? null : content.Data.DataDictionary.Trim(),
+        ContentStructure = string.IsNullOrWhiteSpace(content.Data.ContentStructure) ? null : content.Data.ContentStructure.Trim(),
     };
 }

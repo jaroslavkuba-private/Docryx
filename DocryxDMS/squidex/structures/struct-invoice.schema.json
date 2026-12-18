@@ -1,0 +1,357 @@
+{
+  "name": "struct-invoice",
+  "type": "Default",
+  "isPublished": true,
+  "properties": {
+    "label": "Faktura s položkami",
+    "hints": "Struktura obsahu Docryx: faktura s položkami. Definuje JSON data dokladu (ukládají se neměnně v MongoDB, ne jako obsah Squidexu) a generovaný formulář. Tagy: 'formula:<výraz>' počítá číslo, 'metadata:<kód>' plní metadata, 'decimals:<n>'/'digits:<n>' formát čísla, 'lookup:<schéma>/<sloupec>' číselník; oddělovač (UI) začíná skupinu ('columns:<n>', 'collapsed'). Překlady popisků jsou v seznamu structure-fields."
+  },
+  "fields": [
+    {
+      "name": "groupPartner",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "UI",
+        "editor": "Separator",
+        "label": "Partner",
+        "tags": [
+          "columns:2"
+        ]
+      }
+    },
+    {
+      "name": "number",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Číslo dokladu",
+        "tags": [
+          "metadata:number"
+        ]
+      }
+    },
+    {
+      "name": "partner",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Obchodní partner",
+        "isRequired": true,
+        "tags": [
+          "metadata:partner"
+        ]
+      }
+    },
+    {
+      "name": "partnerId",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "IČO"
+      }
+    },
+    {
+      "name": "partnerVatId",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "DIČ"
+      }
+    },
+    {
+      "name": "partnerAddress",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Adresa",
+        "editor": "TextArea"
+      }
+    },
+    {
+      "name": "groupPayment",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "UI",
+        "editor": "Separator",
+        "label": "Data a platba",
+        "tags": [
+          "columns:3"
+        ]
+      }
+    },
+    {
+      "name": "issueDate",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "DateTime",
+        "label": "Datum vystavení",
+        "isRequired": true,
+        "tags": [
+          "metadata:issue-date"
+        ],
+        "editor": "Date"
+      }
+    },
+    {
+      "name": "taxableDate",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "DateTime",
+        "label": "Datum zdanitelného plnění",
+        "tags": [
+          "metadata:taxable-date"
+        ],
+        "editor": "Date"
+      }
+    },
+    {
+      "name": "dueDate",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "DateTime",
+        "label": "Datum splatnosti",
+        "isRequired": true,
+        "tags": [
+          "metadata:due-date"
+        ],
+        "editor": "Date"
+      }
+    },
+    {
+      "name": "variableSymbol",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Variabilní symbol",
+        "tags": [
+          "metadata:variable-symbol"
+        ]
+      }
+    },
+    {
+      "name": "currency",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "References",
+        "label": "Měna",
+        "schemaIds": [
+          "lookup-currencies"
+        ],
+        "maxItems": 1,
+        "editor": "Dropdown",
+        "hints": "Číselník Měny.",
+        "isRequired": true,
+        "tags": [
+          "metadata:currency",
+          "lookup:lookup-currencies",
+          "default:CZK"
+        ]
+      }
+    },
+    {
+      "name": "groupItems",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "UI",
+        "editor": "Separator",
+        "label": "Položky"
+      }
+    },
+    {
+      "name": "items",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Array",
+        "label": "Položky",
+        "isRequired": true
+      },
+      "nested": [
+        {
+          "name": "description",
+          "properties": {
+            "fieldType": "String",
+            "label": "Popis",
+            "isRequired": true
+          }
+        },
+        {
+          "name": "quantity",
+          "properties": {
+            "fieldType": "Number",
+            "label": "Množství",
+            "isRequired": true,
+            "tags": [
+              "decimals:3",
+              "digits:10"
+            ],
+            "defaultValue": 1
+          }
+        },
+        {
+          "name": "unit",
+          "properties": {
+            "fieldType": "References",
+            "label": "Jednotka",
+            "schemaIds": [
+              "lookup-units"
+            ],
+            "maxItems": 1,
+            "editor": "Dropdown",
+            "hints": "Číselník Jednotky.",
+            "tags": [
+              "lookup:lookup-units",
+              "default:ks"
+            ]
+          }
+        },
+        {
+          "name": "unitPrice",
+          "properties": {
+            "fieldType": "Number",
+            "label": "Cena za jednotku",
+            "isRequired": true,
+            "tags": [
+              "decimals:2",
+              "digits:12"
+            ]
+          }
+        },
+        {
+          "name": "vatRate",
+          "properties": {
+            "fieldType": "Number",
+            "label": "Sazba DPH %",
+            "tags": [
+              "decimals:0",
+              "digits:3",
+              "lookup:lookup-vat-rates/rate"
+            ],
+            "defaultValue": 21,
+            "minValue": 0,
+            "maxValue": 100
+          }
+        },
+        {
+          "name": "amount",
+          "properties": {
+            "fieldType": "Number",
+            "label": "Základ",
+            "tags": [
+              "formula:quantity * unitPrice",
+              "decimals:2",
+              "digits:14"
+            ],
+            "hints": "Počítá Docryx: quantity * unitPrice"
+          }
+        },
+        {
+          "name": "vat",
+          "properties": {
+            "fieldType": "Number",
+            "label": "DPH",
+            "tags": [
+              "formula:amount * vatRate / 100",
+              "decimals:2",
+              "digits:14"
+            ],
+            "hints": "Počítá Docryx: amount * vatRate / 100"
+          }
+        },
+        {
+          "name": "total",
+          "properties": {
+            "fieldType": "Number",
+            "label": "Celkem",
+            "tags": [
+              "formula:amount + vat",
+              "decimals:2",
+              "digits:14"
+            ],
+            "hints": "Počítá Docryx: amount + vat"
+          }
+        }
+      ]
+    },
+    {
+      "name": "groupTotals",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "UI",
+        "editor": "Separator",
+        "label": "Součty",
+        "tags": [
+          "columns:3"
+        ]
+      }
+    },
+    {
+      "name": "amount",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Number",
+        "label": "Základ",
+        "tags": [
+          "formula:sum(items.amount)",
+          "decimals:2",
+          "digits:14"
+        ],
+        "hints": "Počítá Docryx: sum(items.amount)"
+      }
+    },
+    {
+      "name": "vat",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Number",
+        "label": "DPH",
+        "tags": [
+          "formula:sum(items.vat)",
+          "decimals:2",
+          "digits:14"
+        ],
+        "hints": "Počítá Docryx: sum(items.vat)"
+      }
+    },
+    {
+      "name": "total",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Number",
+        "label": "Celkem",
+        "tags": [
+          "formula:sum(items.total)",
+          "metadata:amount",
+          "decimals:2",
+          "digits:14"
+        ],
+        "hints": "Počítá Docryx: sum(items.total)"
+      }
+    },
+    {
+      "name": "groupNote",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "UI",
+        "editor": "Separator",
+        "label": "Poznámka"
+      }
+    },
+    {
+      "name": "note",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Poznámka",
+        "tags": [
+          "metadata:note"
+        ],
+        "editor": "TextArea"
+      }
+    }
+  ],
+  "fieldsInLists": [
+    "number",
+    "partner",
+    "total"
+  ]
+}

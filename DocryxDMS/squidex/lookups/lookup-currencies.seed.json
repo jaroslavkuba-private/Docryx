@@ -1,0 +1,179 @@
+{
+  "publish": true,
+  "jobs": [
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "CZK"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "CZK"
+        },
+        "description": {
+          "en": "Czech koruna",
+          "cs": "Česká koruna"
+        },
+        "display": {
+          "iv": "CZK - Česká koruna"
+        },
+        "sortOrder": {
+          "iv": 10
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "EUR"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "EUR"
+        },
+        "description": {
+          "en": "Euro",
+          "cs": "Euro"
+        },
+        "display": {
+          "iv": "EUR - Euro"
+        },
+        "sortOrder": {
+          "iv": 20
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "USD"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "USD"
+        },
+        "description": {
+          "en": "US dollar",
+          "cs": "Americký dolar"
+        },
+        "display": {
+          "iv": "USD - Americký dolar"
+        },
+        "sortOrder": {
+          "iv": 30
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "GBP"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "GBP"
+        },
+        "description": {
+          "en": "Pound sterling",
+          "cs": "Britská libra"
+        },
+        "display": {
+          "iv": "GBP - Britská libra"
+        },
+        "sortOrder": {
+          "iv": 40
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "CHF"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "CHF"
+        },
+        "description": {
+          "en": "Swiss franc",
+          "cs": "Švýcarský frank"
+        },
+        "display": {
+          "iv": "CHF - Švýcarský frank"
+        },
+        "sortOrder": {
+          "iv": 50
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "PLN"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "PLN"
+        },
+        "description": {
+          "en": "Polish zloty",
+          "cs": "Polský zlotý"
+        },
+        "display": {
+          "iv": "PLN - Polský zlotý"
+        },
+        "sortOrder": {
+          "iv": 60
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    }
+  ]
+}

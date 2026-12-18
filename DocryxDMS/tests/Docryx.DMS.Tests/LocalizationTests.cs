@@ -61,9 +61,11 @@ public class LocalizationTests
     [InlineData("metadata-fields.seed.json")]
     public void Squidex_seed_files_match_the_built_in_starter_lists(string file)
     {
-        var expected = file.StartsWith("document-types", StringComparison.Ordinal)
-            ? ConfiguredReferenceDataProvider.DefaultDocumentTypes
-            : ConfiguredReferenceDataProvider.DefaultMetadataFields;
+        var expected = file switch
+        {
+            "document-types.seed.json" => ConfiguredReferenceDataProvider.DefaultDocumentTypes,
+            _ => ConfiguredReferenceDataProvider.DefaultMetadataFields,
+        };
 
         using var seed = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoRoot(), "DocryxDMS", "squidex", file)));
         var jobs = seed.RootElement.GetProperty("jobs").EnumerateArray().Select(j => j.GetProperty("data")).ToList();
@@ -75,6 +77,63 @@ public class LocalizationTests
             Assert.Equal(item.SortOrder, data.GetProperty("sortOrder").GetProperty("iv").GetInt32());
             Assert.Equal(item.Name["en"], data.GetProperty("name").GetProperty("en").GetString());
             Assert.Equal(item.Name["cs"], data.GetProperty("name").GetProperty("cs").GetString());
+            Assert.Equal(item.DataDictionary,
+                data.TryGetProperty("dataDictionary", out var dd) ? dd.GetProperty("iv").GetString() : null);
+            Assert.Equal(item.ContentStructure,
+                data.TryGetProperty("contentStructure", out var cs) ? cs.GetProperty("iv").GetString() : null);
+        }
+    }
+
+    [Fact]
+    public void Squidex_number_series_seed_matches_the_built_in_starter_series()
+    {
+        using var seed = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoRoot(), "DocryxDMS", "squidex", "number-series.seed.json")));
+        var jobs = seed.RootElement.GetProperty("jobs").EnumerateArray().Select(j => j.GetProperty("data")).ToList();
+
+        Assert.Equal(ConfiguredReferenceDataProvider.DefaultNumberSeries.Count, jobs.Count);
+        foreach (var (series, data) in ConfiguredReferenceDataProvider.DefaultNumberSeries.Zip(jobs))
+        {
+            string Iv(string name) => data.GetProperty(name).GetProperty("iv").ToString();
+            Assert.Equal(series.Code, Iv("code"));
+            Assert.Equal(series.Name["en"], data.GetProperty("name").GetProperty("en").GetString());
+            Assert.Equal(series.Name["cs"], data.GetProperty("name").GetProperty("cs").GetString());
+            Assert.Equal(series.Format, Iv("format"));
+            Assert.Equal(series.Reset.ToString(), Iv("reset"));
+            Assert.Equal(series.StartNumber, data.GetProperty("startNumber").GetProperty("iv").GetInt64());
+            Assert.Equal(series.DocumentTypes, data.GetProperty("documentTypes").GetProperty("iv").EnumerateArray().Select(e => e.GetString()));
+            Assert.Equal(series.IsDefault, data.GetProperty("isDefault").GetProperty("iv").GetBoolean());
+            Assert.Equal(series.SortOrder, data.GetProperty("sortOrder").GetProperty("iv").GetInt32());
+            NumberFormat.Validate(series.Format, series.Reset);
+            Assert.All(series.DocumentTypes, t => Assert.Contains(ConfiguredReferenceDataProvider.DefaultDocumentTypes, d => d.Code == t));
+        }
+    }
+
+    [Fact]
+    public void Squidex_dictionary_schemas_match_the_built_in_dictionaries()
+    {
+        var types = new Dictionary<string, MetadataFieldType>
+        {
+            ["String"] = MetadataFieldType.Text,
+            ["Number"] = MetadataFieldType.Number,
+            ["DateTime"] = MetadataFieldType.Date,
+            ["Boolean"] = MetadataFieldType.Boolean,
+        };
+        var labels = ConfiguredReferenceDataProvider.DefaultMetadataFields.Select(f => f.Code).ToHashSet();
+
+        foreach (var dictionary in ConfiguredDataDictionaryProvider.DefaultDictionaries.Where(d => !d.AllowsFreeValues))
+        {
+            var path = Path.Combine(RepoRoot(), "DocryxDMS", "squidex", "dictionaries", dictionary.Name + ".schema.json");
+            using var schema = JsonDocument.Parse(File.ReadAllText(path));
+            var fields = schema.RootElement.GetProperty("fields").EnumerateArray()
+                .Select(f => (Name: f.GetProperty("name").GetString()!, Type: f.GetProperty("properties").GetProperty("fieldType").GetString()!))
+                .ToList();
+
+            // Every base field is present, followed by the dictionary's own fields in order.
+            Assert.Subset(fields.Select(f => f.Name).ToHashSet(), MetadataBaseFields.Names.Where(n => n != "values").ToHashSet());
+            var own = fields.Where(f => !MetadataBaseFields.Names.Contains(f.Name)).ToList();
+            Assert.Equal(dictionary.Fields.Select(f => f.Code), own.Select(f => f.Name));
+            Assert.Equal(dictionary.Fields.Select(f => f.Type), own.Select(f => types[f.Type]));
+            Assert.All(own, f => Assert.Contains(f.Name, labels));
         }
     }
 

@@ -18,6 +18,9 @@ public sealed class MongoOptions
     /// <summary>Collection with the version rows.</summary>
     public string VersionsCollection { get; set; } = "document_versions";
 
+    /// <summary>Collection with the counters of number series (one row per series and period).</summary>
+    public string NumberCountersCollection { get; set; } = "number_series_counters";
+
     /// <summary>Collection with the content description rows (id, name, type, size, hash).</summary>
     public string ContentsCollection { get; set; } = "document_contents";
 

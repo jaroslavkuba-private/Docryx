@@ -16,8 +16,35 @@ public sealed class DocumentHeader
     /// <summary>Code of the document type from the fixed list (Squidex schema <c>document-types</c>), e.g. "contract".</summary>
     public required string DocumentType { get; init; }
 
+    /// <summary>
+    /// Data dictionary (Squidex schema) holding the document's metadata entries. Fixed when the
+    /// document is created; null for documents created before dictionaries existed (default dictionary).
+    /// </summary>
+    public string? DataDictionary { get; init; }
+
     /// <summary>Whether the document is (soft) deleted in its current version.</summary>
     public bool IsDeleted { get; init; }
+
+    /// <summary>Folder of the document (denormalized from the metadata entry), or null for the root.</summary>
+    public string? FolderId { get; init; }
+
+    /// <summary>Document number issued from a number series (e.g. <c>FAV2026_00005</c>), or null (denormalized).</summary>
+    public string? DocumentNumber { get; init; }
+
+    /// <summary>Code of the number series the document number comes from, or null.</summary>
+    public string? NumberSeries { get; init; }
+
+    /// <summary>Keywords (denormalized from the metadata entry).</summary>
+    public IReadOnlyList<string> Keywords { get; init; } = [];
+
+    /// <summary>
+    /// Title and keywords folded for searching (lower case, no diacritics; see <see cref="SearchFolding"/>).
+    /// Maintained by the repository.
+    /// </summary>
+    public string SearchKey { get; init; } = string.Empty;
+
+    /// <summary>Rights on the document (denormalized from the metadata entry), used to filter lists.</summary>
+    public IReadOnlyList<global::Docryx.AD.Access.AccessEntry> Access { get; init; } = [];
 
     /// <summary>Highest version number allocated so far (used to generate the ascending series).</summary>
     public long LastVersion { get; init; }

@@ -2,7 +2,15 @@
   "publish": true,
   "jobs": [
     {
-      "type": "Create",
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "invoice-received"
+        }
+      },
+      "status": "Published",
       "data": {
         "code": {
           "iv": "invoice-received"
@@ -16,11 +24,25 @@
         },
         "isActive": {
           "iv": true
+        },
+        "dataDictionary": {
+          "iv": "dms-invoices"
+        },
+        "contentStructure": {
+          "iv": "struct-invoice"
         }
       }
     },
     {
-      "type": "Create",
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "invoice-issued"
+        }
+      },
+      "status": "Published",
       "data": {
         "code": {
           "iv": "invoice-issued"
@@ -34,11 +56,25 @@
         },
         "isActive": {
           "iv": true
+        },
+        "dataDictionary": {
+          "iv": "dms-invoices"
+        },
+        "contentStructure": {
+          "iv": "struct-invoice"
         }
       }
     },
     {
-      "type": "Create",
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "contract"
+        }
+      },
+      "status": "Published",
       "data": {
         "code": {
           "iv": "contract"
@@ -52,11 +88,22 @@
         },
         "isActive": {
           "iv": true
+        },
+        "dataDictionary": {
+          "iv": "dms-contracts"
         }
       }
     },
     {
-      "type": "Create",
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "order"
+        }
+      },
+      "status": "Published",
       "data": {
         "code": {
           "iv": "order"
@@ -70,11 +117,22 @@
         },
         "isActive": {
           "iv": true
+        },
+        "dataDictionary": {
+          "iv": "dms-contracts"
         }
       }
     },
     {
-      "type": "Create",
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "quote"
+        }
+      },
+      "status": "Published",
       "data": {
         "code": {
           "iv": "quote"
@@ -88,11 +146,22 @@
         },
         "isActive": {
           "iv": true
+        },
+        "dataDictionary": {
+          "iv": "dms-contracts"
         }
       }
     },
     {
-      "type": "Create",
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "delivery-note"
+        }
+      },
+      "status": "Published",
       "data": {
         "code": {
           "iv": "delivery-note"
@@ -106,11 +175,22 @@
         },
         "isActive": {
           "iv": true
+        },
+        "dataDictionary": {
+          "iv": "dms-general"
         }
       }
     },
     {
-      "type": "Create",
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "receipt"
+        }
+      },
+      "status": "Published",
       "data": {
         "code": {
           "iv": "receipt"
@@ -124,11 +204,22 @@
         },
         "isActive": {
           "iv": true
+        },
+        "dataDictionary": {
+          "iv": "dms-invoices"
         }
       }
     },
     {
-      "type": "Create",
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "bank-statement"
+        }
+      },
+      "status": "Published",
       "data": {
         "code": {
           "iv": "bank-statement"
@@ -142,11 +233,22 @@
         },
         "isActive": {
           "iv": true
+        },
+        "dataDictionary": {
+          "iv": "dms-bank-statements"
         }
       }
     },
     {
-      "type": "Create",
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "correspondence"
+        }
+      },
+      "status": "Published",
       "data": {
         "code": {
           "iv": "correspondence"
@@ -160,11 +262,22 @@
         },
         "isActive": {
           "iv": true
+        },
+        "dataDictionary": {
+          "iv": "dms-general"
         }
       }
     },
     {
-      "type": "Create",
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "hr"
+        }
+      },
+      "status": "Published",
       "data": {
         "code": {
           "iv": "hr"
@@ -178,11 +291,86 @@
         },
         "isActive": {
           "iv": true
+        },
+        "dataDictionary": {
+          "iv": "dms-hr"
         }
       }
     },
     {
-      "type": "Create",
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "person"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "person"
+        },
+        "name": {
+          "en": "Person (contact)",
+          "cs": "Osoba (kontakt)"
+        },
+        "sortOrder": {
+          "iv": 110
+        },
+        "isActive": {
+          "iv": true
+        },
+        "dataDictionary": {
+          "iv": "dms-general"
+        },
+        "contentStructure": {
+          "iv": "struct-person"
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "partner"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "partner"
+        },
+        "name": {
+          "en": "Business partner",
+          "cs": "Obchodní partner"
+        },
+        "sortOrder": {
+          "iv": 120
+        },
+        "isActive": {
+          "iv": true
+        },
+        "dataDictionary": {
+          "iv": "dms-general"
+        },
+        "contentStructure": {
+          "iv": "struct-partner"
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "other"
+        }
+      },
+      "status": "Published",
       "data": {
         "code": {
           "iv": "other"
@@ -196,6 +384,9 @@
         },
         "isActive": {
           "iv": true
+        },
+        "dataDictionary": {
+          "iv": "dms-general"
         }
       }
     }

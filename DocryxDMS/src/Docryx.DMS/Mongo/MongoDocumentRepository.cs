@@ -1,5 +1,7 @@
 using Docryx.DMS.Abstractions;
 using Docryx.DMS.Model;
+using System.Text.RegularExpressions;
+using MongoDB.Bson;
 using MongoDB.Driver;
 
 namespace Docryx.DMS.Mongo;
@@ -45,6 +47,12 @@ public sealed class MongoDocumentRepository(MongoContext context) : IDocumentRep
             .Set(d => d.Title, version.Title)
             .Set(d => d.DocumentType, version.DocumentType)
             .Set(d => d.IsDeleted, version.IsDeleted)
+            .Set(d => d.FolderId, version.FolderId)
+            .Set(d => d.Keywords, version.Keywords)
+            .Set(d => d.SearchKey, SearchFolding.Key(version.Title, version.Keywords))
+            .Set(d => d.DocumentNumber, version.DocumentNumber)
+            .Set(d => d.NumberSeries, version.NumberSeries)
+            .Set(d => d.Access, version.Access)
             .Set(d => d.ModifiedAt, version.CreatedAt)
             .Set(d => d.ModifiedBy, version.CreatedBy);
 
@@ -56,14 +64,49 @@ public sealed class MongoDocumentRepository(MongoContext context) : IDocumentRep
         await context.Documents.Find(d => d.Id == documentId).FirstOrDefaultAsync(ct);
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<DocumentHeader>> ListAsync(bool includeDeleted = false, int skip = 0, int take = 100, CancellationToken ct = default) =>
-        await context.Documents.Find(includeDeleted
-                ? Builders<DocumentHeader>.Filter.Empty
-                : Builders<DocumentHeader>.Filter.Ne(d => d.IsDeleted, true))
+    public async Task<IReadOnlyList<DocumentHeader>> ListAsync(DocumentQuery query, CancellationToken ct = default)
+    {
+        var f = Builders<DocumentHeader>.Filter;
+        var filters = new List<FilterDefinition<DocumentHeader>>();
+        if (!query.IncludeDeleted)
+        {
+            filters.Add(f.Ne(d => d.IsDeleted, true));
+        }
+
+        if (query.FolderId is not null)
+        {
+            // Empty = documents in no folder (field null or missing).
+            filters.Add(query.FolderId.Length == 0 ? f.Eq(d => d.FolderId, null) : f.Eq(d => d.FolderId, query.FolderId));
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            // "Contains" on the folded title and keywords (case and diacritics ignored).
+            filters.Add(f.Regex(d => d.SearchKey, new BsonRegularExpression(Regex.Escape(SearchFolding.Fold(query.Search)))));
+        }
+
+        return await context.Documents.Find(filters.Count == 0 ? f.Empty : f.And(filters))
             .SortByDescending(d => d.ModifiedAt)
-            .Skip(skip)
-            .Limit(take)
+            .Skip(query.Skip)
+            .Limit(query.Take)
             .ToListAsync(ct);
+    }
+
+    /// <inheritdoc />
+    public async Task<string?> FindByNumberAsync(string documentNumber, CancellationToken ct = default) =>
+        await context.Documents.Find(d => d.DocumentNumber == documentNumber).Project(d => d.Id).FirstOrDefaultAsync(ct);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<string>> GetKeywordsAsync(CancellationToken ct = default)
+    {
+        var words = await (await context.Documents.DistinctAsync<string>(
+            "Tags", Builders<DocumentHeader>.Filter.Ne(d => d.IsDeleted, true), cancellationToken: ct)).ToListAsync(ct);
+        return words.Order(StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+
+    /// <inheritdoc />
+    public async Task<long> CountInFolderAsync(string folderId, CancellationToken ct = default) =>
+        await context.Documents.CountDocumentsAsync(d => d.FolderId == folderId, cancellationToken: ct);
 
     /// <inheritdoc />
     public async Task<DocumentVersion?> GetVersionAsync(string documentId, long number, CancellationToken ct = default) =>

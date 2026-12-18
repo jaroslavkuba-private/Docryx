@@ -39,7 +39,7 @@ public sealed class MetadataEntry
 
     /// <summary>
     /// Names of the fields changed compared to the previous entry: <c>title</c>, <c>documentType</c>,
-    /// <c>content</c>, <c>isDeleted</c> and <c>values.&lt;key&gt;</c> for metadata values.
+    /// <c>content</c>, <c>isDeleted</c>, <c>documentNumber</c> and <c>values.&lt;key&gt;</c> for metadata values.
     /// </summary>
     public required IReadOnlyList<string> ChangedFields { get; init; }
 
@@ -59,6 +59,43 @@ public sealed class MetadataEntry
 
     /// <summary>Whether the document is deleted.</summary>
     public bool IsDeleted { get; init; }
+
+    /// <summary>Folder the document is in (id from the Squidex <c>folders</c> schema), or null for the root.</summary>
+    public string? FolderId { get; init; }
+
+    /// <summary>Free keywords for finding the document (stored in the Squidex field <c>tags</c>), sorted.</summary>
+    public IReadOnlyList<string> Keywords { get; init; } = [];
+
+    /// <summary>
+    /// Document number issued from a number series, or null. Once issued it never changes and is
+    /// copied into every later entry.
+    /// </summary>
+    public string? DocumentNumber { get; init; }
+
+    /// <summary>Code of the number series (Squidex <c>number-series</c>) the number comes from.</summary>
+    public string? NumberSeries { get; init; }
+    /// <summary>Rights granted on this document to users or roles (empty = only role rules apply).</summary>
+    public IReadOnlyList<global::Docryx.AD.Access.AccessEntry> Access { get; init; } = [];
+
+    // --- base audit fields, common to all document types ------------------------------
+
+    /// <summary>When the document was created (founded) – copied unchanged into every entry.</summary>
+    public required DateTimeOffset CreatedAt { get; init; }
+
+    /// <summary>Who created the document (display name).</summary>
+    public required string CreatedBy { get; init; }
+
+    /// <summary>When the content or metadata were last edited (equals <see cref="CreatedAt"/> until the first edit).</summary>
+    public required DateTimeOffset ModifiedAt { get; init; }
+
+    /// <summary>Who last edited the content or metadata (display name).</summary>
+    public required string ModifiedBy { get; init; }
+
+    /// <summary>When the document was deleted; null while it is not deleted.</summary>
+    public DateTimeOffset? DeletedAt { get; init; }
+
+    /// <summary>Who deleted the document; null while it is not deleted.</summary>
+    public string? DeletedBy { get; init; }
 
     /// <summary>SHA-256 of the entry's canonical form (see <see cref="MetadataHasher"/>).</summary>
     public required string Hash { get; init; }

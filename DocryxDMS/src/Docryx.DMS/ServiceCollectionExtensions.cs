@@ -3,6 +3,7 @@ using Docryx.DMS.InMemory;
 using Docryx.DMS.Mongo;
 using Docryx.DMS.Squidex;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Docryx.DMS;
 
@@ -28,10 +29,29 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IReferenceDataProvider>(sp => new SquidexReferenceDataProvider(
             sp.GetRequiredService<SquidexClientFactory>(),
             sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SquidexMetadataOptions>>()));
+        services.AddSingleton<IDataDictionaryProvider>(sp => new SquidexDataDictionaryProvider(
+            sp.GetRequiredService<SquidexClientFactory>(), sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SquidexMetadataOptions>>()));
         services.AddSingleton<IDocumentRepository, MongoDocumentRepository>();
         services.AddSingleton<IContentStore, MongoContentStore>();
         services.AddSingleton<IMetadataStore, SquidexMetadataStore>();
+        services.TryAddSingleton<global::Docryx.AD.Access.IAccessPolicyProvider>(sp =>
+            new global::Docryx.AD.Squidex.SquidexAccessPolicyProvider(() => sp.GetRequiredService<SquidexClientFactory>().Client));
+        services.AddSingleton<IFolderStore>(sp => new SquidexFolderStore(
+            sp.GetRequiredService<SquidexClientFactory>(),
+            sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SquidexMetadataOptions>>()));
+        services.AddSingleton<INumberSeriesStore>(sp => new SquidexNumberSeriesStore(
+            sp.GetRequiredService<SquidexClientFactory>(),
+            sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SquidexMetadataOptions>>()));
+        services.AddSingleton<INumberCounterStore, MongoNumberCounterStore>();
+        services.AddSingleton<Structures.IContentStructureProvider>(sp => new SquidexContentStructureProvider(
+            sp.GetRequiredService<SquidexClientFactory>(),
+            sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SquidexMetadataOptions>>()));
+        services.AddSingleton<Lookups.ILookupProvider>(sp => new SquidexLookupProvider(
+            sp.GetRequiredService<SquidexClientFactory>(),
+            sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SquidexMetadataOptions>>()));
+        services.AddSingleton<Lookups.LookupService>();
         services.AddSingleton<DocumentService>();
+        services.AddSingleton<Structures.StructuredDocumentService>();
         return services;
     }
 
@@ -45,8 +65,20 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IDocumentRepository, InMemoryDocumentRepository>();
         services.AddSingleton<IContentStore, InMemoryContentStore>();
         services.AddSingleton<IMetadataStore, InMemoryMetadataStore>();
+        services.AddSingleton<IFolderStore, InMemoryFolderStore>();
+        services.TryAddSingleton<global::Docryx.AD.Access.IAccessPolicyProvider>(new global::Docryx.AD.Access.StaticAccessPolicyProvider());
         services.AddSingleton<IReferenceDataProvider, ConfiguredReferenceDataProvider>();
+        services.AddSingleton<IDataDictionaryProvider, ConfiguredDataDictionaryProvider>();
+        services.AddSingleton<INumberSeriesStore>(sp => new InMemoryNumberSeriesStore(
+            sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<DmsOptions>>().Value.NumberSeries is { Count: > 0 } configured
+                ? configured
+                : ConfiguredReferenceDataProvider.DefaultNumberSeries));
+        services.AddSingleton<INumberCounterStore, InMemoryNumberCounterStore>();
+        services.AddSingleton<Structures.IContentStructureProvider, Structures.ConfiguredContentStructureProvider>();
+        services.AddSingleton<Lookups.ILookupProvider, Lookups.ConfiguredLookupProvider>();
+        services.AddSingleton<Lookups.LookupService>();
         services.AddSingleton<DocumentService>();
+        services.AddSingleton<Structures.StructuredDocumentService>();
         return services;
     }
 

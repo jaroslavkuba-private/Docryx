@@ -1,0 +1,357 @@
+{
+  "name": "struct-person",
+  "type": "Default",
+  "isPublished": true,
+  "properties": {
+    "label": "Osoba",
+    "hints": "Struktura obsahu Docryx: osoba (jméno, tituly, funkce, firma, adresy, telefony, e-maily, weby, komunikátory). Data dokladů se ukládají v MongoDB, tady je jen definice. Překlady popisků jsou v seznamu structure-fields."
+  },
+  "fields": [
+    {
+      "name": "groupName",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "UI",
+        "editor": "Separator",
+        "label": "Jméno",
+        "tags": [
+          "columns:4"
+        ]
+      }
+    },
+    {
+      "name": "titleBefore",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Titul před jménem"
+      }
+    },
+    {
+      "name": "firstName",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Jméno",
+        "isRequired": true
+      }
+    },
+    {
+      "name": "lastName",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Příjmení",
+        "isRequired": true
+      }
+    },
+    {
+      "name": "titleAfter",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Titul za jménem"
+      }
+    },
+    {
+      "name": "groupWork",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "UI",
+        "editor": "Separator",
+        "label": "Zaměstnání",
+        "tags": [
+          "columns:2"
+        ]
+      }
+    },
+    {
+      "name": "position",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Funkce"
+      }
+    },
+    {
+      "name": "company",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Firma",
+        "tags": [
+          "metadata:partner"
+        ]
+      }
+    },
+    {
+      "name": "groupAddresses",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "UI",
+        "editor": "Separator",
+        "label": "Adresy"
+      }
+    },
+    {
+      "name": "addresses",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Array",
+        "label": "Adresy"
+      },
+      "nested": [
+        {
+          "name": "description",
+          "properties": {
+            "fieldType": "References",
+            "label": "Popis",
+            "schemaIds": [
+              "lookup-address-types"
+            ],
+            "maxItems": 1,
+            "editor": "Dropdown",
+            "hints": "Číselník Typy adres; do dokladu se uloží sloupec description.",
+            "tags": [
+              "lookup:lookup-address-types/description"
+            ]
+          }
+        },
+        {
+          "name": "street",
+          "properties": {
+            "fieldType": "String",
+            "label": "Ulice",
+            "isRequired": true
+          }
+        },
+        {
+          "name": "zip",
+          "properties": {
+            "fieldType": "References",
+            "label": "PSČ",
+            "schemaIds": [
+              "lookup-postal-codes"
+            ],
+            "maxItems": 1,
+            "editor": "Tags",
+            "hints": "Číselník PSČ.",
+            "tags": [
+              "lookup:lookup-postal-codes",
+              "fill:city=municipality"
+            ]
+          }
+        },
+        {
+          "name": "city",
+          "properties": {
+            "fieldType": "String",
+            "label": "Město",
+            "isRequired": true
+          }
+        },
+        {
+          "name": "country",
+          "properties": {
+            "fieldType": "References",
+            "label": "Stát",
+            "schemaIds": [
+              "lookup-countries"
+            ],
+            "maxItems": 1,
+            "editor": "Dropdown",
+            "hints": "Číselník Státy.",
+            "tags": [
+              "lookup:lookup-countries"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "groupContacts",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "UI",
+        "editor": "Separator",
+        "label": "Kontakty"
+      }
+    },
+    {
+      "name": "phones",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Array",
+        "label": "Telefony"
+      },
+      "nested": [
+        {
+          "name": "kind",
+          "properties": {
+            "fieldType": "References",
+            "label": "Typ",
+            "schemaIds": [
+              "lookup-contact-types"
+            ],
+            "maxItems": 1,
+            "editor": "Dropdown",
+            "hints": "Číselník Typy kontaktů.",
+            "tags": [
+              "lookup:lookup-contact-types",
+              "default:mobile"
+            ]
+          }
+        },
+        {
+          "name": "phone",
+          "properties": {
+            "fieldType": "String",
+            "label": "Telefon",
+            "isRequired": true,
+            "pattern": "^\\+?[0-9][0-9 ()/.-]{4,24}$"
+          }
+        },
+        {
+          "name": "primary",
+          "properties": {
+            "fieldType": "Boolean",
+            "label": "Hlavní"
+          }
+        }
+      ]
+    },
+    {
+      "name": "emails",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Array",
+        "label": "E-maily"
+      },
+      "nested": [
+        {
+          "name": "kind",
+          "properties": {
+            "fieldType": "References",
+            "label": "Typ",
+            "schemaIds": [
+              "lookup-contact-types"
+            ],
+            "maxItems": 1,
+            "editor": "Dropdown",
+            "hints": "Číselník Typy kontaktů.",
+            "tags": [
+              "lookup:lookup-contact-types",
+              "default:work"
+            ]
+          }
+        },
+        {
+          "name": "email",
+          "properties": {
+            "fieldType": "String",
+            "label": "E-mail",
+            "isRequired": true,
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+          }
+        },
+        {
+          "name": "primary",
+          "properties": {
+            "fieldType": "Boolean",
+            "label": "Hlavní"
+          }
+        }
+      ]
+    },
+    {
+      "name": "websites",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Array",
+        "label": "Weby"
+      },
+      "nested": [
+        {
+          "name": "url",
+          "properties": {
+            "fieldType": "String",
+            "label": "Adresa (URL)",
+            "isRequired": true,
+            "pattern": "^(https?://)?[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+(/\\S*)?$"
+          }
+        },
+        {
+          "name": "description",
+          "properties": {
+            "fieldType": "String",
+            "label": "Popis"
+          }
+        }
+      ]
+    },
+    {
+      "name": "messengers",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Array",
+        "label": "Komunikátory"
+      },
+      "nested": [
+        {
+          "name": "service",
+          "properties": {
+            "fieldType": "String",
+            "label": "Služba",
+            "isRequired": true,
+            "allowedValues": [
+              "WhatsApp",
+              "Signal",
+              "Telegram",
+              "Teams",
+              "Skype",
+              "Viber",
+              "Messenger",
+              "Slack",
+              "Discord"
+            ],
+            "editor": "Dropdown"
+          }
+        },
+        {
+          "name": "handle",
+          "properties": {
+            "fieldType": "String",
+            "label": "Uživatel / číslo",
+            "isRequired": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "groupNote",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "UI",
+        "editor": "Separator",
+        "label": "Poznámka"
+      }
+    },
+    {
+      "name": "note",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Poznámka",
+        "tags": [
+          "metadata:note"
+        ],
+        "editor": "TextArea"
+      }
+    }
+  ],
+  "fieldsInLists": [
+    "firstName",
+    "lastName",
+    "company"
+  ]
+}

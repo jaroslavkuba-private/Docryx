@@ -1,0 +1,56 @@
+{
+  "name": "lookups",
+  "type": "Default",
+  "isPublished": true,
+  "properties": {
+    "label": "Číselníky",
+    "hints": "Rozcestník číselníků: každá položka je jedno schéma Squidexu s jedním číselníkem; Docryx ho otevře v okně číselníku."
+  },
+  "fields": [
+    {
+      "name": "code",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Schéma",
+        "hints": "Název schématu Squidexu s číselníkem, např. lookup-currencies.",
+        "isRequired": true,
+        "isUnique": true
+      }
+    },
+    {
+      "name": "name",
+      "partitioning": "language",
+      "properties": {
+        "fieldType": "String",
+        "label": "Název",
+        "hints": "Vyplňte ve všech jazycích aplikace.",
+        "isRequired": true
+      }
+    },
+    {
+      "name": "sortOrder",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Number",
+        "label": "Pořadí",
+        "defaultValue": 0
+      }
+    },
+    {
+      "name": "isActive",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Boolean",
+        "label": "Aktivní",
+        "defaultValue": true
+      }
+    }
+  ],
+  "fieldsInLists": [
+    "code",
+    "name",
+    "sortOrder",
+    "isActive"
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "publish": true,
+  "jobs": [
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "21"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "21"
+        },
+        "description": {
+          "en": "Basic rate",
+          "cs": "Základní sazba"
+        },
+        "rate": {
+          "iv": 21
+        },
+        "display": {
+          "iv": "21 - Základní sazba"
+        },
+        "sortOrder": {
+          "iv": 10
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "12"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "12"
+        },
+        "description": {
+          "en": "Reduced rate",
+          "cs": "Snížená sazba"
+        },
+        "rate": {
+          "iv": 12
+        },
+        "display": {
+          "iv": "12 - Snížená sazba"
+        },
+        "sortOrder": {
+          "iv": 20
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "0"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "0"
+        },
+        "description": {
+          "en": "Exempt",
+          "cs": "Osvobozeno"
+        },
+        "rate": {
+          "iv": 0
+        },
+        "display": {
+          "iv": "0 - Osvobozeno"
+        },
+        "sortOrder": {
+          "iv": 30
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    }
+  ]
+}
