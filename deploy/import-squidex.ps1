@@ -74,8 +74,15 @@ foreach ($file in $files) {
 
 foreach ($list in "document-types", "metadata-fields", "tags") {
     $json = Get-Content (Join-Path $root "$list.seed.json") -Raw -Encoding UTF8
-    Send-Json Post "$Url/api/content/$App/$list/bulk" $json
-    Write-Host "Starter list $list imported."
+    # The bulk API answers 200 even when single jobs fail, so check every result.
+    $results = Invoke-RestMethod -Method Post "$Url/api/content/$App/$list/bulk" -Headers $headers `
+        -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes($json))
+    $failed = @($results | Where-Object { $_.error })
+    foreach ($f in $failed) {
+        $details = ($f.error.details -join "; ")
+        Write-Warning "$list, job $($f.jobIndex): $($f.error.message) $details"
+    }
+    Write-Host "Starter list ${list}: $(@($results).Count - $failed.Count) imported, $($failed.Count) failed."
 }
 
 Write-Host "Done."
