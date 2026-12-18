@@ -67,6 +67,14 @@ public sealed class Composition
             },
             FolderId: year.Id,
             Tags: ["to-approve"]));
+
+        // Issued invoices get their number from the default series FAV (e.g. FAV2026_00001).
+        await service.CreateAsync(DemoUser, new NewDocument(
+            "ACME – consulting",
+            "invoice-issued",
+            ContentUpload.FromBytes("fav-acme.txt", "text/plain", "Sample issued invoice"u8.ToArray()),
+            new Dictionary<string, string> { ["partner"] = "ACME s.r.o.", ["amount"] = "5000", ["currency"] = "CZK" },
+            FolderId: year.Id));
     }
 
     /// <summary>The user used in demo mode (all permissions).</summary>

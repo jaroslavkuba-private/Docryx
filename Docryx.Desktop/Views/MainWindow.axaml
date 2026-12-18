@@ -22,8 +22,10 @@
         <Button Content="{x:Static res:Strings.SignIn_Demo}" HorizontalAlignment="Stretch" Command="{Binding StartDemoCommand}" />
       </StackPanel>
 
+      <TabControl IsVisible="{Binding IsSignedIn}">
       <!-- Documents -->
-      <Grid IsVisible="{Binding IsSignedIn}" ColumnDefinitions="240,12,320,12,*">
+      <TabItem Header="{x:Static res:Strings.Tabs_Documents}">
+      <Grid ColumnDefinitions="240,12,320,12,*" Margin="0,8,0,0">
         <!-- Folder tree and tag filter -->
         <DockPanel>
           <TextBlock DockPanel.Dock="Top" Text="{x:Static res:Strings.Folders_Header}" FontSize="18" Margin="0,0,0,6" />
@@ -62,6 +64,15 @@
                 </DataTemplate>
               </ComboBox.ItemTemplate>
             </ComboBox>
+            <ComboBox HorizontalAlignment="Stretch" PlaceholderText="{x:Static res:Strings.Numbering_Series}"
+                      ToolTip.Tip="{x:Static res:Strings.Numbering_Series}"
+                      ItemsSource="{Binding NewSeriesChoices}" SelectedItem="{Binding NewSeries}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:Choice">
+                  <TextBlock Text="{Binding Label}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
             <StackPanel Orientation="Horizontal" Spacing="6">
               <Button Content="{x:Static res:Strings.Document_New}" Command="{Binding CreateDocumentCommand}" />
               <Button Content="{x:Static res:Strings.Document_Refresh}" Command="{Binding RefreshCommand}" />
@@ -72,6 +83,7 @@
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="vm:DocumentRow">
                 <StackPanel>
+                  <TextBlock Text="{Binding Number}" IsVisible="{Binding HasNumber}" FontWeight="SemiBold" />
                   <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
                   <TextBlock Text="{Binding TypeName}" Opacity="0.7" />
                   <TextBlock Opacity="0.7" Text="{Binding CurrentVersionText}" />
@@ -171,6 +183,17 @@
             <!-- Base fields common to all document types: read-only. -->
             <DockPanel Grid.Column="2">
               <TextBlock DockPanel.Dock="Top" Text="{x:Static res:Strings.Base_Header}" FontWeight="SemiBold" Margin="0,0,0,4" />
+              <!-- A document without a number can get one once, from a series of its type. -->
+              <StackPanel DockPanel.Dock="Bottom" Spacing="6" Margin="0,8,0,0" IsVisible="{Binding CanAssignNumber}">
+                <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding AssignSeriesChoices}" SelectedItem="{Binding AssignSeries}">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:Choice">
+                      <TextBlock Text="{Binding Label}" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Button Content="{x:Static res:Strings.Numbering_Assign}" Command="{Binding AssignNumberCommand}" />
+              </StackPanel>
               <ItemsControl ItemsSource="{Binding BaseInfo}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:BaseInfoRow">
@@ -185,6 +208,79 @@
           </Grid>
         </Grid>
       </Grid>
+      </TabItem>
+
+      <!-- Number series (evidenční řady) -->
+      <TabItem Header="{x:Static res:Strings.Tabs_NumberSeries}">
+        <ContentControl Content="{Binding NumberSeries}" Margin="0,8,0,0">
+          <ContentControl.ContentTemplate>
+            <DataTemplate x:DataType="vm:NumberSeriesViewModel">
+              <Grid ColumnDefinitions="420,24,*">
+                <DockPanel>
+                  <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="0,0,0,6">
+                    <TextBlock Text="{x:Static res:Strings.Series_Header}" FontSize="18" VerticalAlignment="Center" />
+                    <Button Content="{x:Static res:Strings.Series_New}" Command="{Binding NewCommand}" />
+                  </StackPanel>
+                  <ListBox ItemsSource="{Binding Series}" SelectedItem="{Binding Selected}">
+                    <ListBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:NumberSeriesRow">
+                        <StackPanel>
+                          <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                          <TextBlock Text="{Binding Detail}" Opacity="0.7" />
+                          <TextBlock Text="{Binding Types}" Opacity="0.7" TextWrapping="Wrap" />
+                        </StackPanel>
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
+                </DockPanel>
+
+                <ScrollViewer Grid.Column="2">
+                  <StackPanel Spacing="6" MaxWidth="640" HorizontalAlignment="Left">
+                    <TextBlock Text="{x:Static res:Strings.Series_Code}" />
+                    <TextBox Text="{Binding Code}" IsEnabled="{Binding CanEditCode}" />
+                    <TextBlock Text="{x:Static res:Strings.Series_NameCs}" />
+                    <TextBox Text="{Binding NameCs}" />
+                    <TextBlock Text="{x:Static res:Strings.Series_NameEn}" />
+                    <TextBox Text="{Binding NameEn}" />
+                    <TextBlock Text="{x:Static res:Strings.Series_Format}" />
+                    <TextBox Text="{Binding Format}" FontFamily="monospace" />
+                    <TextBlock Text="{x:Static res:Strings.Series_FormatHelp}" TextWrapping="Wrap" Opacity="0.7" />
+                    <TextBlock Text="{x:Static res:Strings.Series_Reset}" />
+                    <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding ResetChoices}" SelectedItem="{Binding Reset}">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:Choice">
+                          <TextBlock Text="{Binding Label}" />
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Text="{x:Static res:Strings.Series_StartNumber}" />
+                    <TextBox Text="{Binding StartNumber}" Width="160" HorizontalAlignment="Left" />
+                    <TextBlock Text="{x:Static res:Strings.Series_StartNumberHelp}" TextWrapping="Wrap" Opacity="0.7" />
+                    <TextBlock Text="{Binding Preview}" FontWeight="SemiBold" />
+                    <TextBlock Text="{x:Static res:Strings.Series_DocumentTypes}" Margin="0,6,0,0" />
+                    <ItemsControl ItemsSource="{Binding TypeChoices}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <WrapPanel />
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TypeChoice">
+                          <CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked}" Margin="0,0,12,0" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <CheckBox Content="{x:Static res:Strings.Series_IsDefault}" IsChecked="{Binding IsDefault}" />
+                    <CheckBox Content="{x:Static res:Strings.Series_IsActive}" IsChecked="{Binding IsActive}" />
+                    <Button Content="{x:Static res:Strings.Series_Save}" Command="{Binding SaveCommand}" Margin="0,6,0,0" />
+                  </StackPanel>
+                </ScrollViewer>
+              </Grid>
+            </DataTemplate>
+          </ContentControl.ContentTemplate>
+        </ContentControl>
+      </TabItem>
+      </TabControl>
     </Grid>
   </DockPanel>
 </Window>

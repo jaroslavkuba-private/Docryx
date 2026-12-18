@@ -31,7 +31,7 @@ All fields are invariant (language-neutral).
 | `actorId` | string | Id of the user (from DocryxAD). |
 | `actorName` | string | Display name of the user at that time. |
 | `reason` | string | Reason or comment. Required for `Deleted` and `Restored`. |
-| `changedFields` | tags | What changed compared to the previous entry: `title`, `documentType`, `content`, `isDeleted`, `values.<key>`. |
+| `changedFields` | tags | What changed compared to the previous entry: `title`, `documentType`, `content`, `isDeleted`, `folderId`, `tags`, `documentNumber`, `values.<key>`. |
 
 ### Resulting state (snapshot)
 
@@ -57,8 +57,8 @@ All fields are invariant (language-neutral).
 | `deletedAt` | date-time | Smazáno | When the document was deleted; empty while it is not deleted. |
 | `deletedBy` | string | Smazal | Who deleted it; empty while it is not deleted. |
 
-Together with `versionNumber`, `contentId` (the content in MongoDB), `folderId` and `tags`
-these are the only fields every document type has.
+Together with `versionNumber`, `contentId` (the content in MongoDB), `folderId`, `tags` and the
+document number these are the only fields every document type has.
 
 ### Folder and tags
 
@@ -69,6 +69,15 @@ these are the only fields every document type has.
 
 Both are part of the hash only when set, so entries written before folders and tags existed keep
 their hash.
+
+### Document number
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `documentNumber` | string | Document number issued from a number series, e.g. `FAV2026_00005`; empty while the document has none. Never changes once set; copied into every later entry. |
+| `numberSeries` | string | Code of the series (`number-series` schema) the number comes from. |
+
+Both are part of the hash only when a number is set. See [numbering.md](numbering.md).
 
 ### Integrity
 

@@ -99,6 +99,7 @@ plus `"noFieldDeletion": true, "noFieldRecreation": true`.
 | `document-metadata` | Generic dictionary for types without `dataDictionary`; business values in a JSON field. |
 | `tags` | Tag structure: `code`, `name` (**localized**), `parent` (parent tag code), `sortOrder`, `isActive`. |
 | `folders` | Folder tree written by the app: `name`, `parentId`, `sortOrder`. The DMS service client needs create, update and delete on it. |
+| `number-series` | Number series written by the app: `code`, `name` (**localized**), `format`, `reset`, `startNumber`, `documentTypes`, `isDefault`, `isActive`, `sortOrder`. The DMS service client needs create and update on it. See [DocryxDMS/docs/numbering.md](../DocryxDMS/docs/numbering.md). |
 | `document-types` | `code` (string, unique), `name` (string, **localized**), `sortOrder` (number), `isActive` (boolean), `dataDictionary` (schema name). |
 | `metadata-fields` | same fields as `document-types`; `name` is the field label. |
 
@@ -138,7 +139,8 @@ The service client reads schema definitions (to learn the fields of each data di
 give it the role **Developer**. To make metadata append-only on the server side as well, give it
 instead a custom role (Settings → Roles) that may **read schemas**, may only **create**, **publish**
 and **read** contents of the dictionary schemas (`dms-*`, `document-metadata`), but not update or
-delete them, and that may **read** `document-types` and `metadata-fields`. Check the exact permission names in the role editor of
+delete them, that may **read** `document-types`, `metadata-fields` and `tags`, and that may
+**read, create and update** `folders` (also delete) and `number-series`. Check the exact permission names in the role editor of
 your Squidex version.
 
 ## 5. Users
@@ -148,7 +150,7 @@ the built-in roles. DocryxAD maps the role to Docryx permissions:
 
 | Role | Can do |
 | --- | --- |
-| Owner, Developer | everything |
+| Owner, Developer | everything, including managing number series |
 | Editor | read, create documents, add content versions and metadata |
 | Reader | read documents, metadata and content |
 

@@ -271,4 +271,139 @@
   <data name="Error_SquidexNotFound" xml:space="preserve">
     <value>Schéma nebo položka ve Squidexu neexistuje. Spusť deploy/import-squidex.ps1, který schémata založí. ({0})</value>
   </data>
+  <data name="Tabs_Documents" xml:space="preserve">
+    <value>Dokumenty</value>
+  </data>
+  <data name="Tabs_NumberSeries" xml:space="preserve">
+    <value>Evidenční řady</value>
+  </data>
+  <data name="Numbering_Series" xml:space="preserve">
+    <value>Evidenční řada</value>
+  </data>
+  <data name="Numbering_None" xml:space="preserve">
+    <value>Bez čísla</value>
+  </data>
+  <data name="Numbering_DefaultMark" xml:space="preserve">
+    <value>{0} (výchozí)</value>
+  </data>
+  <data name="Numbering_Assign" xml:space="preserve">
+    <value>Přidělit číslo</value>
+  </data>
+  <data name="Numbering_Assigned" xml:space="preserve">
+    <value>Dokument dostal číslo {0} (verze {1}).</value>
+  </data>
+  <data name="Numbering_NoSeriesForType" xml:space="preserve">
+    <value>Pro tento typ dokumentu neexistuje žádná aktivní evidenční řada.</value>
+  </data>
+  <data name="Base_Number" xml:space="preserve">
+    <value>Číslo dokladu</value>
+  </data>
+  <data name="Base_NoNumber" xml:space="preserve">
+    <value>(zatím bez čísla)</value>
+  </data>
+  <data name="Series_Header" xml:space="preserve">
+    <value>Evidenční řady</value>
+  </data>
+  <data name="Series_New" xml:space="preserve">
+    <value>Nová řada</value>
+  </data>
+  <data name="Series_Save" xml:space="preserve">
+    <value>Uložit řadu</value>
+  </data>
+  <data name="Series_Code" xml:space="preserve">
+    <value>Kód (např. FAV)</value>
+  </data>
+  <data name="Series_NameCs" xml:space="preserve">
+    <value>Název (česky)</value>
+  </data>
+  <data name="Series_NameEn" xml:space="preserve">
+    <value>Název (anglicky)</value>
+  </data>
+  <data name="Series_Format" xml:space="preserve">
+    <value>Formát čísla</value>
+  </data>
+  <data name="Series_FormatHelp" xml:space="preserve">
+    <value>Text se zástupnými znaky: {YYYY} rok, {YY} dvoumístný rok, {MM} měsíc, {N} pořadové číslo, {N:5} pořadové číslo doplněné nulami na 5 míst. Příklad: FAV{YYYY}_{N:5} → FAV2026_00005.</value>
+  </data>
+  <data name="Series_Reset" xml:space="preserve">
+    <value>Číslování začíná znovu</value>
+  </data>
+  <data name="Series_ResetNever" xml:space="preserve">
+    <value>Nikdy (jedna souvislá řada)</value>
+  </data>
+  <data name="Series_ResetYearly" xml:space="preserve">
+    <value>Každý rok</value>
+  </data>
+  <data name="Series_ResetMonthly" xml:space="preserve">
+    <value>Každý měsíc</value>
+  </data>
+  <data name="Series_StartNumber" xml:space="preserve">
+    <value>Počáteční číslo</value>
+  </data>
+  <data name="Series_StartNumberHelp" xml:space="preserve">
+    <value>První číslo každého roku (měsíce). Zvyšte ho, chcete-li navázat na číslování z jiného systému.</value>
+  </data>
+  <data name="Series_DocumentTypes" xml:space="preserve">
+    <value>Typy dokumentů</value>
+  </data>
+  <data name="Series_IsDefault" xml:space="preserve">
+    <value>Automaticky číslovat nové dokumenty těchto typů (výchozí řada)</value>
+  </data>
+  <data name="Series_IsActive" xml:space="preserve">
+    <value>Aktivní</value>
+  </data>
+  <data name="Series_Preview" xml:space="preserve">
+    <value>Další číslo: {0}</value>
+  </data>
+  <data name="Series_PreviewSample" xml:space="preserve">
+    <value>Ukázka: {0}</value>
+  </data>
+  <data name="Series_PreviewInvalid" xml:space="preserve">
+    <value>Formát není platný.</value>
+  </data>
+  <data name="Series_Inactive" xml:space="preserve">
+    <value>neaktivní</value>
+  </data>
+  <data name="Series_Created" xml:space="preserve">
+    <value>Evidenční řada {0} byla vytvořena.</value>
+  </data>
+  <data name="Series_Updated" xml:space="preserve">
+    <value>Evidenční řada {0} byla uložena.</value>
+  </data>
+  <data name="Series_InvalidStartNumber" xml:space="preserve">
+    <value>Počáteční číslo musí být celé číslo 1 nebo větší.</value>
+  </data>
+  <data name="Error_FormatCounter" xml:space="preserve">
+    <value>Formát čísla musí obsahovat pořadové číslo {N} (nebo {N:5}) právě jednou.</value>
+  </data>
+  <data name="Error_FormatPlaceholder" xml:space="preserve">
+    <value>Formát čísla obsahuje neznámý zástupný znak nebo samostatnou závorku. Použijte {YYYY}, {YY}, {MM}, {N} nebo {N:5}.</value>
+  </data>
+  <data name="Error_FormatPeriod" xml:space="preserve">
+    <value>Když číslování začíná každý rok (měsíc) znovu, musí formát obsahovat rok (a měsíc), jinak by se čísla opakovala.</value>
+  </data>
+  <data name="Error_SeriesCode" xml:space="preserve">
+    <value>Kód smí obsahovat jen písmena, číslice, '-' a '_' (nejvýše 32 znaků).</value>
+  </data>
+  <data name="Error_SeriesCodeTaken" xml:space="preserve">
+    <value>Evidenční řada s kódem {0} už existuje.</value>
+  </data>
+  <data name="Error_SeriesName" xml:space="preserve">
+    <value>Zadejte název evidenční řady.</value>
+  </data>
+  <data name="Error_SeriesTypes" xml:space="preserve">
+    <value>Vyberte alespoň jeden typ dokumentu.</value>
+  </data>
+  <data name="Error_SeriesDefaultConflict" xml:space="preserve">
+    <value>Typ dokumentu {0} už má výchozí řadu {1}. Nejdřív u ní výchozí vypněte.</value>
+  </data>
+  <data name="Error_UnknownSeries" xml:space="preserve">
+    <value>Evidenční řada {0} neexistuje, není aktivní nebo není určena pro tento typ dokumentu.</value>
+  </data>
+  <data name="Error_AlreadyNumbered" xml:space="preserve">
+    <value>Dokument už má číslo {0}; číslo se nikdy nemění.</value>
+  </data>
+  <data name="Error_NumberTaken" xml:space="preserve">
+    <value>Číslo {0} už má jiný dokument. Zkontrolujte formát a počáteční číslo řady.</value>
+  </data>
 </root>

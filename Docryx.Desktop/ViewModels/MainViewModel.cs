@@ -25,6 +25,12 @@ public sealed record DocumentRow(DocumentHeader Header, string TypeName)
     /// <summary>Document title, marked when the document is deleted.</summary>
     public string Title => Header.IsDeleted ? $"{Header.Title} ({Strings.Document_DeletedMark})" : Header.Title;
 
+    /// <summary>Document number (empty when the document has none).</summary>
+    public string Number => Header.DocumentNumber ?? string.Empty;
+
+    /// <summary>Whether the document has a number.</summary>
+    public bool HasNumber => Header.DocumentNumber is not null;
+
     /// <summary>Localized "current version" line.</summary>
     public string CurrentVersionText => Text.Format(Strings.Document_CurrentVersion, Header.CurrentVersion);
 }
@@ -129,6 +135,18 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
     private bool hasNoFields;
 
     [ObservableProperty]
+    private Choice? newSeries;
+
+    [ObservableProperty]
+    private Choice? assignSeries;
+
+    [ObservableProperty]
+    private bool canAssignNumber;
+
+    [ObservableProperty]
+    private NumberSeriesViewModel? numberSeries;
+
+    [ObservableProperty]
     private FolderNode? selectedFolder;
 
     [ObservableProperty]
@@ -158,6 +176,12 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
     /// <summary>Active document types offered when creating a document.</summary>
     public ObservableCollection<ReferenceItem> DocumentTypes { get; } = [];
 
+
+    /// <summary>Number series offered when creating a document of <see cref="NewType"/> (last entry = no number).</summary>
+    public ObservableCollection<Choice> NewSeriesChoices { get; } = [];
+
+    /// <summary>Number series the selected document (which has no number yet) can be numbered from.</summary>
+    public ObservableCollection<Choice> AssignSeriesChoices { get; } = [];
 
     /// <summary>Folder tree; the first node shows all documents.</summary>
     public ObservableCollection<FolderNode> Folders { get; } = [];
@@ -238,11 +262,14 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
                 NewTitle,
                 NewType.Code,
                 new ContentUpload(file.Value.Name, MediaTypes.FromFileName(file.Value.Name), stream),
-                FolderId: SelectedFolder?.Id));
+                FolderId: SelectedFolder?.Id,
+                NumberSeries: NewSeries?.Id ?? string.Empty));
 
             NewTitle = string.Empty;
             await RefreshCoreAsync(created.Id);
-            Status = Text.Format(Strings.Document_Created, created.Title);
+            Status = created.DocumentNumber is { } number
+                ? Text.Format(Strings.Document_Created, $"{number} · {created.Title}")
+                : Text.Format(Strings.Document_Created, created.Title);
         });
     }
 
@@ -356,6 +383,45 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
     });
 
     [RelayCommand]
+    private Task AssignNumberAsync() => Selected?.Header is not { } document || AssignSeries?.Id is not { } series
+        ? Task.CompletedTask
+        : RunAsync(async () =>
+        {
+            var version = await Service.AssignNumberAsync(User, document.Id, series, TakeReason());
+            await RefreshCoreAsync(document.Id);
+            await (NumberSeries?.LoadAsync() ?? Task.CompletedTask);
+            Status = Text.Format(Strings.Numbering_Assigned, version.DocumentNumber, version.Number);
+        });
+
+    partial void OnNewTypeChanged(ReferenceItem? value) => _ = RunAsync(LoadNewSeriesAsync);
+
+    /// <summary>Offers the series of the chosen type; the default series is preselected, otherwise "no number".</summary>
+    private async Task LoadNewSeriesAsync()
+    {
+        NewSeriesChoices.Clear();
+        if (service is null || NewType is null)
+        {
+            return;
+        }
+
+        var usable = await Service.GetNumberSeriesForTypeAsync(User, NewType.Code);
+        foreach (var series in usable)
+        {
+            NewSeriesChoices.Add(SeriesChoice(series));
+        }
+
+        NewSeriesChoices.Add(new Choice(null, Strings.Numbering_None));
+        var preselect = usable.FirstOrDefault(s => s.IsDefault);
+        NewSeries = NewSeriesChoices.FirstOrDefault(c => c.Id == preselect?.Code) ?? NewSeriesChoices[^1];
+    }
+
+    private static Choice SeriesChoice(NumberSeries series)
+    {
+        var label = $"{series.DisplayName} ({series.Format})";
+        return new Choice(series.Code, series.IsDefault ? Text.Format(Strings.Numbering_DefaultMark, label) : label);
+    }
+
+    [RelayCommand]
     private Task DeleteAsync() => ChangeStateAsync(delete: true);
 
     [RelayCommand]
@@ -441,9 +507,19 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
         TagFilter = TagFilters[0];
         NewType = DocumentTypes.FirstOrDefault();
 
+        NumberSeries = new NumberSeriesViewModel(service, signedIn, types, RunAsync, s => Status = s, LoadNewSeriesAsync);
+
         IsSignedIn = true;
         Status = Text.Format(Strings.SignIn_Success, signedIn.DisplayName, signedIn.Role);
         await LoadFoldersAsync(null);
+
+        // Loaded separately so that a missing number-series schema (import script not re-run yet)
+        // is reported in the status bar instead of failing the sign-in.
+        await RunAsync(async () =>
+        {
+            await LoadNewSeriesAsync();
+            await NumberSeries.LoadAsync();
+        });
     }
 
     private async Task LoadFoldersAsync(string? select)
@@ -506,6 +582,9 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
         DocumentFolder = null;
         loadedFolderId = null;
         HasNoFields = false;
+        AssignSeriesChoices.Clear();
+        AssignSeries = null;
+        CanAssignNumber = false;
         if (document is null || service is null)
         {
             return;
@@ -519,6 +598,18 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
         if (await Service.GetMetadataAsync(User, document.Id) is not { } entry)
         {
             return;
+        }
+
+        BaseInfo.Add(new BaseInfoRow(Strings.Base_Number, entry.DocumentNumber ?? Strings.Base_NoNumber));
+        if (entry.DocumentNumber is null && !entry.IsDeleted)
+        {
+            foreach (var series in await Service.GetNumberSeriesForTypeAsync(User, entry.DocumentType))
+            {
+                AssignSeriesChoices.Add(SeriesChoice(series));
+            }
+
+            AssignSeries = AssignSeriesChoices.FirstOrDefault();
+            CanAssignNumber = AssignSeriesChoices.Count > 0;
         }
 
         BaseInfo.Add(new BaseInfoRow(Strings.Base_Created, Text.Format(Strings.Base_ByAt, entry.CreatedBy, entry.CreatedAt.ToLocalTime())));
@@ -606,7 +697,23 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
                 DocryxAuthenticationException => Text.Format(Strings.Error_SignInFailed, Composition.LoadConfiguration()["Squidex:Url"]),
                 ServiceConnectionException s => Text.Format(Strings.Error_ServiceConnection, s.InnerException?.Message),
                 DocryxAccessDeniedException => Text.Format(Strings.Error_AccessDenied, string.IsNullOrEmpty(user?.Role) ? "?" : user.Role),
+                UnknownReferenceException { ListName: "number-series" } u => Text.Format(Strings.Error_UnknownSeries, u.Code),
                 UnknownReferenceException u => Text.Format(Strings.Error_UnknownType, u.Code),
+                InvalidNumberFormatException { Reason: InvalidNumberFormatReason.CounterCount } => Strings.Error_FormatCounter,
+                InvalidNumberFormatException { Reason: InvalidNumberFormatReason.PeriodMissing } => Strings.Error_FormatPeriod,
+                InvalidNumberFormatException => Strings.Error_FormatPlaceholder,
+                DMS.Abstractions.InvalidNumberSeriesException s => s.Reason switch
+                {
+                    DMS.Abstractions.InvalidNumberSeriesReason.CodeTaken => Text.Format(Strings.Error_SeriesCodeTaken, s.Code),
+                    DMS.Abstractions.InvalidNumberSeriesReason.Name => Strings.Error_SeriesName,
+                    DMS.Abstractions.InvalidNumberSeriesReason.StartNumber => Strings.Series_InvalidStartNumber,
+                    DMS.Abstractions.InvalidNumberSeriesReason.DocumentTypes => Strings.Error_SeriesTypes,
+                    _ => Strings.Error_SeriesCode,
+                },
+                DMS.Abstractions.NumberSeriesDefaultConflictException c =>
+                    Text.Format(Strings.Error_SeriesDefaultConflict, types?.Find(c.DocumentType)?.DisplayName ?? c.DocumentType, c.OtherCode),
+                DMS.Abstractions.DocumentAlreadyNumberedException a => Text.Format(Strings.Error_AlreadyNumbered, a.Number),
+                DMS.Abstractions.DocumentNumberTakenException t => Text.Format(Strings.Error_NumberTaken, t.Number),
                 MetadataValueException v => Text.Format(Strings.Error_InvalidValue, v.Field, v.Value, TypeHint(v.Type)),
                 UnknownMetadataFieldException f => Text.Format(Strings.Error_UnknownField, f.Field, f.Dictionary),
                 DMS.Abstractions.UnknownDataDictionaryException d => Text.Format(Strings.Error_UnknownDictionary, d.Name),

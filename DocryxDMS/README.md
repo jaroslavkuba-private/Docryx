@@ -15,5 +15,6 @@ Document management module of Docryx.
 | `squidex/` | Squidex schema definitions and starter data. |
 | [`docs/architecture.md`](docs/architecture.md) | Data model, versioning, immutability, content storage. |
 | [`docs/metadata.md`](docs/metadata.md) | The metadata entry: fields, audit, integrity hash. |
+| [`docs/numbering.md`](docs/numbering.md) | Number series (evidenční řady) and document numbers. |
 
 Depends on [DocryxAD](../DocryxAD/README.md) for permissions.
