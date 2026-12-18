@@ -262,4 +262,13 @@
   <data name="Metadata_MoreFields" xml:space="preserve">
     <value>Další pole…</value>
   </data>
+  <data name="Folders_NameRequired" xml:space="preserve">
+    <value>Nejdřív napiš název složky (pole pod stromem).</value>
+  </data>
+  <data name="Error_SquidexForbidden" xml:space="preserve">
+    <value>Squidex operaci odmítl: servisní klient DMS (ServiceClientId) potřebuje roli Developer. ({0})</value>
+  </data>
+  <data name="Error_SquidexNotFound" xml:space="preserve">
+    <value>Schéma nebo položka ve Squidexu neexistuje. Spusť deploy/import-squidex.ps1, který schémata založí. ({0})</value>
+  </data>
 </root>

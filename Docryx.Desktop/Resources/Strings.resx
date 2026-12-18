@@ -263,4 +263,13 @@
   <data name="Metadata_MoreFields" xml:space="preserve">
     <value>More fields…</value>
   </data>
+  <data name="Folders_NameRequired" xml:space="preserve">
+    <value>Type the folder name first (field below the tree).</value>
+  </data>
+  <data name="Error_SquidexForbidden" xml:space="preserve">
+    <value>Squidex refused the operation: the DMS service client (ServiceClientId) needs the role Developer. ({0})</value>
+  </data>
+  <data name="Error_SquidexNotFound" xml:space="preserve">
+    <value>Squidex schema or item not found. Run deploy/import-squidex.ps1 to create the schemas. ({0})</value>
+  </data>
 </root>

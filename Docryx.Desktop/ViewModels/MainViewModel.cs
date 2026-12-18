@@ -316,8 +316,14 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
     }
 
     [RelayCommand]
-    private Task CreateFolderAsync() => string.IsNullOrWhiteSpace(FolderName) ? Task.CompletedTask : RunAsync(async () =>
+    private Task CreateFolderAsync() => RunAsync(async () =>
     {
+        if (string.IsNullOrWhiteSpace(FolderName))
+        {
+            Status = Strings.Folders_NameRequired;
+            return;
+        }
+
         var created = await Service.CreateFolderAsync(User, FolderName, SelectedFolder?.Id);
         FolderName = string.Empty;
         await LoadFoldersAsync(created.Id);
@@ -325,10 +331,16 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
     });
 
     [RelayCommand]
-    private Task RenameFolderAsync() => SelectedFolder?.Id is not { } id || string.IsNullOrWhiteSpace(FolderName)
+    private Task RenameFolderAsync() => SelectedFolder?.Id is not { } id
         ? Task.CompletedTask
         : RunAsync(async () =>
         {
+            if (string.IsNullOrWhiteSpace(FolderName))
+            {
+                Status = Strings.Folders_NameRequired;
+                return;
+            }
+
             await Service.RenameFolderAsync(User, id, FolderName);
             Status = Text.Format(Strings.Folders_Renamed, FolderName.Trim());
             FolderName = string.Empty;
@@ -603,6 +615,8 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
                 FolderNameTakenException n => Text.Format(Strings.Error_FolderNameTaken, n.Name),
                 DMS.Abstractions.DocumentDeletedException => Strings.Error_DocumentDeleted,
                 ContentTooLargeException t => Text.Format(Strings.Error_TooLarge, t.MaxBytes / (1024 * 1024)),
+                Squidex.ClientLibrary.SquidexException { StatusCode: 403 } => Text.Format(Strings.Error_SquidexForbidden, ex.Message),
+                Squidex.ClientLibrary.SquidexException { StatusCode: 404 } => Text.Format(Strings.Error_SquidexNotFound, ex.Message),
                 _ => Text.Format(Strings.Error_Unexpected, ex.Message),
             };
         }
