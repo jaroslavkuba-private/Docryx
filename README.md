@@ -16,8 +16,8 @@ the repository root holds only the application that combines all modules, plus s
 | `Docryx.Desktop/` | Avalonia desktop application combining all modules. |
 | [`DocryxDMS/`](DocryxDMS/README.md) | Document management: immutable content, append-only metadata with audit, versioning. |
 | [`DocryxAD/`](DocryxAD/README.md) | Authentication and permissions (Squidex app clients for now). |
-| `deploy/` | `docker-compose.yml` for MongoDB and self-hosted Squidex (shared infrastructure); [`squidex-cs/`](deploy/squidex-cs/README.md) builds Squidex with a Czech admin UI. |
-| `docs/` | Cross-module docs: [Squidex setup](docs/squidex-setup.md), [localization](docs/localization.md). |
+| `deploy/` | `docker-compose.yml` for MongoDB and self-hosted Squidex (shared infrastructure); [`squidex-cs/`](deploy/squidex-cs/README.md) builds Squidex with a Czech admin UI; `backup.ps1`, `restore.ps1` and `install-backup-task.ps1` for [backups](docs/backup.md). |
+| `docs/` | Cross-module docs: [Squidex setup](docs/squidex-setup.md), [localization](docs/localization.md), [backup and restore](docs/backup.md). |
 | `Docryx.slnx`, `Directory.*.props`, `global.json` | Solution and shared build settings. |
 
 ## Getting started
@@ -39,6 +39,9 @@ dotnet test
 
 # 4. Run the desktop application
 dotnet run --project Docryx.Desktop
+
+# 5. Back up MongoDB once a day (Windows Task Scheduler) – see docs/backup.md
+.\deploy\install-backup-task.ps1
 ```
 
 The application also has an **Offline demo** button that runs on in-memory stores, so the UI can
