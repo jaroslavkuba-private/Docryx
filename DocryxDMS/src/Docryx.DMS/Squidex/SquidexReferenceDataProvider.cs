@@ -31,6 +31,10 @@ public sealed class ReferenceData
     [JsonConverter(typeof(InvariantConverter))]
     public bool? IsActive { get; set; }
 
+    /// <summary>Tags only: code of the parent tag.</summary>
+    [JsonConverter(typeof(InvariantConverter))]
+    public string? Parent { get; set; }
+
     /// <summary>Document types only: schema name of the data dictionary.</summary>
     [JsonConverter(typeof(InvariantConverter))]
     public string? DataDictionary { get; set; }
@@ -53,6 +57,10 @@ public sealed class SquidexReferenceDataProvider(
     /// <inheritdoc />
     public Task<IReadOnlyList<ReferenceItem>> GetDocumentTypesAsync(CancellationToken ct = default) =>
         GetAsync(options.DocumentTypesSchema, ct);
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<ReferenceItem>> GetTagsAsync(CancellationToken ct = default) =>
+        GetAsync(options.TagsSchema, ct);
 
     /// <inheritdoc />
     public Task<IReadOnlyList<ReferenceItem>> GetMetadataFieldsAsync(CancellationToken ct = default) =>
@@ -90,6 +98,7 @@ public sealed class SquidexReferenceDataProvider(
         Name = new Dictionary<string, string>(content.Data.Name ?? [], StringComparer.OrdinalIgnoreCase),
         SortOrder = content.Data.SortOrder ?? 0,
         IsActive = content.Data.IsActive ?? true,
+        Parent = string.IsNullOrWhiteSpace(content.Data.Parent) ? null : content.Data.Parent.Trim(),
         DataDictionary = string.IsNullOrWhiteSpace(content.Data.DataDictionary) ? null : content.Data.DataDictionary.Trim(),
     };
 }

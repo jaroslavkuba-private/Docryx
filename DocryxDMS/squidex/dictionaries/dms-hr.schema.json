@@ -150,12 +150,38 @@
       }
     },
     {
+      "name": "values",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Json",
+        "label": "Metadata values"
+      }
+    },
+    {
       "name": "isDeleted",
       "partitioning": "invariant",
       "properties": {
         "fieldType": "Boolean",
         "label": "Deleted",
         "isRequired": true
+      }
+    },
+    {
+      "name": "folderId",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Folder",
+        "hints": "Id of the folder (folders schema); empty = root."
+      }
+    },
+    {
+      "name": "tags",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Tags",
+        "label": "Tags",
+        "hints": "Tag codes (tags schema)."
       }
     },
     {

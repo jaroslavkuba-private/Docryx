@@ -103,6 +103,12 @@ public sealed class SquidexMetadataStore(SquidexClientFactory factory, IDataDict
         Set("contentLength", e.Content.Length);
         Set("contentSha256", e.Content.Sha256);
         Set("isDeleted", e.IsDeleted);
+        Set("folderId", e.FolderId);
+        if (e.Tags.Count > 0)
+        {
+            Set("tags", new JArray(e.Tags));
+        }
+
         Set("createdAt", FormatTime(e.CreatedAt));
         Set("createdBy", e.CreatedBy);
         Set("modifiedAt", FormatTime(e.ModifiedAt));
@@ -181,6 +187,8 @@ public sealed class SquidexMetadataStore(SquidexClientFactory factory, IDataDict
                 Get("contentLength")?.Value<long>() ?? 0, Str("contentSha256")),
             Values = values,
             IsDeleted = Get("isDeleted")?.Value<bool>() ?? false,
+            FolderId = string.IsNullOrEmpty(OptStr("folderId")) ? null : OptStr("folderId"),
+            Tags = Get("tags") is JArray tags ? tags.Values<string>().OfType<string>().ToList() : [],
             // Entries written before the base audit fields existed fall back to the entry's own facts.
             CreatedAt = ReadTime(Get("createdAt")) ?? occurredAt,
             CreatedBy = OptStr("createdBy") ?? actorName,

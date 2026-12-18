@@ -44,5 +44,6 @@ public sealed class ConfiguredDataDictionaryProvider(IOptions<DmsOptions> option
     {
         Name = name,
         Fields = fields.Select(f => new MetadataFieldDefinition { Code = f.Code, Type = f.Type }).ToList(),
+        AllowsFreeValues = true,
     };
 }

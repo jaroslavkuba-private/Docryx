@@ -60,6 +60,12 @@ public sealed class MetadataEntry
     /// <summary>Whether the document is deleted.</summary>
     public bool IsDeleted { get; init; }
 
+    /// <summary>Folder the document is in (id from the Squidex <c>folders</c> schema), or null for the root.</summary>
+    public string? FolderId { get; init; }
+
+    /// <summary>Tag codes (Squidex <c>tags</c> schema), sorted.</summary>
+    public IReadOnlyList<string> Tags { get; init; } = [];
+
     // --- base audit fields, common to all document types ------------------------------
 
     /// <summary>When the document was created (founded) – copied unchanged into every entry.</summary>

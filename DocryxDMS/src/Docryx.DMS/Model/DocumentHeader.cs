@@ -25,6 +25,12 @@ public sealed class DocumentHeader
     /// <summary>Whether the document is (soft) deleted in its current version.</summary>
     public bool IsDeleted { get; init; }
 
+    /// <summary>Folder of the document (denormalized from the metadata entry), or null for the root.</summary>
+    public string? FolderId { get; init; }
+
+    /// <summary>Tag codes (denormalized from the metadata entry).</summary>
+    public IReadOnlyList<string> Tags { get; init; } = [];
+
     /// <summary>Highest version number allocated so far (used to generate the ascending series).</summary>
     public long LastVersion { get; init; }
 

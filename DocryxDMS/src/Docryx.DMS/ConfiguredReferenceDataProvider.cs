@@ -47,6 +47,26 @@ public sealed class ConfiguredReferenceDataProvider(IOptions<DmsOptions> options
         ReferenceItem.Create("subject", 160, "Subject", "Předmět"),
     ];
 
+    /// <summary>Starter tags (a small structure: a "status" group and a top-level tag); also in DocryxDMS/squidex/tags.seed.json.</summary>
+    public static IReadOnlyList<ReferenceItem> DefaultTags { get; } =
+    [
+        ReferenceItem.Create("status", 10, "Status", "Stav"),
+        Child(ReferenceItem.Create("to-approve", 20, "To approve", "Ke schválení"), "status"),
+        Child(ReferenceItem.Create("approved", 30, "Approved", "Schváleno"), "status"),
+        Child(ReferenceItem.Create("paid", 40, "Paid", "Uhrazeno"), "status"),
+        ReferenceItem.Create("important", 100, "Important", "Důležité"),
+    ];
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<ReferenceItem>> GetTagsAsync(CancellationToken ct = default) =>
+        Task.FromResult(Pick(options.Value.Tags, DefaultTags));
+
+    private static ReferenceItem Child(ReferenceItem item, string parent)
+    {
+        item.Parent = parent;
+        return item;
+    }
+
     /// <inheritdoc />
     public Task<IReadOnlyList<ReferenceItem>> GetDocumentTypesAsync(CancellationToken ct = default) =>
         Task.FromResult(Pick(options.Value.DocumentTypes, DefaultDocumentTypes));

@@ -20,6 +20,7 @@ public sealed class DocumentService(
     IMetadataStore metadata,
     IReferenceDataProvider referenceData,
     IDataDictionaryProvider dictionaries,
+    IFolderStore folders,
     IAccessControl access,
     IOptions<DmsOptions> options,
     TimeProvider? clock = null)
@@ -62,6 +63,8 @@ public sealed class DocumentService(
         var documentType = (await GetDocumentTypesAsync(ct)).RequireActive(request.DocumentType);
 
         var dictionary = await LoadDictionaryAsync(DictionaryName(documentType.DataDictionary), ct);
+        var folderId = await RequireFolderAsync(request.FolderId, ct);
+        var tags = await NormalizeTagsAsync(request.Tags, [], ct);
         var values = new Dictionary<string, string>(StringComparer.Ordinal);
         ApplyValues(dictionary, values, request.Metadata, changed: null);
 
@@ -82,10 +85,20 @@ public sealed class DocumentService(
         var content = await StoreContentAsync(user, header.Id, request.Content, ct);
 
         var changed = new List<string> { "title", "documentType", "content" };
+        if (folderId is not null)
+        {
+            changed.Add("folderId");
+        }
+
+        if (tags.Count > 0)
+        {
+            changed.Add("tags");
+        }
+
         changed.AddRange(values.Keys.Order(StringComparer.Ordinal).Select(k => ValuePrefix + k));
 
         await CommitAsync(user, header.Id, dictionary.Name, previous: null, DocumentAction.Created, request.Comment, changed,
-            header.Title, header.DocumentType, content, values, isDeleted: false, ct);
+            header.Title, header.DocumentType, content, values, folderId, tags, isDeleted: false, ct);
         return await RequireAsync(header.Id, ct);
     }
 
@@ -98,7 +111,7 @@ public sealed class DocumentService(
         var stored = await StoreContentAsync(user, documentId, content, ct);
 
         return await CommitAsync(user, documentId, dictionaryName, current, DocumentAction.ContentAdded, comment, ["content"],
-            current.Title, current.DocumentType, stored, current.Values, isDeleted: false, ct);
+            current.Title, current.DocumentType, stored, current.Values, current.FolderId, current.Tags, isDeleted: false, ct);
     }
 
     /// <summary>
@@ -145,13 +158,35 @@ public sealed class DocumentService(
             ApplyValues(await LoadDictionaryAsync(dictionaryName, ct), values, change.Values, changed);
         }
 
+        var folderId = current.FolderId;
+        if (change.FolderId is not null)
+        {
+            var target = await RequireFolderAsync(change.FolderId, ct);
+            if (target != current.FolderId)
+            {
+                folderId = target;
+                changed.Add("folderId");
+            }
+        }
+
+        var tags = current.Tags;
+        if (change.Tags is not null)
+        {
+            var newTags = await NormalizeTagsAsync(change.Tags, current.Tags, ct);
+            if (!newTags.SequenceEqual(current.Tags, StringComparer.Ordinal))
+            {
+                tags = newTags;
+                changed.Add("tags");
+            }
+        }
+
         if (changed.Count == 0)
         {
             throw new ArgumentException("The change does not modify anything.", nameof(change));
         }
 
         return await CommitAsync(user, documentId, dictionaryName, current, DocumentAction.MetadataChanged, comment, changed,
-            title, documentType, current.Content, values, isDeleted: false, ct);
+            title, documentType, current.Content, values, folderId, tags, isDeleted: false, ct);
     }
 
     /// <summary>
@@ -165,7 +200,7 @@ public sealed class DocumentService(
         var (dictionaryName, current) = await RequireCurrentAsync(documentId, mustBeActive: true, ct);
 
         return await CommitAsync(user, documentId, dictionaryName, current, DocumentAction.Deleted, reason, ["isDeleted"],
-            current.Title, current.DocumentType, current.Content, current.Values, isDeleted: true, ct);
+            current.Title, current.DocumentType, current.Content, current.Values, current.FolderId, current.Tags, isDeleted: true, ct);
     }
 
     /// <summary>Restores a deleted document (again recorded as a new metadata entry).</summary>
@@ -180,7 +215,7 @@ public sealed class DocumentService(
         }
 
         return await CommitAsync(user, documentId, dictionaryName, current, DocumentAction.Restored, reason, ["isDeleted"],
-            current.Title, current.DocumentType, current.Content, current.Values, isDeleted: false, ct);
+            current.Title, current.DocumentType, current.Content, current.Values, current.FolderId, current.Tags, isDeleted: false, ct);
     }
 
     /// <summary>
@@ -234,12 +269,114 @@ public sealed class DocumentService(
         return documents.GetAsync(documentId, ct);
     }
 
-    /// <summary>Lists documents, most recently modified first. Deleted documents are hidden unless asked for.</summary>
-    public Task<IReadOnlyList<DocumentHeader>> ListAsync(
-        DocryxUser user, bool includeDeleted = false, int skip = 0, int take = 100, CancellationToken ct = default)
+    /// <summary>Lists documents, most recently modified first, filtered by folder, tag and deleted state.</summary>
+    public Task<IReadOnlyList<DocumentHeader>> ListAsync(DocryxUser user, DocumentQuery? query = null, CancellationToken ct = default)
     {
         access.Demand(user, DocryxPermissions.DocumentsRead);
-        return documents.ListAsync(includeDeleted, skip, take, ct);
+        return documents.ListAsync(query ?? new DocumentQuery(), ct);
+    }
+
+    // --- folders and tags -----------------------------------------------------------------
+
+    /// <summary>The folder tree.</summary>
+    public async Task<FolderTree> GetFoldersAsync(DocryxUser user, CancellationToken ct = default)
+    {
+        access.Demand(user, DocryxPermissions.DocumentsRead);
+        return new FolderTree(await folders.ListAsync(ct));
+    }
+
+    /// <summary>Creates a folder under <paramref name="parentId"/> (null = top level).</summary>
+    public async Task<Folder> CreateFolderAsync(DocryxUser user, string name, string? parentId = null, CancellationToken ct = default)
+    {
+        access.Demand(user, DocryxPermissions.DocumentsWrite);
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        var tree = new FolderTree(await folders.ListAsync(ct));
+        parentId = string.IsNullOrWhiteSpace(parentId) ? null : parentId;
+        if (parentId is not null && tree.Find(parentId) is null)
+        {
+            throw new FolderNotFoundException(parentId);
+        }
+
+        var siblings = tree.Children(parentId);
+        RequireUniqueName(siblings, name.Trim(), exceptId: null);
+        return await folders.CreateAsync(name.Trim(), parentId, siblings.Count == 0 ? 10 : siblings.Max(f => f.SortOrder) + 10, ct);
+    }
+
+    /// <summary>Renames a folder.</summary>
+    public async Task RenameFolderAsync(DocryxUser user, string folderId, string name, CancellationToken ct = default)
+    {
+        access.Demand(user, DocryxPermissions.DocumentsWrite);
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        var tree = new FolderTree(await folders.ListAsync(ct));
+        var folder = tree.Find(folderId) ?? throw new FolderNotFoundException(folderId);
+        RequireUniqueName(tree.Children(folder.ParentId), name.Trim(), exceptId: folder.Id);
+        await folders.RenameAsync(folderId, name.Trim(), ct);
+    }
+
+    /// <summary>Deletes a folder that has no subfolders and no documents (deleted documents included).</summary>
+    public async Task DeleteFolderAsync(DocryxUser user, string folderId, CancellationToken ct = default)
+    {
+        access.Demand(user, DocryxPermissions.DocumentsDelete);
+        var tree = new FolderTree(await folders.ListAsync(ct));
+        _ = tree.Find(folderId) ?? throw new FolderNotFoundException(folderId);
+        if (tree.Children(folderId).Count > 0 || await documents.CountInFolderAsync(folderId, ct) > 0)
+        {
+            throw new FolderNotEmptyException(folderId);
+        }
+
+        await folders.DeleteAsync(folderId, ct);
+    }
+
+    /// <summary>The tag structure (maintained in Squidex): codes, localized names and parent tags.</summary>
+    public async Task<ReferenceCatalog> GetTagsAsync(CancellationToken ct = default) =>
+        new("tags", await referenceData.GetTagsAsync(ct));
+
+    private static void RequireUniqueName(IEnumerable<Folder> siblings, string name, string? exceptId)
+    {
+        if (siblings.Any(f => f.Id != exceptId && string.Equals(f.Name, name, StringComparison.CurrentCultureIgnoreCase)))
+        {
+            throw new ArgumentException($"A folder named '{name}' already exists here.", nameof(name));
+        }
+    }
+
+    /// <summary>Returns the folder id to store: null for the root, otherwise an existing folder id.</summary>
+    private async Task<string?> RequireFolderAsync(string? folderId, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(folderId))
+        {
+            return null;
+        }
+
+        return new FolderTree(await folders.ListAsync(ct)).Find(folderId.Trim())?.Id ?? throw new FolderNotFoundException(folderId);
+    }
+
+    /// <summary>
+    /// Validates tag codes: tags added now must be active entries of the tag list; tags the document
+    /// already has are kept even if they were deactivated meanwhile. Returns distinct codes, sorted.
+    /// </summary>
+    private async Task<IReadOnlyList<string>> NormalizeTagsAsync(IEnumerable<string>? input, IReadOnlyList<string> existing, CancellationToken ct)
+    {
+        var result = new SortedSet<string>(StringComparer.Ordinal);
+        ReferenceCatalog? catalog = null;
+        foreach (var raw in input ?? [])
+        {
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                continue;
+            }
+
+            var code = raw.Trim();
+            if (existing.Contains(code, StringComparer.Ordinal))
+            {
+                result.Add(code);
+                continue;
+            }
+
+            catalog ??= await GetTagsAsync(ct);
+            result.Add(catalog.RequireActive(code).Code);
+        }
+
+        return result.ToList();
     }
 
     /// <summary>Returns the full version series of a document in ascending order.</summary>
@@ -387,6 +524,8 @@ public sealed class DocumentService(
         string documentType,
         ContentRef content,
         IReadOnlyDictionary<string, string> values,
+        string? folderId,
+        IReadOnlyList<string> tags,
         bool isDeleted,
         CancellationToken ct)
     {
@@ -418,6 +557,8 @@ public sealed class DocumentService(
             Content = content,
             Values = new Dictionary<string, string>(values, StringComparer.Ordinal),
             IsDeleted = isDeleted,
+            FolderId = folderId,
+            Tags = tags,
             CreatedAt = previous?.CreatedAt ?? occurredAt,
             CreatedBy = previous?.CreatedBy ?? user.DisplayName,
             ModifiedAt = edits || previous is null ? occurredAt : previous.ModifiedAt,
@@ -443,6 +584,8 @@ public sealed class DocumentService(
             Title = title,
             DocumentType = documentType,
             IsDeleted = isDeleted,
+            FolderId = folderId,
+            Tags = tags,
             Comment = entry.Reason,
             CreatedAt = occurredAt,
             CreatedBy = user.Id,
@@ -469,6 +612,8 @@ public sealed class DocumentService(
         Content = e.Content,
         Values = e.Values,
         IsDeleted = e.IsDeleted,
+        FolderId = e.FolderId,
+        Tags = e.Tags,
         CreatedAt = e.CreatedAt,
         CreatedBy = e.CreatedBy,
         ModifiedAt = e.ModifiedAt,

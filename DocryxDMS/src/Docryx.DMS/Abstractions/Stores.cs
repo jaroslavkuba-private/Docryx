@@ -29,7 +29,10 @@ public interface IDocumentRepository
     Task<DocumentHeader?> GetAsync(string documentId, CancellationToken ct = default);
 
     /// <summary>Lists headers, newest modification first; deleted documents only when asked.</summary>
-    Task<IReadOnlyList<DocumentHeader>> ListAsync(bool includeDeleted = false, int skip = 0, int take = 100, CancellationToken ct = default);
+    Task<IReadOnlyList<DocumentHeader>> ListAsync(DocumentQuery query, CancellationToken ct = default);
+
+    /// <summary>Counts documents (including deleted ones) directly in a folder.</summary>
+    Task<long> CountInFolderAsync(string folderId, CancellationToken ct = default);
 
     /// <summary>Loads one row of the version series or returns null.</summary>
     Task<DocumentVersion?> GetVersionAsync(string documentId, long number, CancellationToken ct = default);
@@ -93,4 +96,23 @@ public sealed class DocumentDeletedException(string documentId)
 {
     /// <summary>The deleted document id.</summary>
     public string DocumentId { get; } = documentId;
+}
+
+/// <summary>
+/// Stores the folder tree. Folders are structure only: which folder a document is in is part of
+/// the document's metadata, so moving a document is recorded in its history.
+/// </summary>
+public interface IFolderStore
+{
+    /// <summary>All folders (the tree is built from <see cref="Folder.ParentId"/>).</summary>
+    Task<IReadOnlyList<Folder>> ListAsync(CancellationToken ct = default);
+
+    /// <summary>Creates a folder and returns it with its id.</summary>
+    Task<Folder> CreateAsync(string name, string? parentId, int sortOrder, CancellationToken ct = default);
+
+    /// <summary>Renames a folder.</summary>
+    Task RenameAsync(string folderId, string name, CancellationToken ct = default);
+
+    /// <summary>Deletes an empty folder.</summary>
+    Task DeleteAsync(string folderId, CancellationToken ct = default);
 }

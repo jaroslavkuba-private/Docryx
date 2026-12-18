@@ -167,6 +167,24 @@
       }
     },
     {
+      "name": "folderId",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Folder",
+        "hints": "Id of the folder (folders schema); empty = root."
+      }
+    },
+    {
+      "name": "tags",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Tags",
+        "label": "Tags",
+        "hints": "Tag codes (tags schema)."
+      }
+    },
+    {
       "name": "createdAt",
       "partitioning": "invariant",
       "properties": {

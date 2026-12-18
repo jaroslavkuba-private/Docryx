@@ -62,6 +62,12 @@ public sealed class DocumentVersion
     /// <summary>Whether the document is deleted after this version.</summary>
     public bool IsDeleted { get; init; }
 
+    /// <summary>Folder of the document (denormalized from the metadata entry), or null for the root.</summary>
+    public string? FolderId { get; init; }
+
+    /// <summary>Tag codes (denormalized from the metadata entry).</summary>
+    public IReadOnlyList<string> Tags { get; init; } = [];
+
     /// <summary>Reason or comment entered by the actor.</summary>
     public string? Comment { get; init; }
 

@@ -25,7 +25,9 @@ public sealed record NewDocument(
     string DocumentType,
     ContentUpload Content,
     IReadOnlyDictionary<string, string>? Metadata = null,
-    string? Comment = null);
+    string? Comment = null,
+    string? FolderId = null,
+    IReadOnlyList<string>? Tags = null);
 
 /// <summary>
 /// A change of the document's metadata. Only the given parts change; everything else is
@@ -33,8 +35,25 @@ public sealed record NewDocument(
 /// </summary>
 /// <param name="Title">New title, or null to keep it.</param>
 /// <param name="DocumentType">New document type code, or null to keep it.</param>
-/// <param name="Values">Values to add or overwrite (key → value), or null.</param>
+/// <param name="Values">Values to add or overwrite (key → value); an empty value removes the key. Null keeps all.</param>
+/// <param name="FolderId">Folder to move the document to; <see cref="string.Empty"/> moves it to the root; null keeps it.</param>
+/// <param name="Tags">The complete new set of tag codes, or null to keep the tags.</param>
 public sealed record MetadataChange(
     string? Title = null,
     string? DocumentType = null,
-    IReadOnlyDictionary<string, string>? Values = null);
+    IReadOnlyDictionary<string, string>? Values = null,
+    string? FolderId = null,
+    IReadOnlyList<string>? Tags = null);
+
+/// <summary>Filter of the document list.</summary>
+/// <param name="IncludeDeleted">Whether deleted documents are listed.</param>
+/// <param name="FolderId">Only documents directly in this folder; <see cref="string.Empty"/> = documents in no folder; null = all.</param>
+/// <param name="Tag">Only documents with this tag code; null = all.</param>
+/// <param name="Skip">Paging offset.</param>
+/// <param name="Take">Page size.</param>
+public sealed record DocumentQuery(
+    bool IncludeDeleted = false,
+    string? FolderId = null,
+    string? Tag = null,
+    int Skip = 0,
+    int Take = 100);

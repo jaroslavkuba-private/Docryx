@@ -17,12 +17,13 @@ public class DocumentServiceTests
     private readonly InMemoryDocumentRepository documents = new();
     private readonly InMemoryContentStore contents = new();
     private readonly InMemoryMetadataStore metadata = new();
+    private readonly InMemoryFolderStore folders = new();
     private readonly DocumentService sut;
 
     public DocumentServiceTests()
     {
         var options = Options.Create(new DmsOptions { MaxContentBytes = 1024 });
-        sut = new DocumentService(documents, contents, metadata, new ConfiguredReferenceDataProvider(options), new ConfiguredDataDictionaryProvider(options), new AccessControl(), options);
+        sut = new DocumentService(documents, contents, metadata, new ConfiguredReferenceDataProvider(options), new ConfiguredDataDictionaryProvider(options), folders, new AccessControl(), options);
     }
 
     private static ContentUpload Text(string text) => ContentUpload.FromBytes("note.txt", "text/plain", Encoding.UTF8.GetBytes(text));
@@ -140,7 +141,7 @@ public class DocumentServiceTests
         var inactive = ReferenceItem.Create("old", 1, "Old", "Starý");
         inactive.IsActive = false;
         var options = Options.Create(new DmsOptions { DocumentTypes = [inactive, ReferenceItem.Create("new", 2, "New", "Nový")] });
-        var service = new DocumentService(documents, contents, metadata, new ConfiguredReferenceDataProvider(options), new ConfiguredDataDictionaryProvider(options), new AccessControl(), options);
+        var service = new DocumentService(documents, contents, metadata, new ConfiguredReferenceDataProvider(options), new ConfiguredDataDictionaryProvider(options), folders, new AccessControl(), options);
 
         var types = await service.GetDocumentTypesAsync(ct);
         Assert.Equal(["new"], types.Active.Select(t => t.Code));
@@ -213,7 +214,7 @@ public class DocumentServiceTests
         Assert.True(deleted.IsDeleted);
 
         Assert.Empty(await sut.ListAsync(Reader, ct: ct));
-        Assert.Single(await sut.ListAsync(Reader, includeDeleted: true, ct: ct));
+        Assert.Single(await sut.ListAsync(Reader, new DocumentQuery(IncludeDeleted: true), ct));
 
         // Content stays immutable and readable; the deleted version still points to it.
         Assert.Equal(header.CurrentContentId, deleted.ContentId);
@@ -255,8 +256,6 @@ public class DocumentServiceTests
         var ct = TestContext.Current.CancellationToken;
         var header = await CreateAsync();
 
-        await Assert.ThrowsAsync<UnknownMetadataFieldException>(() =>
-            sut.AddMetadataAsync(Editor, header.Id, new MetadataChange(Values: new Dictionary<string, string> { ["employee"] = "x" }), ct: ct));
         await Assert.ThrowsAsync<MetadataValueException>(() =>
             sut.AddMetadataAsync(Editor, header.Id, new MetadataChange(Values: new Dictionary<string, string> { ["amount"] = "a lot" }), ct: ct));
 
@@ -294,6 +293,73 @@ public class DocumentServiceTests
 
         await Assert.ThrowsAsync<ArgumentException>(() =>
             sut.AddMetadataAsync(Editor, header.Id, new MetadataChange(DocumentType: "contract"), ct: ct));
+    }
+
+    [Fact]
+    public async Task Extra_values_outside_the_dictionary_can_be_added_any_time()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var header = await CreateAsync();
+
+        await sut.AddMetadataAsync(Editor, header.Id, new MetadataChange(Values: new Dictionary<string, string> { ["project"] = "Alpha" }), ct: ct);
+
+        var current = (await sut.GetMetadataAsync(Reader, header.Id, ct: ct))!;
+        Assert.Equal("Alpha", current.Values["project"]);
+        Assert.True((await sut.VerifyAsync(Reader, header.Id, ct: ct)).IsValid);
+    }
+
+    [Fact]
+    public async Task Documents_live_in_a_folder_tree_and_moving_is_a_metadata_entry()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var accounting = await sut.CreateFolderAsync(Editor, "Accounting", ct: ct);
+        var year = await sut.CreateFolderAsync(Editor, "2026", accounting.Id, ct);
+        await Assert.ThrowsAsync<ArgumentException>(() => sut.CreateFolderAsync(Editor, "accounting", ct: ct));
+
+        var doc = await sut.CreateAsync(Editor, new NewDocument("Invoice", "invoice-received", Text("x"), FolderId: year.Id), ct);
+        Assert.Equal(year.Id, doc.FolderId);
+        Assert.Equal("Accounting / 2026", (await sut.GetFoldersAsync(Reader, ct)).PathOf(doc.FolderId));
+
+        Assert.Single(await sut.ListAsync(Reader, new DocumentQuery(FolderId: year.Id), ct));
+        Assert.Empty(await sut.ListAsync(Reader, new DocumentQuery(FolderId: accounting.Id), ct));
+        Assert.Empty(await sut.ListAsync(Reader, new DocumentQuery(FolderId: string.Empty), ct));
+
+        // A non-empty folder cannot be deleted.
+        await Assert.ThrowsAsync<FolderNotEmptyException>(() => sut.DeleteFolderAsync(Owner, year.Id, ct));
+
+        await sut.AddMetadataAsync(Editor, doc.Id, new MetadataChange(FolderId: accounting.Id), ct: ct);
+        var entry = (await sut.GetMetadataAsync(Reader, doc.Id, ct: ct))!;
+        Assert.Equal(["folderId"], entry.ChangedFields);
+        Assert.Equal(accounting.Id, entry.FolderId);
+        Assert.Single(await sut.ListAsync(Reader, new DocumentQuery(FolderId: accounting.Id), ct));
+
+        await sut.DeleteFolderAsync(Owner, year.Id, ct);
+        await Assert.ThrowsAsync<FolderNotFoundException>(() =>
+            sut.AddMetadataAsync(Editor, doc.Id, new MetadataChange(FolderId: year.Id), ct: ct));
+
+        // Back to the root.
+        await sut.AddMetadataAsync(Editor, doc.Id, new MetadataChange(FolderId: string.Empty), ct: ct);
+        Assert.Single(await sut.ListAsync(Reader, new DocumentQuery(FolderId: string.Empty), ct));
+    }
+
+    [Fact]
+    public async Task Tags_are_validated_against_the_tag_structure()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var header = await CreateAsync();
+
+        await Assert.ThrowsAsync<UnknownReferenceException>(() =>
+            sut.AddMetadataAsync(Editor, header.Id, new MetadataChange(Tags: ["nope"]), ct: ct));
+
+        await sut.AddMetadataAsync(Editor, header.Id, new MetadataChange(Tags: ["paid", "important", "paid"]), ct: ct);
+        var entry = (await sut.GetMetadataAsync(Reader, header.Id, ct: ct))!;
+        Assert.Equal(["important", "paid"], entry.Tags);
+        Assert.Equal(["tags"], entry.ChangedFields);
+
+        Assert.Single(await sut.ListAsync(Reader, new DocumentQuery(Tag: "paid"), ct));
+        Assert.Empty(await sut.ListAsync(Reader, new DocumentQuery(Tag: "approved"), ct));
+        Assert.Equal("status", (await sut.GetTagsAsync(ct)).Find("paid")!.Parent);
+        Assert.True((await sut.VerifyAsync(Reader, header.Id, ct: ct)).IsValid);
     }
 
     [Fact]

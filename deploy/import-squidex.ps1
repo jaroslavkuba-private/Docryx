@@ -10,7 +10,7 @@
     - starter document types and metadata fields are upserted by their code, so existing
       entries are updated and nothing is duplicated.
 
-    Imported schemas: document-metadata, document-types, metadata-fields and every data
+    Imported schemas: document-metadata, document-types, metadata-fields, tags, folders and every data
     dictionary in DocryxDMS/squidex/dictionaries (dms-invoices, dms-contracts, ...).
 
     The client needs the Squidex role Developer or Owner (it changes schemas).
@@ -47,7 +47,9 @@ $root = Join-Path $PSScriptRoot "..\DocryxDMS\squidex"
 $files = @(
     (Join-Path $root "document-metadata.schema.json"),
     (Join-Path $root "document-types.schema.json"),
-    (Join-Path $root "metadata-fields.schema.json")
+    (Join-Path $root "metadata-fields.schema.json"),
+    (Join-Path $root "tags.schema.json"),
+    (Join-Path $root "folders.schema.json")
 ) + @(Get-ChildItem (Join-Path $root "dictionaries\*.schema.json") | ForEach-Object FullName)
 
 $existing = @((Invoke-RestMethod "$Url/api/apps/$App/schemas" -Headers $headers).items | ForEach-Object name)
@@ -70,7 +72,7 @@ foreach ($file in $files) {
     }
 }
 
-foreach ($list in "document-types", "metadata-fields") {
+foreach ($list in "document-types", "metadata-fields", "tags") {
     $json = Get-Content (Join-Path $root "$list.seed.json") -Raw -Encoding UTF8
     Send-Json Post "$Url/api/content/$App/$list/bulk" $json
     Write-Host "Starter list $list imported."

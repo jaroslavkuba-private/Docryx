@@ -66,10 +66,16 @@ public sealed class InMemoryDocumentRepository : IDocumentRepository
         Task.FromResult(headers.TryGetValue(documentId, out var h) ? h : null);
 
     /// <inheritdoc />
-    public Task<IReadOnlyList<DocumentHeader>> ListAsync(bool includeDeleted = false, int skip = 0, int take = 100, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<DocumentHeader>>(
-            headers.Values.Where(h => includeDeleted || !h.IsDeleted)
-                .OrderByDescending(h => h.ModifiedAt).Skip(skip).Take(take).ToList());
+    public Task<IReadOnlyList<DocumentHeader>> ListAsync(DocumentQuery query, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<DocumentHeader>>(headers.Values
+            .Where(h => query.IncludeDeleted || !h.IsDeleted)
+            .Where(h => query.FolderId is null || (h.FolderId ?? string.Empty) == query.FolderId)
+            .Where(h => query.Tag is null || h.Tags.Contains(query.Tag, StringComparer.Ordinal))
+            .OrderByDescending(h => h.ModifiedAt).Skip(query.Skip).Take(query.Take).ToList());
+
+    /// <inheritdoc />
+    public Task<long> CountInFolderAsync(string folderId, CancellationToken ct = default) =>
+        Task.FromResult((long)headers.Values.Count(h => h.FolderId == folderId));
 
     /// <inheritdoc />
     public Task<DocumentVersion?> GetVersionAsync(string documentId, long number, CancellationToken ct = default) =>
@@ -86,6 +92,8 @@ public sealed class InMemoryDocumentRepository : IDocumentRepository
         Title = current?.Title ?? h.Title,
         DocumentType = current?.DocumentType ?? h.DocumentType,
         DataDictionary = h.DataDictionary,
+        FolderId = current is null ? h.FolderId : current.FolderId,
+        Tags = current?.Tags ?? h.Tags,
         IsDeleted = current?.IsDeleted ?? h.IsDeleted,
         LastVersion = lastVersion ?? h.LastVersion,
         CurrentVersion = current?.Number ?? h.CurrentVersion,
@@ -184,6 +192,8 @@ public sealed class InMemoryMetadataStore : IMetadataStore
         Content = e.Content,
         Values = new Dictionary<string, string>(e.Values, StringComparer.Ordinal),
         IsDeleted = e.IsDeleted,
+        FolderId = e.FolderId,
+        Tags = e.Tags.ToList(),
         CreatedAt = e.CreatedAt,
         CreatedBy = e.CreatedBy,
         ModifiedAt = e.ModifiedAt,
@@ -192,4 +202,37 @@ public sealed class InMemoryMetadataStore : IMetadataStore
         DeletedBy = e.DeletedBy,
         Hash = e.Hash,
     };
+}
+
+/// <summary>Process-local <see cref="IFolderStore"/>.</summary>
+public sealed class InMemoryFolderStore : IFolderStore
+{
+    private readonly ConcurrentDictionary<string, Folder> items = new();
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<Folder>> ListAsync(CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Folder>>(items.Values.ToList());
+
+    /// <inheritdoc />
+    public Task<Folder> CreateAsync(string name, string? parentId, int sortOrder, CancellationToken ct = default)
+    {
+        var folder = new Folder { Id = IdGenerator.NewId(), Name = name, ParentId = parentId, SortOrder = sortOrder };
+        items[folder.Id] = folder;
+        return Task.FromResult(folder);
+    }
+
+    /// <inheritdoc />
+    public Task RenameAsync(string folderId, string name, CancellationToken ct = default)
+    {
+        var f = items[folderId];
+        items[folderId] = new Folder { Id = f.Id, Name = name, ParentId = f.ParentId, SortOrder = f.SortOrder };
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public Task DeleteAsync(string folderId, CancellationToken ct = default)
+    {
+        items.TryRemove(folderId, out _);
+        return Task.CompletedTask;
+    }
 }

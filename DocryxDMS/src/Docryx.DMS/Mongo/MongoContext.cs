@@ -61,6 +61,17 @@ public sealed class MongoContext
                 Builders<DocumentHeader>.IndexKeys.Descending(d => d.ModifiedAt),
                 new CreateIndexOptions { Name = "modifiedAt" }),
             cancellationToken: ct);
+
+        await Documents.Indexes.CreateManyAsync(
+            [
+                new CreateIndexModel<DocumentHeader>(
+                    Builders<DocumentHeader>.IndexKeys.Ascending(d => d.FolderId).Descending(d => d.ModifiedAt),
+                    new CreateIndexOptions { Name = "folder" }),
+                new CreateIndexModel<DocumentHeader>(
+                    Builders<DocumentHeader>.IndexKeys.Ascending(d => d.Tags),
+                    new CreateIndexOptions { Name = "tags" }),
+            ],
+            ct);
     }
 
     private static void RegisterClassMaps()

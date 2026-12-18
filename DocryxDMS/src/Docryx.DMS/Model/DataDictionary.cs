@@ -74,7 +74,7 @@ public static class MetadataBaseFields
     {
         "documentId", "versionNumber", "action", "occurredAt", "actorId", "actorName", "reason", "changedFields",
         "title", "documentType", "contentId", "contentFileName", "contentMediaType", "contentLength", "contentSha256",
-        "isDeleted", "createdAt", "createdBy", "modifiedAt", "modifiedBy", "deletedAt", "deletedBy", "hash",
+        "isDeleted", "folderId", "tags", "createdAt", "createdBy", "modifiedAt", "modifiedBy", "deletedAt", "deletedBy", "hash",
         "values",
     };
 }

@@ -55,6 +55,23 @@ public static class MetadataHasher
             w.WriteString("modifiedBy", entry.ModifiedBy);
             w.WriteString("deletedAt", entry.DeletedAt is { } deletedAt ? Format(deletedAt) : string.Empty);
             w.WriteString("deletedBy", entry.DeletedBy ?? string.Empty);
+
+            // Written only when set, so entries from before folders and tags keep their hash.
+            if (!string.IsNullOrEmpty(entry.FolderId))
+            {
+                w.WriteString("folderId", entry.FolderId);
+            }
+
+            if (entry.Tags.Count > 0)
+            {
+                w.WriteStartArray("tags");
+                foreach (var tag in entry.Tags)
+                {
+                    w.WriteStringValue(tag);
+                }
+
+                w.WriteEndArray();
+            }
             w.WriteEndObject();
         }
 
