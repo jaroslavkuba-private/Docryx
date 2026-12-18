@@ -1,0 +1,81 @@
+{
+  "name": "settings",
+  "type": "Default",
+  "isPublished": true,
+  "properties": {
+    "label": "Konfigurace",
+    "hints": "Parametry aplikace Docryx ve stromu podle cesty (např. lookups/pageSize). Záznam bez uživatele platí pro všechny; záznam s uživatelem tuto hodnotu pro něj přepíše (např. velikost a poloha oken)."
+  },
+  "scripts": {},
+  "fields": [
+    {
+      "name": "path",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Cesta",
+        "hints": "Umístění parametru ve stromu, části oddělené lomítkem, např. lookups/pageSize. Skupina je parametr typu Skupina se stejnou cestou jako začátek jiných cest.",
+        "isRequired": true,
+        "pattern": "^[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)*$",
+        "patternMessage": "Jen písmena bez diakritiky, číslice, _ . - a lomítka mezi částmi."
+      }
+    },
+    {
+      "name": "name",
+      "partitioning": "language",
+      "properties": {
+        "fieldType": "String",
+        "label": "Název",
+        "hints": "Název parametru nebo skupiny ve všech jazycích aplikace."
+      }
+    },
+    {
+      "name": "type",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Typ",
+        "editor": "Dropdown",
+        "isRequired": true,
+        "defaultValue": "text",
+        "allowedValues": [
+          "group",
+          "integer",
+          "decimal",
+          "date",
+          "time",
+          "text",
+          "boolean",
+          "json"
+        ],
+        "hints": "group = Skupina; integer = Celé číslo; decimal = Desetinné číslo; date = Datum; time = Čas; text = Text; boolean = Ano/ne; json = Seznam hodnot (JSON)"
+      }
+    },
+    {
+      "name": "value",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Hodnota",
+        "editor": "TextArea",
+        "hints": "Celé číslo 200, desetinné číslo s tečkou 12.5, datum 2026-12-31, čas 08:30, ano/ne true nebo false, seznam hodnot jako JSON, např. [\"a\", \"b\"]. Skupina hodnotu nemá."
+      }
+    },
+    {
+      "name": "user",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Uživatel",
+        "hints": "Prázdné = platí pro celou aplikaci. Id uživatele (klient Squidexu, např. docryx:kuba) = jen pro tohoto uživatele, přepíše globální hodnotu."
+      }
+    }
+  ],
+  "fieldsInLists": [
+    "path",
+    "user",
+    "type",
+    "value",
+    "name"
+  ]
+}

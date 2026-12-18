@@ -71,14 +71,28 @@ public sealed record LookupCell(string Text, double Width, bool IsNumber);
 /// <summary>
 /// Generic lookup window (číselník): shows any lookup list with search and sorting and returns the
 /// picked entry. Entries can be added, corrected and hidden (never deleted: documents keep their
-/// values). The same window serves every list; only the table changes.
+/// values). The same window serves every list; only the table changes. Entries are shown page by
+/// page (setting <c>lookups/pageSize</c>); search and sorting always cover the whole list, for large
+/// lists on the server.
 /// </summary>
 public sealed partial class LookupViewModel : ObservableObject
 {
     private readonly LookupService? service;
+    private readonly int pageSize;
     private string? sortColumn;
     private bool descending;
     private LookupRow? editing;
+    private IReadOnlyList<LookupRow> matches = [];
+    private int total;
+    private int generation;
+    private CancellationTokenSource? pending;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(LoadMoreCommand))]
+    private bool hasMore;
+
+    [ObservableProperty]
+    private bool isLoading;
 
     [ObservableProperty]
     private bool showHidden;
@@ -109,24 +123,34 @@ public sealed partial class LookupViewModel : ObservableObject
     /// Creates the window model; <paramref name="current"/> (value of <paramref name="column"/>) is
     /// preselected. Without <paramref name="service"/> the list cannot be changed.
     /// </summary>
-    public LookupViewModel(LookupTable table, string column, string? current, LookupService? service = null, bool canPick = true)
+    public LookupViewModel(
+        LookupTable table, string column, string? current, LookupService? service = null, bool canPick = true, int pageSize = LookupDefaults.PageSize)
     {
         this.service = service;
+        this.pageSize = Math.Clamp(pageSize, 10, 5000);
         CanPick = canPick;
         Table = table;
         Column = column;
+        this.current = current;
         Headers = table.Columns.Select(c => new LookupHeader(c, Width(c), this)).ToList();
         Title = Text.Format(Strings.Lookup_Title, table.DisplayName);
-        Refresh();
-        if (!string.IsNullOrWhiteSpace(current))
+
+        // A large list is searched on the server: start with the current value, so it is on the first page.
+        if (IsServerSide && !string.IsNullOrWhiteSpace(current))
         {
-            Selected = Items.FirstOrDefault(i => Same(i.Row.Get(column), current)) ?? Items.FirstOrDefault();
+            search = current.Trim();
         }
-        else
-        {
-            Selected = Items.FirstOrDefault();
-        }
+
+        Refresh(immediately: true);
     }
+
+    private readonly string? current;
+
+    /// <summary>Whether search and sorting go to the server (a large list loaded partially).</summary>
+    public bool IsServerSide => Table.IsPartial && service is not null;
+
+    /// <summary>The running search on the server, if any (tests and the window wait for it).</summary>
+    public Task Loading { get; private set; } = Task.CompletedTask;
 
     /// <summary>Raised with true when an entry was picked, false on cancel.</summary>
     public event Action<bool>? CloseRequested;
@@ -214,7 +238,20 @@ public sealed partial class LookupViewModel : ObservableObject
 
     partial void OnSearchChanged(string value) => Refresh();
 
-    partial void OnShowHiddenChanged(bool value) => Refresh();
+    partial void OnShowHiddenChanged(bool value) => Refresh(immediately: true);
+
+    /// <summary>Shows the next page of matching entries.</summary>
+    [RelayCommand(CanExecute = nameof(HasMore))]
+    private Task LoadMore()
+    {
+        if (!IsServerSide)
+        {
+            Show(matches.Take(Items.Count + pageSize).ToList(), matches.Count, append: false);
+            return Task.CompletedTask;
+        }
+
+        return Loading = FetchAsync(++generation, Items.Count, append: true, delay: false, CancellationToken.None);
+    }
 
     [RelayCommand(CanExecute = nameof(CanChoose))]
     private void Choose()
@@ -287,7 +324,8 @@ public sealed partial class LookupViewModel : ObservableObject
             IsChanged = true;
             IsEditing = false;
             Message = null;
-            Refresh();
+            Refresh(immediately: true);
+            await Loading;
 
             // Keep the changed entry selected (a new one is found by its code).
             Selected = Items.FirstOrDefault(i => id is not null ? i.Row.Id == id : string.Equals(i.Row.Get(LookupTable.CodeColumn), code, StringComparison.OrdinalIgnoreCase))
@@ -308,17 +346,81 @@ public sealed partial class LookupViewModel : ObservableObject
         }
     }
 
-    private void Refresh()
+    private void Refresh(bool immediately = false)
+    {
+        if (!IsServerSide)
+        {
+            // Loaded whole: search in memory, show the first page.
+            matches = Table.Query(Search, sortColumn, descending, CultureInfo.CurrentUICulture, ShowHidden);
+            Show(matches.Take(pageSize).ToList(), matches.Count, append: false);
+            return;
+        }
+
+        pending?.Cancel();
+        pending = new CancellationTokenSource();
+        Loading = FetchAsync(++generation, 0, append: false, delay: !immediately, pending.Token);
+    }
+
+    // One page from the server; a newer search (higher generation) wins, typing waits a moment first.
+    private async Task FetchAsync(int ticket, int skip, bool append, bool delay, CancellationToken ct)
+    {
+        try
+        {
+            if (delay)
+            {
+                await Task.Delay(250, ct);
+            }
+
+            IsLoading = true;
+            var page = await service!.SearchAsync(Table, new LookupQuery
+            {
+                Search = Search,
+                SortColumn = sortColumn,
+                Descending = descending,
+                IncludeHidden = ShowHidden,
+                Skip = skip,
+                Take = pageSize,
+                Culture = CultureInfo.CurrentUICulture,
+            }, ct);
+            if (ticket == generation)
+            {
+                Show(page.Rows, page.Total, append);
+                Message = null;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            if (ticket == generation)
+            {
+                Message = Text.Format(Strings.Lookup_LoadFailed, ex.Message);
+            }
+        }
+        finally
+        {
+            if (ticket == generation)
+            {
+                IsLoading = false;
+            }
+        }
+    }
+
+    private void Show(IReadOnlyList<LookupRow> rows, int matching, bool append)
     {
         var keep = Selected?.Row;
-        Items = Table.Query(Search, sortColumn, descending, CultureInfo.CurrentUICulture, ShowHidden)
-            .Select(row => new LookupItem(row, Headers
+        var items = rows.Select(row => new LookupItem(row, Headers
                 .Select(h => new LookupCell(LookupTable.Display(row, h.Column, CultureInfo.CurrentUICulture), h.Width, h.Column.Type == StructureFieldType.Number))
-                .ToList()))
-            .ToList();
+                .ToList()));
+        Items = append ? Items.Concat(items).ToList() : items.ToList();
+        total = matching;
+        HasMore = Items.Count < total;
 
-        Selected = Items.FirstOrDefault(i => i.Row.Id is not null && i.Row.Id == keep?.Id) ?? Items.FirstOrDefault();
-        Count = Text.Format(Strings.Lookup_Count, Items.Count, Table.Rows.Count(r => ShowHidden || r.IsActive));
+        Selected = Items.FirstOrDefault(i => i.Row.Id is not null && i.Row.Id == keep?.Id)
+            ?? (keep is null && !string.IsNullOrWhiteSpace(current) ? Items.FirstOrDefault(i => Same(i.Row.Get(Column), current)) : null)
+            ?? Items.FirstOrDefault();
+        Count = Text.Format(Strings.Lookup_Count, Items.Count, total);
     }
 
     private int IndexOf(LookupItem item)

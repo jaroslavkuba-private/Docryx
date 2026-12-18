@@ -416,7 +416,7 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
             return;
         }
 
-        var data = await forms.ShowAsync(new StructuredFormViewModel(structure, Text.Format(Strings.Form_Title, type.DisplayName, NewTitle.Trim()), null, lookups));
+        var data = await forms.ShowAsync(new StructuredFormViewModel(structure, Text.Format(Strings.Form_Title, type.DisplayName, NewTitle.Trim()), null, lookups) { LookupPageSize = LookupPageSize });
         if (data is null)
         {
             return;
@@ -449,7 +449,7 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
         }
 
         var title = document.DocumentNumber is { } number ? $"{number} · {document.Title}" : document.Title;
-        var data = await forms.ShowAsync(new StructuredFormViewModel(structure, Text.Format(Strings.Form_Title, typeName, title), current?.Data, lookups));
+        var data = await forms.ShowAsync(new StructuredFormViewModel(structure, Text.Format(Strings.Form_Title, typeName, title), current?.Data, lookups) { LookupPageSize = LookupPageSize });
         if (data is null)
         {
             return;
@@ -779,6 +779,11 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
 
     private DocryxUser User => user ?? throw new InvalidOperationException(Strings.Error_NotSignedIn);
 
+    /// <summary>Configuration of the signed-in user (global parameters with the user's own values), or null.</summary>
+    public DMS.Settings.SettingsView? Settings { get; private set; }
+
+    private int LookupPageSize => (int)Math.Clamp(Settings?.GetInteger(DMS.Settings.SettingPaths.LookupPageSize, Docryx.DMS.Lookups.LookupDefaults.PageSize) ?? Docryx.DMS.Lookups.LookupDefaults.PageSize, 10, 5000);
+
     private async Task StartAsync(IServiceProvider services, DocryxUser signedIn)
     {
         service = services.GetRequiredService<DocumentService>();
@@ -793,6 +798,26 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
 
         NumberSeries = new NumberSeriesViewModel(service, signedIn, types, RunAsync, s => Status = s, LoadNewSeriesAsync);
         LookupLists = lookups is null ? null : new LookupListsViewModel(lookups, services.GetRequiredService<DMS.Abstractions.IReferenceDataProvider>());
+
+        // Configuration: global parameters overridden by the user's own (e.g. window placements).
+        // A missing settings schema (import script not re-run yet) leaves the defaults.
+        if (services.GetService<DMS.Settings.SettingsService>() is { } settingsService)
+        {
+            try
+            {
+                Settings = await settingsService.LoadAsync(signedIn.Id);
+                WindowPlacements.SignedIn(settingsService, Settings);
+            }
+            catch (Exception ex)
+            {
+                Status = Text.Format(Strings.Settings_LoadFailed, ex.Message);
+            }
+        }
+
+        if (LookupLists is not null)
+        {
+            LookupLists.PageSize = LookupPageSize;
+        }
 
         NewAccessKind = PrincipalKinds[0];
         NewAccessLevel = Levels[1];

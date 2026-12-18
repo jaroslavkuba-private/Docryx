@@ -127,8 +127,23 @@ points. The import script keeps the Squidex list in sync with the file on every 
 missing are created, entries that are no longer in the file (e.g. from an older source) are hidden,
 never deleted, so documents that use them stay valid. In Squidex
 the field `search` (filled by the schema script with the code with and without the space, the
-place and the municipality) makes the list searchable, e.g. `50601`. A postal code shared by several places shows no
+place, municipality, district and region, in lower case without diacritics) makes the list
+searchable, e.g. `50601` or `jicin`. A postal code shared by several places shows no
 "code - description" caption in the form; the municipality goes into `city`.
+
+**Large lists and paging.** Squidex returns at most **200 entries per request**, whatever `$top`
+asks for, so every reader pages until it has `total` entries (`SquidexPaging.GetAllAsync`, and
+`Get-AllContent` in the import script). A list with at most 1 000 entries is loaded whole. A larger
+one (postal codes) is loaded **partially**: only its first page, and
+
+- the lookup window shows the entries page by page (setting `lookups/pageSize`, default 200,
+  *Load more* adds the next page) while **search and sorting go to Squidex over the whole list**:
+  every typed word must be in `search` (`contains`, ignoring case; the word is folded the same way),
+  or, for a list without that field, in some text column; hidden entries are left out unless shown;
+- values that a form or a document refers to are looked up by their code (`FindAsync`, an `eq`
+  filter), so captions and the existence check on save work for entries outside the first page.
+
+Small lists stay in memory and are searched there.
 
 **Register (rozcestník).** Each list is its own schema; the schema
 [`lookups`](../squidex/lookups.schema.json) lists them (code = schema name, localized name, sort
@@ -205,6 +220,10 @@ version. Invalid data are rejected with `StructuredDataException` (each problem 
   top-level fields, then the items row by row, cell by cell, then *+ Add item* and the fields after
   the collection. Computed values and the remove buttons are skipped. The cursor starts in the first
   field, and a newly added item takes the focus.
+- **Large lookup lists** (postal codes) open with the current value as the search text; the count
+  under the list says how many entries match (e.g. *50 z 411 položek*) and *Načíst další* shows more.
+- **Window size and position** are saved for each user when a window closes (setting
+  `windows/<window>`) and restored when it opens again.
 - **Lookup lists**: a field with a list has a **…** button right after it (Tab reaches it), or press
   **F4**, **Ctrl+↓** or **Alt+↓** in the field. The
   lookup window is the same for every list: type to search in all columns (case and diacritics are
@@ -225,8 +244,8 @@ version. Invalid data are rejected with `StructuredDataException` (each problem 
 ## Adding a lookup list
 
 1. Create a schema (e.g. `lookup-payment-methods`) with fields `code` (String, unique), `description`
-   (String, localized), any other columns, `title` (String, localized), `sortOrder` (Number) and
-   `isActive` (Boolean). Copy the `scripts` and `fieldsInReferences` from a starter list, or add a
+   (String, localized), any other columns, `display` (String), `sortOrder` (Number) and
+   `isActive` (Boolean); a list that may grow past 1 000 entries also gets `search` (String). Copy the `scripts` and `fieldsInReferences` from a starter list, or add a
    JSON file to `DocryxDMS/squidex/lookups` and run `deploy/import-squidex.ps1`.
 2. Add it to the register `lookups` (code = schema name, localized name).
 3. Add labels of new column names to `structure-fields`.

@@ -1,0 +1,56 @@
+{
+  "publish": true,
+  "jobs": [
+    {
+      "type": "Create",
+      "status": "Published",
+      "data": {
+        "path": {
+          "iv": "lookups"
+        },
+        "name": {
+          "cs": "Číselníky",
+          "en": "Lookup lists"
+        },
+        "type": {
+          "iv": "group"
+        }
+      }
+    },
+    {
+      "type": "Create",
+      "status": "Published",
+      "data": {
+        "path": {
+          "iv": "lookups/pageSize"
+        },
+        "name": {
+          "cs": "Počet řádků načtených najednou v okně číselníku",
+          "en": "Rows loaded at once in the lookup window"
+        },
+        "type": {
+          "iv": "integer"
+        },
+        "value": {
+          "iv": "200"
+        }
+      }
+    },
+    {
+      "type": "Create",
+      "status": "Published",
+      "data": {
+        "path": {
+          "iv": "windows"
+        },
+        "name": {
+          "cs": "Okna (velikost a poloha, ukládá se pro každého uživatele)",
+          "en": "Windows (size and position, saved per user)"
+        },
+        "type": {
+          "iv": "group"
+        }
+      }
+    }
+  ]
+}

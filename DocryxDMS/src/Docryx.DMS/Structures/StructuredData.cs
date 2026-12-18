@@ -377,6 +377,44 @@ public static class StructuredData
     }
 
     /// <summary>
+    /// Values of the checked lookup fields in <paramref name="data"/> (fields with tag <c>lookup-open</c>
+    /// and empty values left out), e.g. to load them from a large list before <see cref="CheckLookups"/>.
+    /// </summary>
+    public static IReadOnlyList<(StructureField Field, string Value)> LookupValues(ContentStructure structure, JsonObject data)
+    {
+        ArgumentNullException.ThrowIfNull(structure);
+        ArgumentNullException.ThrowIfNull(data);
+        var values = new List<(StructureField, string)>();
+
+        void Add(StructureField field, JsonNode? node)
+        {
+            if (field.HasLookup && !field.IsLookupOpen && ToCanonicalText(field, node) is { Length: > 0 } value)
+            {
+                values.Add((field, value));
+            }
+        }
+
+        foreach (var field in structure.ValueFields)
+        {
+            if (field.Type != StructureFieldType.Collection)
+            {
+                Add(field, data[field.Code]);
+                continue;
+            }
+
+            foreach (var item in data[field.Code] as JsonArray ?? [])
+            {
+                foreach (var child in field.Fields.Where(f => !f.IsGroup))
+                {
+                    Add(child, item?[child.Code]);
+                }
+            }
+        }
+
+        return values;
+    }
+
+    /// <summary>
     /// Checks that values of fields with a lookup list (except <see cref="StructureField.IsLookupOpen"/>)
     /// exist in that list. <paramref name="tables"/> gives a loaded list by name; fields whose list it
     /// does not give (null) are not checked.

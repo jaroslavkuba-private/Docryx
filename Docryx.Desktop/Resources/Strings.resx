@@ -644,4 +644,16 @@
   <data name="Lookups_Schema" xml:space="preserve">
     <value>Schema: {0}</value>
   </data>
+  <data name="Lookup_LoadMore" xml:space="preserve">
+    <value>Load more</value>
+  </data>
+  <data name="Lookup_Loading" xml:space="preserve">
+    <value>Searching…</value>
+  </data>
+  <data name="Lookup_LoadFailed" xml:space="preserve">
+    <value>The list could not be loaded: {0}</value>
+  </data>
+  <data name="Settings_LoadFailed" xml:space="preserve">
+    <value>The configuration could not be loaded, defaults apply: {0}</value>
+  </data>
 </root>

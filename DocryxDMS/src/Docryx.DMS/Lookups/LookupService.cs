@@ -30,10 +30,48 @@ public sealed class LookupService(ILookupProvider lookups, IReferenceDataProvide
             Name = table.Name,
             Label = table.Label,
             Rows = table.Rows,
+            IsPartial = table.IsPartial,
+            Total = table.Total,
             Columns = table.Columns.Select(c => (labels.GetValueOrDefault($"{table.Name}:{c.Code}") ?? labels.GetValueOrDefault(c.Code)) is { Count: > 0 } label
                 ? new LookupColumn { Code = c.Code, Type = c.Type, IsLocalized = c.IsLocalized, IsRequired = c.IsRequired, IsUnique = c.IsUnique, Name = label }
                 : c).ToList(),
         };
+    }
+
+    /// <summary>
+    /// Searches and sorts the whole list <paramref name="table"/> and returns one page: in memory for
+    /// a list loaded whole, on the server for a partial one.
+    /// </summary>
+    public async Task<LookupPage> SearchAsync(LookupTable table, LookupQuery query, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        ArgumentNullException.ThrowIfNull(query);
+        if (table.IsPartial)
+        {
+            return await lookups.QueryAsync(table.Name, query, ct);
+        }
+
+        var rows = table.Query(query.Search, query.SortColumn, query.Descending, query.Culture, query.IncludeHidden);
+        return new LookupPage(rows.Skip(query.Skip).Take(query.Take).ToList(), rows.Count);
+    }
+
+    /// <summary>
+    /// <paramref name="table"/> with the entries whose <paramref name="column"/> holds one of
+    /// <paramref name="values"/> loaded, so that <see cref="LookupTable.Contains"/> and
+    /// <see cref="LookupTable.CaptionOf"/> work for them. A list loaded whole is returned as it is.
+    /// </summary>
+    public async Task<LookupTable> ResolveAsync(LookupTable table, string column, IEnumerable<string?> values, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        ArgumentNullException.ThrowIfNull(values);
+        if (!table.IsPartial)
+        {
+            return table;
+        }
+
+        var wanted = values.Where(v => !string.IsNullOrWhiteSpace(v)).Select(v => v!.Trim())
+            .Where(v => !table.Contains(column, v)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        return wanted.Count == 0 ? table : table.WithRows(await lookups.FindAsync(table.Name, column, wanted, ct));
     }
 
     /// <summary>
@@ -97,8 +135,9 @@ public sealed class LookupService(ILookupProvider lookups, IReferenceDataProvide
                 continue;
             }
 
+            var others = table.IsPartial && column.IsUnique ? await lookups.FindAsync(table.Name, column.Code, [value], ct) : table.Rows;
             if (column.IsUnique &&
-                table.Rows.Any(r => r.Id != existing?.Id && string.Equals(r.Get(column.Code), value, StringComparison.OrdinalIgnoreCase)))
+                others.Any(r => r.Id != existing?.Id && string.Equals(r.Get(column.Code), value, StringComparison.OrdinalIgnoreCase)))
             {
                 throw new LookupEntryException(column, LookupEntryProblem.DuplicateCode, value);
             }
