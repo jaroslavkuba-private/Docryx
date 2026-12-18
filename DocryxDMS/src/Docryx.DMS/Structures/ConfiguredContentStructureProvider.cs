@@ -88,9 +88,21 @@ public sealed class ConfiguredContentStructureProvider(IOptions<DmsOptions> opti
                 new StructureField { Code = "firstName", Type = T, IsRequired = true },
                 new StructureField { Code = "lastName", Type = T, IsRequired = true },
                 new StructureField { Code = "titleAfter", Type = T },
-                new StructureField { Code = "groupWork", Type = StructureFieldType.Group, Columns = 2 },
-                new StructureField { Code = "position", Type = T },
-                new StructureField { Code = "company", Type = T, MetadataField = "partner" },
+                new StructureField { Code = "groupWork", Type = StructureFieldType.Group },
+                new StructureField
+                {
+                    Code = "functions",
+                    Type = C,
+                    Fields =
+                    [
+                        new StructureField { Code = "position", Type = T, IsRequired = true, Lookup = "lookup-positions", LookupColumn = "description" },
+                        new StructureField { Code = "company", Type = T },
+                        new StructureField { Code = "companyId", Type = T, Pattern = CompanyIdPattern },
+                        new StructureField { Code = "since", Type = D },
+                        new StructureField { Code = "until", Type = D },
+                        new StructureField { Code = "primary", Type = B },
+                    ],
+                },
                 new StructureField { Code = "groupAddresses", Type = StructureFieldType.Group },
                 new StructureField
                 {
@@ -101,7 +113,11 @@ public sealed class ConfiguredContentStructureProvider(IOptions<DmsOptions> opti
                         new StructureField { Code = "description", Type = T, Lookup = "lookup-address-types", LookupColumn = "description" },
                         new StructureField { Code = "street", Type = T, IsRequired = true },
                         new StructureField { Code = "zip", Type = T, Lookup = "lookup-postal-codes", LookupFill = new Dictionary<string, string> { ["city"] = "municipality" } },
-                        new StructureField { Code = "city", Type = T, IsRequired = true },
+                        new StructureField
+                        {
+                            Code = "city", Type = T, IsRequired = true, Lookup = "lookup-postal-codes", LookupColumn = "municipality", IsLookupOpen = true,
+                            LookupFill = new Dictionary<string, string> { ["zip"] = "code" },
+                        },
                         new StructureField { Code = "country", Type = T, Lookup = "lookup-countries" },
                     ],
                 },
@@ -187,7 +203,11 @@ public sealed class ConfiguredContentStructureProvider(IOptions<DmsOptions> opti
                         new StructureField { Code = "description", Type = T, Lookup = "lookup-address-types", LookupColumn = "description" },
                         new StructureField { Code = "street", Type = T, IsRequired = true },
                         new StructureField { Code = "zip", Type = T, Lookup = "lookup-postal-codes", LookupFill = new Dictionary<string, string> { ["city"] = "municipality" } },
-                        new StructureField { Code = "city", Type = T, IsRequired = true },
+                        new StructureField
+                        {
+                            Code = "city", Type = T, IsRequired = true, Lookup = "lookup-postal-codes", LookupColumn = "municipality", IsLookupOpen = true,
+                            LookupFill = new Dictionary<string, string> { ["zip"] = "code" },
+                        },
                         new StructureField { Code = "country", Type = T, Lookup = "lookup-countries" },
                     ],
                 },
@@ -199,8 +219,9 @@ public sealed class ConfiguredContentStructureProvider(IOptions<DmsOptions> opti
                     Fields =
                     [
                         new StructureField { Code = "fullName", Type = T, IsRequired = true },
-                        new StructureField { Code = "position", Type = T },
+                        new StructureField { Code = "position", Type = T, Lookup = "lookup-positions", LookupColumn = "description" },
                         new StructureField { Code = "since", Type = D },
+                        new StructureField { Code = "until", Type = D },
                         new StructureField { Code = "phone", Type = T, Pattern = PhonePattern },
                         new StructureField { Code = "email", Type = T, Pattern = EmailPattern },
                     ],

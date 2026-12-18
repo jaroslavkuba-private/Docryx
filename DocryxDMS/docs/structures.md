@@ -23,8 +23,8 @@ Squidex content items are written to it. A document type names its structure in 
 | Starter structure | Document types | Content |
 | --- | --- | --- |
 | [`struct-invoice`](../squidex/structures/struct-invoice.schema.json) | `invoice-issued`, `invoice-received` | Partner, dates, VS, currency, items (quantity × price, VAT) and totals. |
-| [`struct-person`](../squidex/structures/struct-person.schema.json) | `person` | Titles, first and last name, position, company; lists of addresses (free description, street, postal code, city, country), phones, e-mails, websites and messengers. |
-| [`struct-partner`](../squidex/structures/struct-partner.schema.json) | `partner` | Name, IČO, DIČ, VAT payer, legal form, registry court and file number, established on, registered capital, business activities, data box; lists of addresses, persons with their positions, phones, e-mails and websites. |
+| [`struct-person`](../squidex/structures/struct-person.schema.json) | `person` | One name (titles, first and last name); a list of positions (position from `lookup-positions`, company, IČO, since, until, primary); lists of addresses (type, street, postal code, city, country, all linked to lookup lists), phones, e-mails, websites and messengers. |
+| [`struct-partner`](../squidex/structures/struct-partner.schema.json) | `partner` | Name, IČO, DIČ, VAT payer, legal form, registry court and file number, established on, registered capital, business activities, data box; lists of addresses, persons with their positions (from `lookup-positions`, since, until), phones, e-mails and websites. |
 
 | Squidex field | Structure field | Form editor |
 | --- | --- | --- |
@@ -112,7 +112,8 @@ schemas hold no content).
 | [`lookup-countries`](../squidex/lookups/lookup-countries.schema.json) | code, description | address `country` of persons and partners |
 | [`lookup-contact-types`](../squidex/lookups/lookup-contact-types.schema.json) | code, description | `kind` of phones and e-mails of persons and partners |
 | [`lookup-address-types`](../squidex/lookups/lookup-address-types.schema.json) | code, description | address `description` of persons and partners (column `description`: the text is copied) |
-| [`lookup-postal-codes`](../squidex/lookups/lookup-postal-codes.schema.json) | postal code (PSČ, not unique), part of municipality, municipality, district, region | address `zip` of persons and partners; picking fills `city` (`fill:city=municipality`) |
+| [`lookup-postal-codes`](../squidex/lookups/lookup-postal-codes.schema.json) | postal code (PSČ, not unique), part of municipality, municipality, district, region | address `zip` of persons and partners; picking fills `city` (`fill:city=municipality`). Address `city` offers the same list by municipality (`lookup:lookup-postal-codes/municipality`, `lookup-open`: foreign cities can be typed) and fills `zip`. |
+| [`lookup-positions`](../squidex/lookups/lookup-positions.schema.json) | code, description | `position` in the positions of persons and in the persons of partners (column `description`: the text is copied) |
 
 **Postal codes.** [`lookup-postal-codes.csv`](../squidex/lookups/lookup-postal-codes.csv) holds every
 combination of PSČ and part of municipality (část obce) in the Czech Republic: about 15 800 rows,

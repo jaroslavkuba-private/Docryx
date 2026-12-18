@@ -1,0 +1,72 @@
+{
+  "name": "lookup-positions",
+  "type": "Default",
+  "isPublished": true,
+  "properties": {
+    "label": "Funkce",
+    "hints": "Číselník Docryx. Sloupce okna číselníku jsou pole schématu; Pořadí řadí položky, Aktivní = ne položku skryje."
+  },
+  "fields": [
+    {
+      "name": "code",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Kód",
+        "isRequired": true,
+        "hints": "Hodnota, která se ukládá do dokladů. Použitý kód neměňte.",
+        "isUnique": true
+      }
+    },
+    {
+      "name": "description",
+      "partitioning": "language",
+      "properties": {
+        "fieldType": "String",
+        "label": "Popis",
+        "isRequired": true,
+        "hints": "Vyplňte ve všech jazycích aplikace."
+      }
+    },
+    {
+      "name": "display",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Zobrazení",
+        "hints": "Vyplní se samo jako 'kód - popis' (česky); zobrazuje se v navázaných polích. Neupravujte."
+      }
+    },
+    {
+      "name": "sortOrder",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Number",
+        "label": "Pořadí",
+        "defaultValue": 0
+      }
+    },
+    {
+      "name": "isActive",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Boolean",
+        "label": "Aktivní",
+        "hints": "Vypnutím položku skryjete (nemaže se, doklady si hodnotu ponechají).",
+        "defaultValue": true
+      }
+    }
+  ],
+  "fieldsInLists": [
+    "code",
+    "description",
+    "isActive"
+  ],
+  "fieldsInReferences": [
+    "display"
+  ],
+  "scripts": {
+    "create": "var code = ctx.data.code && ctx.data.code.iv ? ctx.data.code.iv : ''; var d = ctx.data.description || {}; var text = d.iv || d.cs || d[Object.keys(d)[0]] || ''; ctx.data.display = { iv: text ? code + ' - ' + text : code }; if (ctx.data.district !== undefined || ctx.data.region !== undefined) { var m = ['municipality', 'district', 'region'].map(function (f) { return ctx.data[f] && ctx.data[f].iv ? ' ' + ctx.data[f].iv : ''; }).join(''); var s = (code.replace(/ /g, '') + ' ' + code + ' ' + text + m).replace(/\\s+/g, ' ').trim().toLowerCase(), a = 'áäčďéěëíĺľňóôöŕřšťúůüýž', b = 'aacdeeeillnooorrstuuuyz', f = ''; for (var i = 0; i < s.length; i++) { var k = a.indexOf(s.charAt(i)); f += k < 0 ? s.charAt(i) : b.charAt(k); } ctx.data.search = { iv: f }; } replace();",
+    "update": "var code = ctx.data.code && ctx.data.code.iv ? ctx.data.code.iv : ''; var d = ctx.data.description || {}; var text = d.iv || d.cs || d[Object.keys(d)[0]] || ''; ctx.data.display = { iv: text ? code + ' - ' + text : code }; if (ctx.data.district !== undefined || ctx.data.region !== undefined) { var m = ['municipality', 'district', 'region'].map(function (f) { return ctx.data[f] && ctx.data[f].iv ? ' ' + ctx.data[f].iv : ''; }).join(''); var s = (code.replace(/ /g, '') + ' ' + code + ' ' + text + m).replace(/\\s+/g, ' ').trim().toLowerCase(), a = 'áäčďéěëíĺľňóôöŕřšťúůüýž', b = 'aacdeeeillnooorrstuuuyz', f = ''; for (var i = 0; i < s.length; i++) { var k = a.indexOf(s.charAt(i)); f += k < 0 ? s.charAt(i) : b.charAt(k); } ctx.data.search = { iv: f }; } replace();"
+  }
+}

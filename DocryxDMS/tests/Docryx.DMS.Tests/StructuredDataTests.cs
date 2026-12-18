@@ -246,7 +246,7 @@ public class StructuredDataTests
             ["titleBefore"] = "Ing.",
             ["firstName"] = "Jan",
             ["lastName"] = "Novák",
-            ["company"] = "ACME s.r.o.",
+            ["functions"] = new JsonArray { new JsonObject { ["position"] = "Jednatel", ["company"] = "ACME s.r.o.", ["companyId"] = "123" } },
             ["phones"] = new JsonArray { new JsonObject { ["phone"] = "+420 777 123 456", ["primary"] = true }, new JsonObject { ["phone"] = "abc" } },
             ["emails"] = new JsonArray { new JsonObject { ["email"] = "jan.novak@acme.cz" }, new JsonObject { ["email"] = "jan.novak" } },
             ["websites"] = new JsonArray { new JsonObject { ["url"] = "www.acme.cz" }, new JsonObject { ["url"] = "not a url" } },
@@ -256,13 +256,13 @@ public class StructuredDataTests
         var result = StructuredData.Normalize(person, input, Czech);
 
         Assert.Equal(
-            ["phones[2].phone", "emails[2].email", "websites[2].url", "messengers[2].service"],
+            ["functions[1].companyId", "phones[2].phone", "emails[2].email", "websites[2].url", "messengers[2].service"],
             result.Errors.Select(e => e.Path));
         Assert.Equal(StructuredDataProblem.InvalidFormat, result.Errors[0].Problem);
-        Assert.Equal(StructuredDataProblem.NotAllowed, result.Errors[3].Problem);
+        Assert.Equal(StructuredDataProblem.NotAllowed, result.Errors[4].Problem);
         Assert.Equal("mobile", (string?)result.Data["phones"]![0]!["kind"]);
         Assert.Equal("work", (string?)result.Data["emails"]![0]!["kind"]);
-        Assert.Equal("ACME s.r.o.", StructuredData.ExtractMetadata(person, result.Data)["partner"]);
+        Assert.Equal("ACME s.r.o.", (string?)result.Data["functions"]![0]!["company"]);
     }
 
     [Fact]
