@@ -10,7 +10,7 @@ namespace Docryx.DMS.Squidex;
 /// String (text; allowed values = list, TextArea editor = multi-line), Number (min/max), DateTime
 /// (date), Boolean and Array (collection of items with nested fields). Field tags add behaviour:
 /// <c>formula:&lt;expression&gt;</c> computes a number, <c>metadata:&lt;code&gt;</c> fills a metadata
-/// field of the document. Hidden fields are ignored. Definitions are cached for
+/// field of the document, <c>decimals:&lt;n&gt;</c> and <c>digits:&lt;n&gt;</c> format a number. Hidden fields are ignored. Definitions are cached for
 /// <see cref="SquidexMetadataOptions.ReferenceCacheDuration"/>.
 /// </summary>
 public sealed class SquidexContentStructureProvider(
@@ -23,6 +23,12 @@ public sealed class SquidexContentStructureProvider(
 
     /// <summary>Tag prefix of the metadata field filled from the value.</summary>
     public const string MetadataTag = "metadata:";
+
+    /// <summary>Tag prefix of the number of decimal places of a number.</summary>
+    public const string DecimalsTag = "decimals:";
+
+    /// <summary>Tag prefix of the largest number of digits of a number.</summary>
+    public const string DigitsTag = "digits:";
 
     private readonly SquidexMetadataOptions options = options.Value;
     private readonly TimeProvider clock = clock ?? TimeProvider.System;
@@ -107,6 +113,8 @@ public sealed class SquidexContentStructureProvider(
             MinValue = (properties as NumberFieldPropertiesDto)?.MinValue is { } min ? (decimal)min : null,
             MaxValue = (properties as NumberFieldPropertiesDto)?.MaxValue is { } max ? (decimal)max : null,
             MaxItems = (properties as ArrayFieldPropertiesDto)?.MaxItems,
+            Decimals = Integer(Tag(DecimalsTag)),
+            Digits = Integer(Tag(DigitsTag)),
             DefaultValue = properties switch
             {
                 StringFieldPropertiesDto { DefaultValue: { Length: > 0 } s } => s,
@@ -117,6 +125,9 @@ public sealed class SquidexContentStructureProvider(
             Fields = nested?.OfType<StructureField>().ToList() ?? [],
         };
     }
+
+    private static int? Integer(string? text) =>
+        int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) ? value : null;
 
     private static Dictionary<string, string> Label(string? label) =>
         string.IsNullOrWhiteSpace(label) ? [] : new Dictionary<string, string> { [Localization.MasterLanguage] = label };

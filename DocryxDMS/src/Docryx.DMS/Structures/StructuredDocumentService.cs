@@ -177,6 +177,8 @@ public sealed class StructuredDocumentService(
             MinValue = field.MinValue,
             MaxValue = field.MaxValue,
             MaxItems = field.MaxItems,
+            Decimals = field.Decimals,
+            Digits = field.Digits,
             Formula = field.Formula,
             MetadataField = field.MetadataField,
             DefaultValue = field.DefaultValue,

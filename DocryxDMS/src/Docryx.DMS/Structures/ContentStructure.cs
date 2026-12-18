@@ -52,6 +52,19 @@ public sealed class StructureField
     /// <summary>Number fields only: largest allowed value.</summary>
     public decimal? MaxValue { get; init; }
 
+    /// <summary>
+    /// Number fields only: number of decimal places. Input with more decimal places is rejected,
+    /// computed values are rounded to it, and values are shown with exactly this many decimals
+    /// (e.g. <c>1 200,50</c>). Null = as entered; 0 = whole numbers.
+    /// </summary>
+    public int? Decimals { get; init; }
+
+    /// <summary>
+    /// Number fields only: largest number of digits in total, decimal places included (like SQL
+    /// <c>decimal(digits, decimals)</c>), e.g. 12 with 2 decimals allows up to 9 999 999 999,99. Null = no limit.
+    /// </summary>
+    public int? Digits { get; init; }
+
     /// <summary>Collections only: largest number of items.</summary>
     public int? MaxItems { get; init; }
 

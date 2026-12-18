@@ -27,6 +27,12 @@ public enum StructuredDataProblem
 
     /// <summary>The collection has more items than allowed.</summary>
     TooManyItems,
+
+    /// <summary>The number has more decimal places than allowed.</summary>
+    TooManyDecimals,
+
+    /// <summary>The number has more digits than allowed.</summary>
+    TooManyDigits,
 }
 
 /// <summary>One problem found in structured data.</summary>
@@ -137,6 +143,21 @@ public static class StructuredData
                 }
 
                 CheckFormula(structure, field, fields, parent);
+            }
+
+            if (field.Type != StructureFieldType.Number && (field.Decimals is not null || field.Digits is not null))
+            {
+                Fail(structure, $"field '{field.Code}' has decimals or digits but is not a number.");
+            }
+
+            if (field.Decimals is < 0 or > 10)
+            {
+                Fail(structure, $"field '{field.Code}': decimals must be 0 to 10.");
+            }
+
+            if (field.Digits is < 1 or > 28 || (field.Digits is { } digits && digits <= (field.Decimals ?? 0)))
+            {
+                Fail(structure, $"field '{field.Code}': digits must be 1 to 28 and more than the decimals.");
             }
 
             if (field.MetadataField is not null && parent is not null)
@@ -250,6 +271,27 @@ public static class StructuredData
         KeepUnknown(input, output, structure.Fields);
         Compute(structure, output);
 
+        // Computed values are rounded to their decimals, but can still be too long.
+        foreach (var field in structure.Fields)
+        {
+            if (field.Type == StructureFieldType.Collection)
+            {
+                var position = 0;
+                foreach (var item in (output[field.Code] as JsonArray ?? []).OfType<JsonObject>())
+                {
+                    position++;
+                    foreach (var itemField in field.Fields.Where(f => f.IsComputed))
+                    {
+                        CheckDigits(itemField, NumberOf(item[itemField.Code]), errors, $"{field.Code}[{position}].{itemField.Code}", position);
+                    }
+                }
+            }
+            else if (field.IsComputed)
+            {
+                CheckDigits(field, NumberOf(output[field.Code]), errors, field.Code, item: null);
+            }
+        }
+
         // Required computed values are checked after computing.
         foreach (var field in structure.Fields.Where(f => f.IsComputed && f.IsRequired && output[f.Code] is null))
         {
@@ -287,7 +329,7 @@ public static class StructuredData
                     var value = Formula.Parse(field.Formula!).Evaluate(
                         name => collection.Fields.Any(f => f.Code == name) ? NumberOf(item[name]) : NumberOf(data[name]),
                         (_, _) => []);
-                    item[field.Code] = ToNode(value);
+                    item[field.Code] = ToNode(Round(field, value));
                 }
             }
         }
@@ -298,7 +340,38 @@ public static class StructuredData
                 name => NumberOf(data[name]),
                 (collection, itemField) => (data[collection] as JsonArray ?? []).Select(i =>
                     itemField is null ? 1m : NumberOf((i as JsonObject)?[itemField])));
-            data[field.Code] = ToNode(value);
+            data[field.Code] = ToNode(Round(field, value));
+        }
+    }
+
+    /// <summary>
+    /// Formats a number for display in <paramref name="culture"/>: with group separators and exactly
+    /// <see cref="StructureField.Decimals"/> decimal places when they are set (e.g. <c>1 200,50</c>).
+    /// </summary>
+    public static string FormatNumber(StructureField field, decimal value, CultureInfo? culture = null) =>
+        field.Decimals is { } decimals
+            ? value.ToString("N" + decimals.ToString(CultureInfo.InvariantCulture), culture ?? CultureInfo.CurrentCulture)
+            : value.ToString(culture ?? CultureInfo.CurrentCulture);
+
+    /// <summary>Number of decimal places of a value (without trailing zeros).</summary>
+    public static int DecimalPlaces(decimal value) =>
+        MetadataValues.FormatNumber(value) is var text && text.IndexOf('.', StringComparison.Ordinal) is var dot and >= 0 ? text.Length - dot - 1 : 0;
+
+    /// <summary>Number of digits before the decimal point (0 counts as none).</summary>
+    public static int IntegerDigits(decimal value)
+    {
+        var whole = decimal.Truncate(Math.Abs(value));
+        return whole == 0 ? 0 : whole.ToString(CultureInfo.InvariantCulture).Length;
+    }
+
+    private static decimal? Round(StructureField field, decimal? value) =>
+        value is { } n && field.Decimals is { } decimals ? Math.Round(n, decimals, MidpointRounding.AwayFromZero) : value;
+
+    private static void CheckDigits(StructureField field, decimal? value, List<StructuredDataError> errors, string path, int? item)
+    {
+        if (value is { } n && field.Digits is { } digits && IntegerDigits(n) > digits - (field.Decimals ?? 0))
+        {
+            errors.Add(new StructuredDataError(path, field, StructuredDataProblem.TooManyDigits, MetadataValues.FormatNumber(n), item));
         }
     }
 
@@ -330,7 +403,9 @@ public static class StructuredData
 
     /// <summary>Value of a field as text in <paramref name="culture"/> for display and editing (empty when missing).</summary>
     public static string ToDisplay(StructureField field, JsonNode? value, CultureInfo? culture = null) =>
-        MetadataValues.ToDisplay(MetadataType(field.Type), ToCanonicalText(field, value), culture);
+        field.Type == StructureFieldType.Number && NumberOf(value) is { } number
+            ? FormatNumber(field, number, culture)
+            : MetadataValues.ToDisplay(MetadataType(field.Type), ToCanonicalText(field, value), culture);
 
     /// <summary>Value of a field in canonical text form (as metadata values are stored), or null when empty.</summary>
     public static string? ToCanonicalText(StructureField field, JsonNode? value) => value switch
@@ -402,6 +477,18 @@ public static class StructuredData
         if (field.Type == StructureFieldType.Number)
         {
             var number = decimal.Parse(canonical, CultureInfo.InvariantCulture);
+            if (field.Decimals is { } decimals && DecimalPlaces(number) > decimals)
+            {
+                errors.Add(new StructuredDataError(path, field, StructuredDataProblem.TooManyDecimals, text, item));
+                return;
+            }
+
+            if (field.Digits is { } digits && IntegerDigits(number) > digits - (field.Decimals ?? 0))
+            {
+                errors.Add(new StructuredDataError(path, field, StructuredDataProblem.TooManyDigits, text, item));
+                return;
+            }
+
             if (field.MinValue is { } min && number < min)
             {
                 errors.Add(new StructuredDataError(path, field, StructuredDataProblem.TooSmall, canonical, item));

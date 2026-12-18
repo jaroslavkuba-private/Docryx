@@ -65,7 +65,7 @@ public sealed partial class FormText(StructureField field, Action changed) : For
     public bool IsMultiline => Field.IsMultiline;
 
     /// <inheritdoc />
-    public override double CellWidth => 260;
+    public override double CellWidth => 200;
 
     /// <inheritdoc />
     public override JsonNode? ToInput() => Text;
@@ -438,6 +438,8 @@ public sealed partial class StructuredFormViewModel : ObservableObject
         StructuredDataProblem.NotAllowed => Text.Format(Strings.Form_NotAllowed, error.Value),
         StructuredDataProblem.TooSmall => Text.Format(Strings.Form_TooSmall, error.Field.MinValue),
         StructuredDataProblem.TooLarge => Text.Format(Strings.Form_TooLarge, error.Field.MaxValue),
+        StructuredDataProblem.TooManyDecimals => Text.Format(Strings.Form_TooManyDecimals, error.Field.Decimals),
+        StructuredDataProblem.TooManyDigits => Text.Format(Strings.Form_TooManyDigits, error.Field.Digits - (error.Field.Decimals ?? 0)),
         _ => Text.Format(Strings.Form_TooManyItems, error.Field.MaxItems),
     };
 }

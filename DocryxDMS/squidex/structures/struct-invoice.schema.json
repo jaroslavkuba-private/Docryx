@@ -145,7 +145,11 @@
             "fieldType": "Number",
             "label": "Quantity",
             "isRequired": true,
-            "defaultValue": 1
+            "defaultValue": 1,
+            "tags": [
+              "decimals:3",
+              "digits:10"
+            ]
           }
         },
         {
@@ -161,7 +165,11 @@
           "properties": {
             "fieldType": "Number",
             "label": "Unit price",
-            "isRequired": true
+            "isRequired": true,
+            "tags": [
+              "decimals:2",
+              "digits:12"
+            ]
           }
         },
         {
@@ -171,7 +179,11 @@
             "label": "VAT rate %",
             "defaultValue": 21,
             "minValue": 0,
-            "maxValue": 100
+            "maxValue": 100,
+            "tags": [
+              "decimals:0",
+              "digits:3"
+            ]
           }
         },
         {
@@ -180,9 +192,11 @@
             "fieldType": "Number",
             "label": "Amount excl. VAT",
             "tags": [
-              "formula:round(quantity * unitPrice, 2)"
+              "formula:quantity * unitPrice",
+              "decimals:2",
+              "digits:14"
             ],
-            "hints": "Computed by Docryx: round(quantity * unitPrice, 2)"
+            "hints": "Computed by Docryx: quantity * unitPrice"
           }
         },
         {
@@ -191,9 +205,11 @@
             "fieldType": "Number",
             "label": "VAT",
             "tags": [
-              "formula:round(amount * vatRate / 100, 2)"
+              "formula:amount * vatRate / 100",
+              "decimals:2",
+              "digits:14"
             ],
-            "hints": "Computed by Docryx: round(amount * vatRate / 100, 2)"
+            "hints": "Computed by Docryx: amount * vatRate / 100"
           }
         },
         {
@@ -202,7 +218,9 @@
             "fieldType": "Number",
             "label": "Total",
             "tags": [
-              "formula:amount + vat"
+              "formula:amount + vat",
+              "decimals:2",
+              "digits:14"
             ],
             "hints": "Computed by Docryx: amount + vat"
           }
@@ -216,7 +234,9 @@
         "fieldType": "Number",
         "label": "Amount excl. VAT",
         "tags": [
-          "formula:sum(items.amount)"
+          "formula:sum(items.amount)",
+          "decimals:2",
+          "digits:14"
         ],
         "hints": "Computed by Docryx: sum(items.amount)"
       },
@@ -228,7 +248,9 @@
         "fieldType": "Number",
         "label": "VAT",
         "tags": [
-          "formula:sum(items.vat)"
+          "formula:sum(items.vat)",
+          "decimals:2",
+          "digits:14"
         ],
         "hints": "Computed by Docryx: sum(items.vat)"
       },
@@ -241,7 +263,9 @@
         "label": "Total",
         "tags": [
           "formula:sum(items.total)",
-          "metadata:amount"
+          "metadata:amount",
+          "decimals:2",
+          "digits:14"
         ],
         "hints": "Computed by Docryx: sum(items.total)"
       },

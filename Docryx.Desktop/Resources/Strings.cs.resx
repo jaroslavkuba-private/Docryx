@@ -550,4 +550,10 @@
   <data name="Error_InvalidStructure" xml:space="preserve">
     <value>Struktura obsahu {0} není platná: {1}</value>
   </data>
+  <data name="Form_TooManyDecimals" xml:space="preserve">
+    <value>nejvýše {0} desetinných míst</value>
+  </data>
+  <data name="Form_TooManyDigits" xml:space="preserve">
+    <value>nejvýše {0} číslic před desetinnou čárkou</value>
+  </data>
 </root>

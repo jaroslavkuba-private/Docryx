@@ -187,6 +187,57 @@ public class StructuredDataTests
     }
 
     [Fact]
+    public void Decimals_and_digits_limit_input_and_round_computed_values()
+    {
+        var input = SampleInput();
+        var item = (JsonObject)input["items"]![0]!;
+        item["unitPrice"] = "10,005"; // 3 decimals, 2 allowed
+        item["quantity"] = "12345678"; // 8 digits before the point, 10 - 3 = 7 allowed
+        ((JsonObject)input["items"]![1]!)["vatRate"] = "12,5"; // whole numbers only
+
+        var result = StructuredData.Normalize(Invoice, input, Czech);
+
+        Assert.Contains(result.Errors, e => e.Path == "items[1].unitPrice" && e.Problem == StructuredDataProblem.TooManyDecimals);
+        Assert.Contains(result.Errors, e => e.Path == "items[1].quantity" && e.Problem == StructuredDataProblem.TooManyDigits);
+        Assert.Contains(result.Errors, e => e.Path == "items[2].vatRate" && e.Problem == StructuredDataProblem.TooManyDecimals);
+
+        // 3 × 0.35 at 21 % VAT: 0.2205 is rounded to 0.22 because vat has 2 decimals.
+        var data = StructuredData.Require(Invoice, new JsonObject
+        {
+            ["partner"] = "A", ["issueDate"] = "2026-12-18", ["dueDate"] = "2026-12-31",
+            ["items"] = new JsonArray { new JsonObject { ["description"] = "x", ["quantity"] = 3, ["unitPrice"] = 0.35m, ["vatRate"] = 21 } },
+        }, Czech);
+        Assert.Equal(0.22m, (decimal)data["items"]![0]!["vat"]!);
+        Assert.Equal(1.27m, (decimal)data["total"]!);
+    }
+
+    [Fact]
+    public void Computed_values_that_are_too_long_are_reported()
+    {
+        var input = SampleInput();
+        var item = (JsonObject)input["items"]![0]!;
+        item["quantity"] = "9999999";
+        item["unitPrice"] = "9999999999,99";
+
+        var result = StructuredData.Normalize(Invoice, input, Czech);
+
+        Assert.Contains(result.Errors, e => e.Path == "items[1].amount" && e.Problem == StructuredDataProblem.TooManyDigits);
+        Assert.Contains(result.Errors, e => e.Path == "total" && e.Problem == StructuredDataProblem.TooManyDigits);
+    }
+
+    [Theory]
+    [InlineData(StructureFieldType.Text, 2, null)] // only numbers are formatted
+    [InlineData(StructureFieldType.Number, 11, null)]
+    [InlineData(StructureFieldType.Number, 2, 2)] // digits must be more than decimals
+    [InlineData(StructureFieldType.Number, null, 29)]
+    public void Invalid_number_formats_are_rejected(StructureFieldType type, int? decimals, int? digits)
+    {
+        var structure = new ContentStructure { Name = "s", Fields = [new StructureField { Code = "a", Type = type, Decimals = decimals, Digits = digits }] };
+
+        Assert.Throws<InvalidContentStructureException>(() => StructuredData.Check(structure));
+    }
+
+    [Fact]
     public void Empty_data_get_default_values()
     {
         var data = StructuredData.CreateEmpty(Invoice);
@@ -232,7 +283,9 @@ public class StructuredDataTests
         var data = StructuredData.Require(Invoice, SampleInput(), Czech);
 
         Assert.Equal("18.12.2026", StructuredData.ToDisplay(Invoice.Find("issueDate")!, data["issueDate"], Czech));
-        Assert.Equal("4749,99", StructuredData.ToDisplay(Invoice.Find("total")!, data["total"], Czech));
+        Assert.Equal("4\u00A0749,99", StructuredData.ToDisplay(Invoice.Find("total")!, data["total"], Czech));
+        Assert.Equal("21", StructuredData.ToDisplay(Invoice.Find("items")!.Fields.Single(f => f.Code == "vatRate"), data["items"]![0]!["vatRate"], Czech));
+        Assert.Equal("1\u00A0200,00", StructuredData.ToDisplay(Invoice.Find("items")!.Fields.Single(f => f.Code == "unitPrice"), data["items"]![0]!["unitPrice"], Czech));
     }
 
     [Fact]
@@ -263,6 +316,8 @@ public class StructuredDataTests
                 Assert.Equal(e.IsMultiline, a.IsMultiline);
                 Assert.Equal(e.MinValue, a.MinValue);
                 Assert.Equal(e.MaxValue, a.MaxValue);
+                Assert.Equal(e.Decimals, a.Decimals);
+                Assert.Equal(e.Digits, a.Digits);
                 AssertSame(e.Fields, a.Fields);
             }
         }

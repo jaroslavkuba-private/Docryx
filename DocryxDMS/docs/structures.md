@@ -24,7 +24,7 @@ Squidex content items are written to it. A document type names its structure in 
 | Squidex field | Structure field | Form editor |
 | --- | --- | --- |
 | String | text | text box; `TextArea` editor = multi-line; `allowedValues` = drop-down |
-| Number | number (`minValue`, `maxValue`) | right-aligned text box, typed in the user's culture (`1 200,50`) |
+| Number | number (`minValue`, `maxValue`, tags `decimals:`, `digits:`) | right-aligned text box, typed in the user's culture (`1 200,50`) |
 | DateTime | date (stored `yyyy-MM-dd`) | calendar picker |
 | Boolean | yes/no | check box |
 | Array | collection of items with the nested fields (`maxItems`) | editable table with add/remove |
@@ -42,6 +42,8 @@ Behaviour that Squidex has no setting for is given by **field tags**:
 | Tag | Meaning |
 | --- | --- |
 | `formula:<expression>` | The number is computed and read-only, e.g. `formula:round(quantity * unitPrice, 2)`. |
+| `decimals:<n>` | Number fields: decimal places (0–10). Input with more decimals is rejected, computed values are rounded to it, the form shows exactly *n* decimals with group separators (`1 200,50`). `decimals:0` = whole numbers. |
+| `digits:<n>` | Number fields: largest number of digits in total, decimals included (1–28, more than `decimals`), like SQL `decimal(digits, decimals)`; `digits:12` + `decimals:2` allows up to 9 999 999 999,99. Too long input or computed values are reported. |
 | `metadata:<code>` | Top-level fields only: whenever the data are saved, the value is written to the metadata field `<code>` of the document (e.g. `metadata:amount`), so lists and search show it. |
 
 ### Formulas
@@ -54,6 +56,8 @@ Behaviour that Squidex has no setting for is given by **field tags**:
 - A formula may use a computed field only if that field is defined before it.
 - Empty values count as 0; division by zero leaves the value empty.
 - Values typed into computed fields are ignored; the stored value is always recomputed.
+- A computed field with `decimals:<n>` is rounded to *n* places (half away from zero) before later
+  formulas use it, so `round()` is only needed for other rounding.
 
 The structure is checked when it is loaded (`StructuredData.Check`); a bad name or formula is
 reported as `InvalidContentStructureException`.
