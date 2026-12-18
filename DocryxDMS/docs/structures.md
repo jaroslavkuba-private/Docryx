@@ -132,7 +132,7 @@ place and the municipality) makes the list searchable, e.g. `50601`. A postal co
 
 **Register (rozcestník).** Each list is its own schema; the schema
 [`lookups`](../squidex/lookups.schema.json) lists them (code = schema name, localized name, sort
-order, active). The desktop tab **Lookup lists** shows the register and opens the chosen list to add,
+order, active). The desktop section **Lookup lists** (hamburger menu ☰, Ctrl+2) shows the register and opens the chosen list to add,
 correct and hide entries. A new list appears there once it is added to the register.
 
 - **Columns** are the visible String, Number, DateTime and Boolean fields in schema order; fields
@@ -196,6 +196,8 @@ version. Invalid data are rejected with `StructuredDataException` (each problem 
 
 ## Desktop
 
+- The sections (**Documents**, **Lookup lists**, **Number series**) are in the hamburger menu (☰,
+  top left); **Ctrl+1**, **Ctrl+2** and **Ctrl+3** switch between them directly.
 - **New from form…** appears when the chosen document type has a structure: enter the title, pick
   the type, fill the form, save.
 - **Fill in form…** in the version pane opens the form of the selected document (filled with the
