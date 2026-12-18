@@ -307,4 +307,31 @@
   <data name="Error_UnknownRole" xml:space="preserve">
     <value>Role {0} neexistuje (schéma access-roles ve Squidexu).</value>
   </data>
+  <data name="Pin_Pin" xml:space="preserve">
+    <value>PIN</value>
+  </data>
+  <data name="Pin_SignIn" xml:space="preserve">
+    <value>Přihlásit PINem</value>
+  </data>
+  <data name="Pin_Forget" xml:space="preserve">
+    <value>Zapomenout PIN</value>
+  </data>
+  <data name="Pin_New" xml:space="preserve">
+    <value>PIN pro příští přihlášení (nepovinné, 4–12 číslic)</value>
+  </data>
+  <data name="Pin_Invalid" xml:space="preserve">
+    <value>PIN musí mít 4 až 12 číslic.</value>
+  </data>
+  <data name="Pin_Wrong" xml:space="preserve">
+    <value>Špatný PIN. Zbývající pokusy: {0}.</value>
+  </data>
+  <data name="Pin_Removed" xml:space="preserve">
+    <value>Příliš mnoho špatných PINů. PIN byl smazán, přihlas se tajným klíčem.</value>
+  </data>
+  <data name="Pin_Forgotten" xml:space="preserve">
+    <value>PIN byl z tohoto počítače odstraněn.</value>
+  </data>
+  <data name="SignIn_OrSecret" xml:space="preserve">
+    <value>nebo se přihlas tajným klíčem:</value>
+  </data>
 </root>

@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Docryx.AD;
 using Docryx.AD.Access;
+using Docryx.AD.Local;
 using Docryx.Desktop.Resources;
 using Docryx.DMS;
 using Docryx.DMS.Model;
@@ -131,7 +132,24 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
     private bool isSignedIn;
 
     [ObservableProperty]
-    private string clientId = string.Empty;
+    [NotifyPropertyChangedFor(nameof(HasPin))]
+    private string clientId = LocalStore.LastClientId ?? string.Empty;
+
+    [ObservableProperty]
+    private string pin = string.Empty;
+
+    [ObservableProperty]
+    private string newPin = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPin))]
+    private int pinVersion;
+
+    /// <summary>Remembered user and PIN on this computer.</summary>
+    private static LocalSignInStore LocalStore { get; } = LocalSignInStore.ForCurrentUser();
+
+    /// <summary>Whether the typed client can sign in with a PIN on this computer.</summary>
+    public bool HasPin => PinVersion >= 0 && LocalStore.HasPin(ClientId);
 
     [ObservableProperty]
     private string clientSecret = string.Empty;
@@ -239,11 +257,58 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
     [RelayCommand]
     private Task SignInAsync() => RunAsync(async () =>
     {
-        var services = composition.CreateConnected();
-        var authenticated = await services.GetRequiredService<IDocryxAuthenticator>()
-            .AuthenticateAsync(new DocryxCredentials(ClientId, ClientSecret));
+        if (NewPin.Length > 0 && !LocalSignInStore.IsValidPin(NewPin))
+        {
+            Status = Strings.Pin_Invalid;
+            return;
+        }
 
-        ClientSecret = string.Empty;
+        var credentials = new DocryxCredentials(ClientId.Trim(), ClientSecret);
+        await ConnectAsync(credentials, () =>
+        {
+            LocalStore.Remember(credentials.ClientId);
+            if (NewPin.Length > 0)
+            {
+                LocalStore.SetPin(credentials.ClientId, credentials.ClientSecret, NewPin);
+            }
+        });
+    });
+
+    [RelayCommand]
+    private Task SignInWithPinAsync() => RunAsync(async () =>
+    {
+        DocryxCredentials credentials;
+        try
+        {
+            credentials = LocalStore.Unlock(ClientId, Pin);
+        }
+        catch (WrongPinException ex)
+        {
+            Pin = string.Empty;
+            PinVersion++;
+            Status = ex.RemainingAttempts > 0 ? Text.Format(Strings.Pin_Wrong, ex.RemainingAttempts) : Strings.Pin_Removed;
+            return;
+        }
+
+        await ConnectAsync(credentials, () => LocalStore.Remember(credentials.ClientId));
+    });
+
+    [RelayCommand]
+    private void ForgetPin()
+    {
+        LocalStore.ForgetPin();
+        Pin = string.Empty;
+        PinVersion++;
+        Status = Strings.Pin_Forgotten;
+    }
+
+    private async Task ConnectAsync(DocryxCredentials credentials, Action onAuthenticated)
+    {
+        var services = composition.CreateConnected();
+        var authenticated = await services.GetRequiredService<IDocryxAuthenticator>().AuthenticateAsync(credentials);
+
+        onAuthenticated();
+        ClientSecret = Pin = NewPin = string.Empty;
         try
         {
             await StartAsync(services, authenticated);
@@ -253,7 +318,7 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
             // Sign-in worked, but the DMS could not reach Squidex/MongoDB with its own settings.
             throw new ServiceConnectionException(ex);
         }
-    });
+    }
 
     [RelayCommand]
     private Task StartDemoAsync() => RunAsync(async () =>

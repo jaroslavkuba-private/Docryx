@@ -17,7 +17,14 @@
                   HorizontalAlignment="Center" VerticalAlignment="Center">
         <TextBlock Text="{x:Static res:Strings.AppTitle}" FontSize="28" FontWeight="SemiBold" />
         <TextBox PlaceholderText="{x:Static res:Strings.SignIn_ClientId}" Text="{Binding ClientId}" />
+        <StackPanel Spacing="8" IsVisible="{Binding HasPin}">
+          <TextBox PlaceholderText="{x:Static res:Strings.Pin_Pin}" PasswordChar="●" Text="{Binding Pin}" />
+          <Button Content="{x:Static res:Strings.Pin_SignIn}" HorizontalAlignment="Stretch" Command="{Binding SignInWithPinCommand}" IsDefault="True" />
+          <Button Content="{x:Static res:Strings.Pin_Forget}" HorizontalAlignment="Right" Command="{Binding ForgetPinCommand}" />
+          <TextBlock Text="{x:Static res:Strings.SignIn_OrSecret}" Opacity="0.7" Margin="0,8,0,0" />
+        </StackPanel>
         <TextBox PlaceholderText="{x:Static res:Strings.SignIn_ClientSecret}" PasswordChar="●" Text="{Binding ClientSecret}" />
+        <TextBox PlaceholderText="{x:Static res:Strings.Pin_New}" PasswordChar="●" Text="{Binding NewPin}" />
         <Button Content="{x:Static res:Strings.SignIn_Button}" HorizontalAlignment="Stretch" Command="{Binding SignInCommand}" />
         <Button Content="{x:Static res:Strings.SignIn_Demo}" HorizontalAlignment="Stretch" Command="{Binding StartDemoCommand}" />
       </StackPanel>
