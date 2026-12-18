@@ -4,7 +4,10 @@
   "isPublished": true,
   "properties": {
     "label": "Metadata: dms-bank-statements",
-    "hints": "DocryxDMS data dictionary. Base fields are written by Docryx (append-only); the fields after them are this dictionary's own metadata fields. Add own fields freely; never edit or delete entries."
+    "hints": "DocryxDMS data dictionary. Base fields are written by Docryx (append-only); the fields after them are this dictionary's own metadata fields. Add own fields freely; never edit or delete entries. Content of the documents is stored in the MongoDB collection dms_bank_statements (one row { _id, Content } per content; _id = id of the entry here that added it). Change it with the schema tag table:<name>.",
+    "tags": [
+      "table:dms_bank_statements"
+    ]
   },
   "fields": [
     {

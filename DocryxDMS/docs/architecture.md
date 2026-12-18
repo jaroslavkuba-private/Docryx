@@ -30,8 +30,9 @@ erDiagram
 | --- | --- | --- |
 | `DocumentHeader` | MongoDB `documents` | `LastVersion` (counter), `CurrentVersion` (pointer to the current row), `DataDictionary` (Squidex schema with the metadata, fixed at creation), denormalized `CurrentContentId`, `CurrentMetadataId`, title, type code and `IsDeleted` for fast listing. |
 | `DocumentVersion` | MongoDB `document_versions` | Immutable row: `Number` (1, 2, 3, …), `Action`, `ContentId` + `ContentSha256`, `MetadataId` + `MetadataHash`, title, type, `IsDeleted`, actor, time, comment. Unique index on (`DocumentId`, `Number`). |
-| `ContentInfo` | MongoDB `document_contents` | `_id` = generated content id, file name, MIME type, length, SHA-256. Immutable. |
-| content bytes | MongoDB GridFS bucket `document_content` | GridFS file id = the same content id. Immutable. |
+| `ContentInfo` | MongoDB `document_contents` | `_id` = generated content id, file name, MIME type, length, SHA-256, `Table` (where the content is). Immutable. |
+| content | MongoDB **content table** of the data dictionary, e.g. `dms_invoices` | Two columns: `_id` = the same content id, which is also the id of the Squidex metadata entry of the version that added it, and `Content`. One row per stored content, never updated. See [Content tables](#content-tables). |
+| large content | MongoDB GridFS bucket `document_content` | Content over 15 MB (and older content): GridFS file id = the same content id. Immutable. |
 | `MetadataEntry` | Squidex schema of the type's data dictionary (e.g. `dms-invoices`) | Append-only entry per version: base fields (who, when, what, created/edited/deleted) and the type's own fields. See [metadata.md](metadata.md). |
 
 Ids are time-ordered GUIDs (version 7) rendered as 32 hex characters.
@@ -72,8 +73,8 @@ so readers always see a consistent document.
 
 ### Direct content access
 
-Content is addressed by its generated id. The description row and the GridFS file share that id,
-so content can be read without going through the document header.
+Content is addressed by its generated id. The description row and the table row (or GridFS file)
+share that id, so content can be read without going through the document header.
 
 - `OpenContentAsync(user, contentId)` – streams the bytes (for large files); dispose the result.
 - `GetContentInfoAsync(user, contentId)` – name, type, size and hash without the bytes.
@@ -81,11 +82,30 @@ so content can be read without going through the document header.
 - `GetVersionContentAsync(user, documentId, number)` – content of a specific version.
 - `GetCurrentContentAsync(user, documentId)` – content the current pointer refers to.
 
+### Content tables
+
+Every data dictionary names the MongoDB collection that holds the content of its documents: the
+Squidex schema tag `table:<name>` (e.g. `table:dms_invoices` on `dms-invoices`; letters, digits and
+`_`, not one of the collections above). Each stored content is one row with two columns:
+
+| Column | Value |
+| --- | --- |
+| `_id` | Content id = id of the Squidex metadata entry of the version that added the content, so the row links straight to Squidex (`/api/content/<app>/<dictionary>/<_id>`). The metadata field `contentId` points back. |
+| `Content` | The content in a form that fits its format; the format itself is the metadata field `contentMediaType`. JSON (`application/json`, `*+json`, e.g. structured invoices) is a MongoDB document, so it can be queried (`db.dms_invoices.find({ "Content.partner": "ACME s.r.o." })`; numbers are `Decimal128` and keep their decimal places). Text (`text/*` such as Markdown or plain text, XML, YAML) is a string. Anything else (PDF, images, …) is binary data. |
+
+Immutability stays the same: a new version with new content adds a new row with a new id, and no
+row is ever changed or removed, so the table holds the whole history and every metadata entry still
+points to its own content. A value is only used when it gives back exactly the uploaded bytes (the
+SHA-256 in the metadata must match); otherwise the next simpler form is used (JSON → text →
+binary). Content larger than 15 MB (a MongoDB document may have at most 16 MB) and content stored
+before the dictionary had a table stay in the GridFS bucket; `ContentInfo.Table` says where each
+content is. Versions that do not add content (metadata changes, deletion) get their own entry id.
+
 ### Content storage and limits
 
-Bytes are stored in GridFS, which splits them into chunks, so the 16 MB limit of a single MongoDB
-document does not apply. Uploads are streamed: the size and SHA-256 are computed while the bytes
-flow into GridFS, without buffering the whole file in memory. `DmsOptions.MaxContentBytes`
+Content over 15 MB is stored in GridFS, which splits it into chunks, so the 16 MB limit of a single
+MongoDB document does not apply. Uploads are streamed: the size and SHA-256 are computed while the
+bytes flow into GridFS, without buffering the whole file in memory. `DmsOptions.MaxContentBytes`
 (default 2 GiB) is a safety limit; an upload that exceeds it is aborted and its partial chunks are
 deleted, and no version is created.
 

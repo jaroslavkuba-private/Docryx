@@ -27,7 +27,7 @@ public sealed class SquidexMetadataStore(SquidexClientFactory factory, IDataDict
     public async Task<string> AppendAsync(string dictionary, MetadataEntry entry, CancellationToken ct = default)
     {
         var definition = await dictionaries.GetAsync(dictionary, ct);
-        var created = await Client(dictionary).CreateAsync(ToData(entry, definition), new ContentCreateOptions { Publish = true }, ct: ct);
+        var created = await Client(dictionary).CreateAsync(ToData(entry, definition), new ContentCreateOptions { Publish = true, Id = string.IsNullOrEmpty(entry.Id) ? null : entry.Id }, ct: ct);
         return created.Id;
     }
 

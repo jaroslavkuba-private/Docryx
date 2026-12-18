@@ -29,6 +29,12 @@ public class ContentInfo
 
     /// <summary>Who stored the content.</summary>
     public required string CreatedBy { get; init; }
+
+    /// <summary>
+    /// Content table (MongoDB collection named by the data dictionary) holding the row
+    /// <c>{ _id, Content }</c>; null when the bytes are in the GridFS bucket.
+    /// </summary>
+    public string? Table { get; init; }
 }
 
 /// <summary>

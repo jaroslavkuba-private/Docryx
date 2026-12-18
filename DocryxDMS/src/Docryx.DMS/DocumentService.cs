@@ -94,7 +94,7 @@ public sealed class DocumentService(
         var series = await ResolveSeriesAsync(request.NumberSeries, documentType.Code, ct);
 
         await documents.InsertAsync(header, ct);
-        var content = await StoreContentAsync(user, header.Id, request.Content, ct);
+        var content = await StoreContentAsync(user, header.Id, request.Content, dictionary.ContentTable, ct);
 
         // The number is issued as late as possible, so a failed upload does not leave a gap in the series.
         var issued = series is null ? null : await IssueNumberAsync(series, ct);
@@ -148,12 +148,13 @@ public sealed class DocumentService(
         // Values are validated before the content is stored, so invalid input leaves nothing behind.
         var changed = new List<string> { "content" };
         var newValues = new Dictionary<string, string>(current.Values, StringComparer.Ordinal);
+        var dictionary = await LoadDictionaryAsync(dictionaryName, ct);
         if (values is { Count: > 0 })
         {
-            ApplyValues(await LoadDictionaryAsync(dictionaryName, ct), newValues, values, changed);
+            ApplyValues(dictionary, newValues, values, changed);
         }
 
-        var stored = await StoreContentAsync(user, documentId, content, ct);
+        var stored = await StoreContentAsync(user, documentId, content, dictionary.ContentTable, ct);
         return await CommitAsync(user, documentId, dictionaryName, current, DocumentAction.ContentAdded, comment, changed,
             current.Title, current.DocumentType, stored, newValues, current.FolderId, current.Keywords, current.Access, isDeleted: false, ct);
     }
@@ -738,7 +739,7 @@ public sealed class DocumentService(
         return version is null ? null : await LoadContentAsync(version.ContentId, ct);
     }
 
-    private async Task<ContentRef> StoreContentAsync(DocryxUser user, string documentId, ContentUpload upload, CancellationToken ct)
+    private async Task<ContentRef> StoreContentAsync(DocryxUser user, string documentId, ContentUpload upload, string? table, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(upload);
         ArgumentException.ThrowIfNullOrWhiteSpace(upload.FileName);
@@ -748,14 +749,16 @@ public sealed class DocumentService(
 
         // Bytes are streamed into the store; size and hash are computed on the way through.
         await using var hashing = new LimitedHashingStream(upload.Content, options.MaxContentBytes);
-        await contents.UploadAsync(contentId, upload.FileName, hashing, ct);
+        var mediaType = string.IsNullOrWhiteSpace(upload.MediaType) ? "application/octet-stream" : upload.MediaType;
+        var storedIn = await contents.UploadAsync(contentId, upload.FileName, mediaType, table, hashing, ct);
 
         var info = new ContentInfo
         {
             Id = contentId,
             DocumentId = documentId,
             FileName = upload.FileName,
-            MediaType = string.IsNullOrWhiteSpace(upload.MediaType) ? "application/octet-stream" : upload.MediaType,
+            MediaType = mediaType,
+            Table = storedIn,
             Length = hashing.BytesRead,
             Sha256 = hashing.Sha256,
             CreatedAt = clock.GetUtcNow(),
@@ -798,7 +801,7 @@ public sealed class DocumentService(
             return null;
         }
 
-        return await contents.OpenReadAsync(contentId, ct) is { } stream ? new ContentStream(info, stream) : null;
+        return await contents.OpenReadAsync(info, ct) is { } stream ? new ContentStream(info, stream) : null;
     }
 
     /// <summary>
@@ -839,6 +842,9 @@ public sealed class DocumentService(
 
         var entry = new MetadataEntry
         {
+            // A version that adds content shares its id with the content, so the row
+            // { _id, Content } of the content table links straight to this Squidex entry.
+            Id = action is DocumentAction.Created or DocumentAction.ContentAdded ? content.ContentId : string.Empty,
             DocumentId = documentId,
             VersionNumber = number,
             Action = action,
@@ -956,6 +962,7 @@ public sealed class DocumentService(
         {
             Name = dictionary.Name,
             AllowsFreeValues = dictionary.AllowsFreeValues,
+            ContentTable = dictionary.ContentTable,
             Fields = dictionary.Fields.Select(f => new MetadataFieldDefinition
             {
                 Code = f.Code,

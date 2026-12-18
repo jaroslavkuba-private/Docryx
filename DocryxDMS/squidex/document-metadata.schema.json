@@ -4,7 +4,10 @@
   "isPublished": true,
   "properties": {
     "label": "Document metadata",
-    "hints": "Append-only audit and metadata entries written by DocryxDMS. One entry per document version. Never edit or delete entries; changes are detected by the hash."
+    "hints": "Append-only audit and metadata entries written by DocryxDMS. One entry per document version. Never edit or delete entries; changes are detected by the hash. Content of the documents is stored in the MongoDB collection document_metadata (one row { _id, Content } per content; _id = id of the entry here that added it). Change it with the schema tag table:<name>.",
+    "tags": [
+      "table:document_metadata"
+    ]
   },
   "fields": [
     {

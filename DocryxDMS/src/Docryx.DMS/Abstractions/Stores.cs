@@ -54,10 +54,13 @@ public interface IDocumentRepository
 public interface IContentStore
 {
     /// <summary>
-    /// Writes the bytes of a new content under <paramref name="contentId"/>.
-    /// If writing fails, any partially written bytes are removed.
+    /// Writes the bytes of a new content under <paramref name="contentId"/>: as a row
+    /// <c>{ _id, Content }</c> of the content table <paramref name="table"/> (see
+    /// <see cref="ContentRows"/>), or into the GridFS bucket when no table is given or the content
+    /// is larger than <see cref="ContentRows.MaxBytes"/>. Returns the table used, or null for the
+    /// bucket. If writing fails, any partially written bytes are removed.
     /// </summary>
-    Task UploadAsync(string contentId, string fileName, Stream data, CancellationToken ct = default);
+    Task<string?> UploadAsync(string contentId, string fileName, string mediaType, string? table, Stream data, CancellationToken ct = default);
 
     /// <summary>Stores the description row of content previously written by <see cref="UploadAsync"/>.</summary>
     Task InsertInfoAsync(ContentInfo info, CancellationToken ct = default);
@@ -65,8 +68,11 @@ public interface IContentStore
     /// <summary>Loads the content description, or null.</summary>
     Task<ContentInfo?> GetInfoAsync(string contentId, CancellationToken ct = default);
 
-    /// <summary>Opens the content bytes for reading, or returns null if they do not exist.</summary>
-    Task<Stream?> OpenReadAsync(string contentId, CancellationToken ct = default);
+    /// <summary>
+    /// Opens the content bytes for reading (from <see cref="ContentInfo.Table"/>, or the bucket), or
+    /// returns null if they do not exist.
+    /// </summary>
+    Task<Stream?> OpenReadAsync(ContentInfo info, CancellationToken ct = default);
 }
 
 /// <summary>
@@ -76,8 +82,9 @@ public interface IContentStore
 public interface IMetadataStore
 {
     /// <summary>
-    /// Appends a new entry and returns its id. The <see cref="MetadataEntry.Id"/> of the
-    /// argument is ignored. Existing entries are never modified or deleted.
+    /// Appends a new entry and returns its id: <see cref="MetadataEntry.Id"/> when set (a version
+    /// that adds content uses the content id, so the content row and the entry share one id),
+    /// otherwise a generated one. Existing entries are never modified or deleted.
     /// </summary>
     Task<string> AppendAsync(string dictionary, MetadataEntry entry, CancellationToken ct = default);
 

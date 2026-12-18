@@ -122,17 +122,32 @@ public sealed class InMemoryDocumentRepository : IDocumentRepository
 public sealed class InMemoryContentStore : IContentStore
 {
     private readonly ConcurrentDictionary<string, byte[]> bytes = new();
+    private readonly ConcurrentDictionary<(string Table, string Id), MongoDB.Bson.BsonValue> rows = new();
     private readonly ConcurrentDictionary<string, ContentInfo> infos = new();
 
     /// <inheritdoc />
-    public async Task UploadAsync(string contentId, string fileName, Stream data, CancellationToken ct = default)
+    public async Task<string?> UploadAsync(string contentId, string fileName, string mediaType, string? table, Stream data, CancellationToken ct = default)
     {
         using var buffer = new MemoryStream();
         await data.CopyToAsync(buffer, ct);
-        if (!bytes.TryAdd(contentId, buffer.ToArray()))
+        var all = buffer.ToArray();
+        if (table is not null && all.Length <= ContentRows.MaxBytes)
+        {
+            // Kept the way the Mongo store keeps it, so tests cover the encoding.
+            if (!rows.TryAdd((table, contentId), ContentRows.Encode(all, mediaType)))
+            {
+                throw new InvalidOperationException($"Content '{contentId}' already exists.");
+            }
+
+            return table;
+        }
+
+        if (!bytes.TryAdd(contentId, all))
         {
             throw new InvalidOperationException($"Content '{contentId}' already exists.");
         }
+
+        return null;
     }
 
     /// <inheritdoc />
@@ -151,11 +166,16 @@ public sealed class InMemoryContentStore : IContentStore
         Task.FromResult(infos.TryGetValue(contentId, out var info) ? info : null);
 
     /// <inheritdoc />
-    public Task<Stream?> OpenReadAsync(string contentId, CancellationToken ct = default) =>
-        Task.FromResult<Stream?>(bytes.TryGetValue(contentId, out var data) ? new MemoryStream(data, writable: false) : null);
+    public Task<Stream?> OpenReadAsync(ContentInfo info, CancellationToken ct = default) =>
+        Task.FromResult<Stream?>(info.Table is { } table
+            ? rows.TryGetValue((table, info.Id), out var row) ? new MemoryStream(ContentRows.Decode(row), writable: false) : null
+            : bytes.TryGetValue(info.Id, out var data) ? new MemoryStream(data, writable: false) : null);
 
-    /// <summary>Number of stored blobs (for tests).</summary>
-    internal int BlobCount => bytes.Count;
+    /// <summary>The <c>Content</c> value of a table row, or null (tests only).</summary>
+    internal MongoDB.Bson.BsonValue? Row(string table, string contentId) => rows.GetValueOrDefault((table, contentId));
+
+    /// <summary>Number of stored contents, in the bucket and in table rows (for tests).</summary>
+    internal int BlobCount => bytes.Count + rows.Count;
 }
 
 /// <summary>Process-local append-only <see cref="IMetadataStore"/>.</summary>
@@ -166,8 +186,12 @@ public sealed class InMemoryMetadataStore : IMetadataStore
     /// <inheritdoc />
     public Task<string> AppendAsync(string dictionary, MetadataEntry entry, CancellationToken ct = default)
     {
-        var id = IdGenerator.NewId();
-        items[id] = (dictionary, Copy(entry, id));
+        var id = string.IsNullOrEmpty(entry.Id) ? IdGenerator.NewId() : entry.Id;
+        if (!items.TryAdd(id, (dictionary, Copy(entry, id))))
+        {
+            throw new InvalidOperationException($"Metadata entry '{id}' already exists.");
+        }
+
         return Task.FromResult(id);
     }
 

@@ -9,7 +9,7 @@ content structure**, so a new kind of structured document needs no code, only a 
 flowchart LR
     S[Squidex schema struct-invoice<br/>fields, items, formulas] -->|defines| F[Generated form<br/>Docryx.Desktop]
     F -->|JSON data| SVC[StructuredDocumentService]
-    SVC -->|new immutable content<br/>application/vnd.docryx.structured+json| C[(GridFS)]
+    SVC -->|new immutable content<br/>application/vnd.docryx.structured+json| C[(content table, e.g. dms_invoices)]
     SVC -->|mapped values, same version| M[(metadata entry<br/>dms-invoices)]
 ```
 

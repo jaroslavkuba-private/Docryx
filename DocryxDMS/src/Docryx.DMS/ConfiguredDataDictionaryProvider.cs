@@ -30,7 +30,7 @@ public sealed class ConfiguredDataDictionaryProvider(IOptions<DmsOptions> option
             ("employee", T), ("issue-date", D), ("note", T)),
         Dictionary("dms-general",
             ("number", T), ("partner", T), ("subject", T), ("issue-date", D), ("note", T)),
-        new DataDictionary { Name = "document-metadata", Fields = [], AllowsFreeValues = true },
+        new DataDictionary { Name = "document-metadata", Fields = [], AllowsFreeValues = true, ContentTable = "document_metadata" },
     ];
 
     /// <inheritdoc />
@@ -45,5 +45,6 @@ public sealed class ConfiguredDataDictionaryProvider(IOptions<DmsOptions> option
         Name = name,
         Fields = fields.Select(f => new MetadataFieldDefinition { Code = f.Code, Type = f.Type }).ToList(),
         AllowsFreeValues = true,
+        ContentTable = name.Replace('-', '_'),
     };
 }

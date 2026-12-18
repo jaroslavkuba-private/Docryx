@@ -61,6 +61,16 @@ public sealed class DataDictionary
     /// </summary>
     public bool AllowsFreeValues { get; init; }
 
+    /// <summary>
+    /// MongoDB collection (content table) holding the content of documents of this dictionary,
+    /// one row <c>{ _id, Content }</c> per stored content; null = the shared GridFS bucket.
+    /// In Squidex: schema tag <c>table:&lt;name&gt;</c>, e.g. <c>table:dms_invoices</c>.
+    /// </summary>
+    public string? ContentTable { get; init; }
+
+    /// <summary>Prefix of the Squidex schema tag that names <see cref="ContentTable"/>.</summary>
+    public const string TableTag = "table:";
+
     /// <summary>Finds a field by code, or null.</summary>
     public MetadataFieldDefinition? Find(string code) =>
         Fields.FirstOrDefault(f => string.Equals(f.Code, code, StringComparison.Ordinal));

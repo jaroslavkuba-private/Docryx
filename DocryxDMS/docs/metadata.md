@@ -39,7 +39,7 @@ All fields are invariant (language-neutral).
 | --- | --- | --- |
 | `title` | string | Document title. |
 | `documentType` | string | Code from the `document-types` schema. |
-| `contentId` | string | Current immutable content (MongoDB/GridFS). |
+| `contentId` | string | Current immutable content: row `_id` in the dictionary's content table (MongoDB), equal to the id of the entry that added it. |
 | `contentFileName` | string | Original file name. |
 | `contentMediaType` | string | MIME type. |
 | `contentLength` | number | Size in bytes. |
