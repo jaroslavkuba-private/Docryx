@@ -120,10 +120,22 @@ public class LocalizationTests
         };
         var labels = ConfiguredReferenceDataProvider.DefaultMetadataFields.Select(f => f.Code).ToHashSet();
 
-        foreach (var dictionary in ConfiguredDataDictionaryProvider.DefaultDictionaries.Where(d => !d.AllowsFreeValues))
+        foreach (var dictionary in ConfiguredDataDictionaryProvider.DefaultDictionaries)
         {
-            var path = Path.Combine(RepoRoot(), "DocryxDMS", "squidex", "dictionaries", dictionary.Name + ".schema.json");
+            var path = dictionary.Name == "document-metadata"
+                ? Path.Combine(RepoRoot(), "DocryxDMS", "squidex", "document-metadata.schema.json")
+                : Path.Combine(RepoRoot(), "DocryxDMS", "squidex", "dictionaries", dictionary.Name + ".schema.json");
             using var schema = JsonDocument.Parse(File.ReadAllText(path));
+
+            // The schema tag names the content table of the dictionary.
+            var tags = schema.RootElement.GetProperty("properties").GetProperty("tags").EnumerateArray().Select(t => t.GetString()).ToList();
+            Assert.Equal(["table:" + dictionary.ContentTable], tags);
+            Assert.True(ContentRows.IsValidTableName(dictionary.ContentTable));
+            if (dictionary.Name == "document-metadata")
+            {
+                continue;
+            }
+
             var fields = schema.RootElement.GetProperty("fields").EnumerateArray()
                 .Select(f => (Name: f.GetProperty("name").GetString()!, Type: f.GetProperty("properties").GetProperty("fieldType").GetString()!))
                 .ToList();

@@ -15,6 +15,7 @@ public sealed class MongoContext
 {
     private static readonly Lock MapGate = new();
     private static bool mapped;
+    private readonly IMongoDatabase database;
 
     /// <summary>Creates the context and registers BSON mappings once per process.</summary>
     public MongoContext(IOptions<MongoOptions> options)
@@ -22,7 +23,7 @@ public sealed class MongoContext
         RegisterClassMaps();
 
         var o = options.Value;
-        var database = new MongoClient(o.ConnectionString).GetDatabase(o.Database);
+        database = new MongoClient(o.ConnectionString).GetDatabase(o.Database);
         Documents = database.GetCollection<DocumentHeader>(o.DocumentsCollection);
         Versions = database.GetCollection<DocumentVersion>(o.VersionsCollection);
         Contents = database.GetCollection<ContentInfo>(o.ContentsCollection);
@@ -42,7 +43,17 @@ public sealed class MongoContext
     /// <summary>Counters of number series: <c>_id</c> = "series|period", <c>last</c> = last issued value.</summary>
     public IMongoCollection<BsonDocument> NumberCounters { get; }
 
-    /// <summary>GridFS bucket with the content bytes; file id = content id.</summary>
+    /// <summary>A content table: rows <c>{ _id, Content }</c> (see <see cref="ContentRows"/>).</summary>
+    public IMongoCollection<BsonDocument> Table(string name) => database.GetCollection<BsonDocument>(name);
+
+    /// <summary>
+    /// The GridFS bucket <paramref name="name"/> (collections <c>name.files</c>, <c>name.chunks</c>),
+    /// or <see cref="ContentBucket"/> when null.
+    /// </summary>
+    public IGridFSBucket<string> Bucket(string? name) =>
+        name is null ? ContentBucket : new GridFSBucket<string>(database, new GridFSBucketOptions { BucketName = name });
+
+    /// <summary>Default GridFS bucket with the content bytes; file id = content id.</summary>
     public IGridFSBucket<string> ContentBucket { get; }
 
     /// <summary>Creates the indexes Docryx relies on. Safe to call repeatedly.</summary>

@@ -39,11 +39,13 @@ All fields are invariant (language-neutral).
 | --- | --- | --- |
 | `title` | string | Document title. |
 | `documentType` | string | Code from the `document-types` schema. |
-| `contentId` | string | Current immutable content (MongoDB/GridFS). |
+| `contentId` | string | Current immutable content: `_id` of the row or GridFS file (see `contentStorage`), equal to the id of the entry that added it. |
 | `contentFileName` | string | Original file name. |
 | `contentMediaType` | string | MIME type. |
 | `contentLength` | number | Size in bytes. |
 | `contentSha256` | string | SHA-256 of the content bytes. |
+| `contentStorage` | string | Where the content is: `table` (row `{ _id, Content }`, text) or `gridfs` (file, binary). Empty for content stored before content tables existed. |
+| `contentLocation` | string | Name of that MongoDB collection or GridFS bucket, e.g. `dms_invoices`. |
 | `isDeleted` | boolean | Whether the document is deleted. |
 
 ### Base audit fields (common to all document types)

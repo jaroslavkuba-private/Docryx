@@ -57,6 +57,7 @@ public sealed class SquidexDataDictionaryProvider(
     {
         Name = schema.Name,
         AllowsFreeValues = schema.Fields.Any(f => f.Name == "values" && f.Properties is JsonFieldPropertiesDto),
+        ContentTable = TableOf(schema),
         Fields = schema.Fields
             .Where(f => !MetadataBaseFields.Names.Contains(f.Name) && !f.IsHidden)
             .Select(f => (Field: f, Type: TypeOf(f.Properties)))
@@ -72,6 +73,23 @@ public sealed class SquidexDataDictionaryProvider(
             })
             .ToList(),
     };
+
+    /// <summary>The content table named by the schema tag <c>table:&lt;name&gt;</c>, or null.</summary>
+    /// <exception cref="InvalidOperationException">The tag names an invalid table.</exception>
+    internal static string? TableOf(SchemaDto schema)
+    {
+        var tag = schema.Properties?.Tags?.FirstOrDefault(t => t.StartsWith(DataDictionary.TableTag, StringComparison.OrdinalIgnoreCase));
+        if (tag is null)
+        {
+            return null;
+        }
+
+        var name = tag[DataDictionary.TableTag.Length..].Trim();
+        return ContentRows.IsValidTableName(name)
+            ? name
+            : throw new InvalidOperationException(
+                $"Schema '{schema.Name}' names the content table '{name}', which is not valid (letters, digits and _ only, not a Docryx collection).");
+    }
 
     private static MetadataFieldType? TypeOf(FieldPropertiesDto properties) => properties switch
     {

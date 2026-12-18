@@ -29,6 +29,16 @@ public class ContentInfo
 
     /// <summary>Who stored the content.</summary>
     public required string CreatedBy { get; init; }
+
+    /// <summary>
+    /// Where the content is: <c>table</c> (row <c>{ _id, Content }</c> of the collection
+    /// <see cref="Location"/>) or <c>gridfs</c> (file in the GridFS bucket <see cref="Location"/>).
+    /// Null for content stored before content tables existed (default GridFS bucket).
+    /// </summary>
+    public string? Storage { get; init; }
+
+    /// <summary>Name of the collection (table) or GridFS bucket; null = the default bucket.</summary>
+    public string? Location { get; init; }
 }
 
 /// <summary>

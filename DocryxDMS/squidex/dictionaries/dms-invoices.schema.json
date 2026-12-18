@@ -4,7 +4,10 @@
   "isPublished": true,
   "properties": {
     "label": "Metadata: dms-invoices",
-    "hints": "DocryxDMS data dictionary. Base fields are written by Docryx (append-only); the fields after them are this dictionary's own metadata fields. Add own fields freely; never edit or delete entries."
+    "hints": "DocryxDMS data dictionary. Base fields are written by Docryx (append-only); the fields after them are this dictionary's own metadata fields. Add own fields freely; never edit or delete entries. Content: text (JSON, Markdown, plain text, source code) is a row { _id, Content } of the MongoDB collection dms_invoices, binary content (PDF, Word, images) a file in the GridFS bucket dms_invoices; _id = contentId = id of the entry here that added it; contentStorage and contentLocation say where. Change the name with the schema tag table:<name>.",
+    "tags": [
+      "table:dms_invoices"
+    ]
   },
   "fields": [
     {
@@ -147,6 +150,24 @@
         "fieldType": "String",
         "label": "Content SHA-256",
         "isRequired": true
+      }
+    },
+    {
+      "name": "contentStorage",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Content storage",
+        "hints": "Where the content is: table = row { _id, Content } of the MongoDB collection in contentLocation (text, JSON); gridfs = file in the GridFS bucket contentLocation (binary). _id = contentId."
+      }
+    },
+    {
+      "name": "contentLocation",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Content location",
+        "hints": "Name of the MongoDB collection (storage table) or GridFS bucket (storage gridfs; collections <name>.files and <name>.chunks). Empty = default bucket document_content."
       }
     },
     {

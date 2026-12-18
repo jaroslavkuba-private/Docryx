@@ -27,7 +27,7 @@ public sealed class SquidexMetadataStore(SquidexClientFactory factory, IDataDict
     public async Task<string> AppendAsync(string dictionary, MetadataEntry entry, CancellationToken ct = default)
     {
         var definition = await dictionaries.GetAsync(dictionary, ct);
-        var created = await Client(dictionary).CreateAsync(ToData(entry, definition), new ContentCreateOptions { Publish = true }, ct: ct);
+        var created = await Client(dictionary).CreateAsync(ToData(entry, definition), new ContentCreateOptions { Publish = true, Id = string.IsNullOrEmpty(entry.Id) ? null : entry.Id }, ct: ct);
         return created.Id;
     }
 
@@ -102,6 +102,8 @@ public sealed class SquidexMetadataStore(SquidexClientFactory factory, IDataDict
         Set("contentMediaType", e.Content.MediaType);
         Set("contentLength", e.Content.Length);
         Set("contentSha256", e.Content.Sha256);
+        Set("contentStorage", e.Content.Storage);
+        Set("contentLocation", e.Content.Location);
         Set("isDeleted", e.IsDeleted);
         Set("folderId", e.FolderId);
         if (e.Keywords.Count > 0)
@@ -196,7 +198,9 @@ public sealed class SquidexMetadataStore(SquidexClientFactory factory, IDataDict
             Title = Str("title"),
             DocumentType = Str("documentType"),
             Content = new ContentRef(Str("contentId"), Str("contentFileName"), Str("contentMediaType"),
-                Get("contentLength")?.Value<long>() ?? 0, Str("contentSha256")),
+                Get("contentLength")?.Value<long>() ?? 0, Str("contentSha256"),
+                string.IsNullOrEmpty(OptStr("contentStorage")) ? null : OptStr("contentStorage"),
+                string.IsNullOrEmpty(OptStr("contentLocation")) ? null : OptStr("contentLocation")),
             Values = values,
             IsDeleted = Get("isDeleted")?.Value<bool>() ?? false,
             FolderId = string.IsNullOrEmpty(OptStr("folderId")) ? null : OptStr("folderId"),
