@@ -1,0 +1,272 @@
+{
+  "name": "struct-person",
+  "type": "Default",
+  "isPublished": true,
+  "properties": {
+    "label": "Person (contact)",
+    "hints": "DocryxDMS content structure of a person: name, titles, position, company, addresses and lists of phones, e-mails, websites and messengers. Labels and the names of 'kind' values are translated in the structure-fields list (codes kind:mobile, ...)."
+  },
+  "fields": [
+    {
+      "name": "titleBefore",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Title before name"
+      }
+    },
+    {
+      "name": "firstName",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "First name",
+        "isRequired": true
+      }
+    },
+    {
+      "name": "lastName",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Last name",
+        "isRequired": true
+      }
+    },
+    {
+      "name": "titleAfter",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Title after name"
+      }
+    },
+    {
+      "name": "position",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Position"
+      }
+    },
+    {
+      "name": "company",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Company",
+        "tags": [
+          "metadata:partner"
+        ]
+      }
+    },
+    {
+      "name": "addresses",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Array",
+        "label": "Addresses"
+      },
+      "nested": [
+        {
+          "name": "description",
+          "properties": {
+            "fieldType": "String",
+            "label": "Description"
+          }
+        },
+        {
+          "name": "street",
+          "properties": {
+            "fieldType": "String",
+            "label": "Street",
+            "isRequired": true
+          }
+        },
+        {
+          "name": "zip",
+          "properties": {
+            "fieldType": "String",
+            "label": "Postal code"
+          }
+        },
+        {
+          "name": "city",
+          "properties": {
+            "fieldType": "String",
+            "label": "City",
+            "isRequired": true
+          }
+        },
+        {
+          "name": "country",
+          "properties": {
+            "fieldType": "String",
+            "label": "Country"
+          }
+        }
+      ]
+    },
+    {
+      "name": "phones",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Array",
+        "label": "Phones"
+      },
+      "nested": [
+        {
+          "name": "kind",
+          "properties": {
+            "fieldType": "String",
+            "label": "Type",
+            "defaultValue": "mobile",
+            "allowedValues": [
+              "mobile",
+              "work",
+              "home",
+              "fax"
+            ],
+            "editor": "Dropdown"
+          }
+        },
+        {
+          "name": "phone",
+          "properties": {
+            "fieldType": "String",
+            "label": "Phone",
+            "isRequired": true,
+            "pattern": "^\\+?[0-9][0-9 ()/.-]{4,24}$"
+          }
+        },
+        {
+          "name": "primary",
+          "properties": {
+            "fieldType": "Boolean",
+            "label": "Primary"
+          }
+        }
+      ]
+    },
+    {
+      "name": "emails",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Array",
+        "label": "E-mails"
+      },
+      "nested": [
+        {
+          "name": "kind",
+          "properties": {
+            "fieldType": "String",
+            "label": "Type",
+            "defaultValue": "work",
+            "allowedValues": [
+              "work",
+              "personal"
+            ],
+            "editor": "Dropdown"
+          }
+        },
+        {
+          "name": "email",
+          "properties": {
+            "fieldType": "String",
+            "label": "E-mail",
+            "isRequired": true,
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+          }
+        },
+        {
+          "name": "primary",
+          "properties": {
+            "fieldType": "Boolean",
+            "label": "Primary"
+          }
+        }
+      ]
+    },
+    {
+      "name": "websites",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Array",
+        "label": "Websites"
+      },
+      "nested": [
+        {
+          "name": "url",
+          "properties": {
+            "fieldType": "String",
+            "label": "Address (URL)",
+            "isRequired": true,
+            "pattern": "^(https?://)?[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+(/\\S*)?$"
+          }
+        },
+        {
+          "name": "description",
+          "properties": {
+            "fieldType": "String",
+            "label": "Description"
+          }
+        }
+      ]
+    },
+    {
+      "name": "messengers",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Array",
+        "label": "Messengers"
+      },
+      "nested": [
+        {
+          "name": "service",
+          "properties": {
+            "fieldType": "String",
+            "label": "Service",
+            "isRequired": true,
+            "allowedValues": [
+              "WhatsApp",
+              "Signal",
+              "Telegram",
+              "Teams",
+              "Skype",
+              "Viber",
+              "Messenger",
+              "Slack",
+              "Discord"
+            ],
+            "editor": "Dropdown"
+          }
+        },
+        {
+          "name": "handle",
+          "properties": {
+            "fieldType": "String",
+            "label": "User / number",
+            "isRequired": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "note",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Note",
+        "tags": [
+          "metadata:note"
+        ],
+        "editor": "TextArea"
+      }
+    }
+  ],
+  "fieldsInLists": [
+    "firstName",
+    "lastName",
+    "company"
+  ]
+}

@@ -303,6 +303,70 @@
         "filter": {
           "path": "data.code.iv",
           "op": "eq",
+          "value": "person"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "person"
+        },
+        "name": {
+          "en": "Person (contact)",
+          "cs": "Osoba (kontakt)"
+        },
+        "sortOrder": {
+          "iv": 110
+        },
+        "isActive": {
+          "iv": true
+        },
+        "dataDictionary": {
+          "iv": "dms-general"
+        },
+        "contentStructure": {
+          "iv": "struct-person"
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "partner"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "partner"
+        },
+        "name": {
+          "en": "Business partner",
+          "cs": "Obchodní partner"
+        },
+        "sortOrder": {
+          "iv": 120
+        },
+        "isActive": {
+          "iv": true
+        },
+        "dataDictionary": {
+          "iv": "dms-general"
+        },
+        "contentStructure": {
+          "iv": "struct-partner"
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
           "value": "other"
         }
       },

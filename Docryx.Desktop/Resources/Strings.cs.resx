@@ -556,4 +556,7 @@
   <data name="Form_TooManyDigits" xml:space="preserve">
     <value>nejvýše {0} číslic před desetinnou čárkou</value>
   </data>
+  <data name="Form_InvalidFormat" xml:space="preserve">
+    <value>„{0}“ má chybný formát</value>
+  </data>
 </root>

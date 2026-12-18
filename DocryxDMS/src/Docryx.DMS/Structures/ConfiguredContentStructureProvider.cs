@@ -12,6 +12,23 @@ public sealed class ConfiguredContentStructureProvider(IOptions<DmsOptions> opti
     private const StructureFieldType T = StructureFieldType.Text;
     private const StructureFieldType N = StructureFieldType.Number;
     private const StructureFieldType D = StructureFieldType.Date;
+    private const StructureFieldType B = StructureFieldType.Boolean;
+    private const StructureFieldType C = StructureFieldType.Collection;
+
+    /// <summary>E-mail address pattern of the starter structures.</summary>
+    public const string EmailPattern = @"^[^@\s]+@[^@\s]+\.[^@\s]+$";
+
+    /// <summary>Phone number pattern of the starter structures (digits, spaces, + ( ) / . -).</summary>
+    public const string PhonePattern = @"^\+?[0-9][0-9 ()/.-]{4,24}$";
+
+    /// <summary>Czech company id (IČO) pattern: 8 digits.</summary>
+    public const string CompanyIdPattern = @"^[0-9]{8}$";
+
+    /// <summary>VAT id (DIČ) pattern: country prefix and 2 to 12 letters or digits, e.g. CZ12345678.</summary>
+    public const string VatIdPattern = @"^[A-Z]{2}[0-9A-Z]{2,12}$";
+
+    /// <summary>Web address pattern of the starter structures (scheme optional).</summary>
+    public const string UrlPattern = @"^(https?://)?[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(/\S*)?$";
 
     /// <summary>Starter structures (one Squidex schema each).</summary>
     public static IReadOnlyList<ContentStructure> DefaultStructures { get; } =
@@ -52,6 +69,160 @@ public sealed class ConfiguredContentStructureProvider(IOptions<DmsOptions> opti
                 new StructureField { Code = "amount", Type = N, Formula = "sum(items.amount)", Decimals = 2, Digits = 14 },
                 new StructureField { Code = "vat", Type = N, Formula = "sum(items.vat)", Decimals = 2, Digits = 14 },
                 new StructureField { Code = "total", Type = N, Formula = "sum(items.total)", MetadataField = "amount", Decimals = 2, Digits = 14 },
+                new StructureField { Code = "note", Type = T, IsMultiline = true, MetadataField = "note" },
+            ],
+        },
+        new ContentStructure
+        {
+            Name = "struct-person",
+            Label = new Dictionary<string, string> { ["en"] = "Person (contact)" },
+            Fields =
+            [
+                new StructureField { Code = "titleBefore", Type = T },
+                new StructureField { Code = "firstName", Type = T, IsRequired = true },
+                new StructureField { Code = "lastName", Type = T, IsRequired = true },
+                new StructureField { Code = "titleAfter", Type = T },
+                new StructureField { Code = "position", Type = T },
+                new StructureField { Code = "company", Type = T, MetadataField = "partner" },
+                new StructureField
+                {
+                    Code = "addresses",
+                    Type = C,
+                    Fields =
+                    [
+                        new StructureField { Code = "description", Type = T },
+                        new StructureField { Code = "street", Type = T, IsRequired = true },
+                        new StructureField { Code = "zip", Type = T },
+                        new StructureField { Code = "city", Type = T, IsRequired = true },
+                        new StructureField { Code = "country", Type = T },
+                    ],
+                },
+                new StructureField
+                {
+                    Code = "phones",
+                    Type = C,
+                    Fields =
+                    [
+                        new StructureField { Code = "kind", Type = T, AllowedValues = ["mobile", "work", "home", "fax"], DefaultValue = "mobile" },
+                        new StructureField { Code = "phone", Type = T, IsRequired = true, Pattern = PhonePattern },
+                        new StructureField { Code = "primary", Type = B },
+                    ],
+                },
+                new StructureField
+                {
+                    Code = "emails",
+                    Type = C,
+                    Fields =
+                    [
+                        new StructureField { Code = "kind", Type = T, AllowedValues = ["work", "personal"], DefaultValue = "work" },
+                        new StructureField { Code = "email", Type = T, IsRequired = true, Pattern = EmailPattern },
+                        new StructureField { Code = "primary", Type = B },
+                    ],
+                },
+                new StructureField
+                {
+                    Code = "websites",
+                    Type = C,
+                    Fields =
+                    [
+                        new StructureField { Code = "url", Type = T, IsRequired = true, Pattern = UrlPattern },
+                        new StructureField { Code = "description", Type = T },
+                    ],
+                },
+                new StructureField
+                {
+                    Code = "messengers",
+                    Type = C,
+                    Fields =
+                    [
+                        new StructureField
+                        {
+                            Code = "service",
+                            Type = T,
+                            IsRequired = true,
+                            AllowedValues = ["WhatsApp", "Signal", "Telegram", "Teams", "Skype", "Viber", "Messenger", "Slack", "Discord"],
+                        },
+                        new StructureField { Code = "handle", Type = T, IsRequired = true },
+                    ],
+                },
+                new StructureField { Code = "note", Type = T, IsMultiline = true, MetadataField = "note" },
+            ],
+        },
+        new ContentStructure
+        {
+            Name = "struct-partner",
+            Label = new Dictionary<string, string> { ["en"] = "Business partner" },
+            Fields =
+            [
+                new StructureField { Code = "name", Type = T, IsRequired = true, MetadataField = "partner" },
+                new StructureField { Code = "companyId", Type = T, Pattern = CompanyIdPattern },
+                new StructureField { Code = "vatId", Type = T, Pattern = VatIdPattern },
+                new StructureField { Code = "vatPayer", Type = B },
+                new StructureField { Code = "legalForm", Type = T },
+                new StructureField { Code = "registryCourt", Type = T },
+                new StructureField { Code = "fileNumber", Type = T },
+                new StructureField { Code = "establishedOn", Type = D },
+                new StructureField { Code = "registeredCapital", Type = N, Decimals = 2, Digits = 15 },
+                new StructureField { Code = "businessActivities", Type = T, IsMultiline = true },
+                new StructureField { Code = "dataBox", Type = T },
+                new StructureField
+                {
+                    Code = "addresses",
+                    Type = C,
+                    Fields =
+                    [
+                        new StructureField { Code = "description", Type = T },
+                        new StructureField { Code = "street", Type = T, IsRequired = true },
+                        new StructureField { Code = "zip", Type = T },
+                        new StructureField { Code = "city", Type = T, IsRequired = true },
+                        new StructureField { Code = "country", Type = T },
+                    ],
+                },
+                new StructureField
+                {
+                    Code = "persons",
+                    Type = C,
+                    Fields =
+                    [
+                        new StructureField { Code = "fullName", Type = T, IsRequired = true },
+                        new StructureField { Code = "position", Type = T },
+                        new StructureField { Code = "since", Type = D },
+                        new StructureField { Code = "phone", Type = T, Pattern = PhonePattern },
+                        new StructureField { Code = "email", Type = T, Pattern = EmailPattern },
+                    ],
+                },
+                new StructureField
+                {
+                    Code = "phones",
+                    Type = C,
+                    Fields =
+                    [
+                        new StructureField { Code = "kind", Type = T, AllowedValues = ["mobile", "work", "home", "fax"], DefaultValue = "work" },
+                        new StructureField { Code = "phone", Type = T, IsRequired = true, Pattern = PhonePattern },
+                        new StructureField { Code = "primary", Type = B },
+                    ],
+                },
+                new StructureField
+                {
+                    Code = "emails",
+                    Type = C,
+                    Fields =
+                    [
+                        new StructureField { Code = "kind", Type = T, AllowedValues = ["work", "personal"], DefaultValue = "work" },
+                        new StructureField { Code = "email", Type = T, IsRequired = true, Pattern = EmailPattern },
+                        new StructureField { Code = "primary", Type = B },
+                    ],
+                },
+                new StructureField
+                {
+                    Code = "websites",
+                    Type = C,
+                    Fields =
+                    [
+                        new StructureField { Code = "url", Type = T, IsRequired = true, Pattern = UrlPattern },
+                        new StructureField { Code = "description", Type = T },
+                    ],
+                },
                 new StructureField { Code = "note", Type = T, IsMultiline = true, MetadataField = "note" },
             ],
         },

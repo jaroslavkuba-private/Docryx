@@ -43,6 +43,17 @@ public sealed class StructureField
     /// <summary>Text fields only: values offered in a list; empty = free text.</summary>
     public IReadOnlyList<string> AllowedValues { get; init; } = [];
 
+    /// <summary>
+    /// Text fields only: localized names of <see cref="AllowedValues"/> (value → language → text), from
+    /// the <c>structure-fields</c> list entries <c>&lt;field&gt;:&lt;value&gt;</c>, e.g. <c>kind:mobile</c>.
+    /// The stored value stays language-neutral.
+    /// </summary>
+    public IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> AllowedValueNames { get; init; } =
+        new Dictionary<string, IReadOnlyDictionary<string, string>>();
+
+    /// <summary>Text fields only: regular expression the value must match (e.g. an e-mail address), or null.</summary>
+    public string? Pattern { get; init; }
+
     /// <summary>Text fields only: multi-line editor.</summary>
     public bool IsMultiline { get; init; }
 
@@ -85,6 +96,10 @@ public sealed class StructureField
 
     /// <summary>Collections only: the fields of one item.</summary>
     public IReadOnlyList<StructureField> Fields { get; init; } = [];
+
+    /// <summary>Display name of an allowed value in the current UI culture (falls back to the value).</summary>
+    public string ValueDisplayName(string value) =>
+        AllowedValueNames.TryGetValue(value, out var names) ? Localization.Resolve(names, CultureInfo.CurrentUICulture, null) ?? value : value;
 
     /// <summary>Whether the value is computed by <see cref="Formula"/>.</summary>
     public bool IsComputed => !string.IsNullOrWhiteSpace(Formula);

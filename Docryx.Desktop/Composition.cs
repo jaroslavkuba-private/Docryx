@@ -105,6 +105,48 @@ public sealed class Composition
                 },
             },
             FolderId: year.Id), CultureInfo.InvariantCulture);
+
+        // A contact person: structured content with lists of phones, e-mails, websites and messengers.
+        await services.GetRequiredService<StructuredDocumentService>().CreateAsync(DemoUser, new NewStructuredDocument(
+            "Jan Novák (ACME)",
+            "person",
+            new JsonObject
+            {
+                ["titleBefore"] = "Ing.",
+                ["firstName"] = "Jan",
+                ["lastName"] = "Novák",
+                ["position"] = "Purchasing manager",
+                ["company"] = "ACME s.r.o.",
+                ["addresses"] = new JsonArray
+                {
+                    new JsonObject { ["description"] = "home", ["street"] = "Dlouhá 12", ["zip"] = "110 00", ["city"] = "Praha", ["country"] = "CZ" },
+                    new JsonObject { ["description"] = "cottage", ["street"] = "Lipno 45", ["zip"] = "382 78", ["city"] = "Lipno nad Vltavou", ["country"] = "CZ" },
+                },
+                ["phones"] = new JsonArray { new JsonObject { ["kind"] = "mobile", ["phone"] = "+420 777 123 456", ["primary"] = true } },
+                ["emails"] = new JsonArray { new JsonObject { ["kind"] = "work", ["email"] = "jan.novak@acme.example", ["primary"] = true } },
+                ["websites"] = new JsonArray { new JsonObject { ["url"] = "https://www.acme.example" } },
+                ["messengers"] = new JsonArray { new JsonObject { ["service"] = "Signal", ["handle"] = "+420777123456" } },
+            }), CultureInfo.InvariantCulture);
+
+        // A business partner with data from the commercial register, addresses and persons with positions.
+        await services.GetRequiredService<StructuredDocumentService>().CreateAsync(DemoUser, new NewStructuredDocument(
+            "ACME s.r.o.",
+            "partner",
+            new JsonObject
+            {
+                ["name"] = "ACME s.r.o.",
+                ["companyId"] = "12345678",
+                ["vatId"] = "CZ12345678",
+                ["vatPayer"] = true,
+                ["legalForm"] = "s.r.o.",
+                ["registryCourt"] = "Městský soud v Praze",
+                ["fileNumber"] = "C 123456",
+                ["establishedOn"] = "2015-03-01",
+                ["registeredCapital"] = 200000,
+                ["addresses"] = new JsonArray { new JsonObject { ["description"] = "registered office", ["street"] = "Václavské náměstí 1", ["zip"] = "110 00", ["city"] = "Praha", ["country"] = "CZ" } },
+                ["persons"] = new JsonArray { new JsonObject { ["fullName"] = "Ing. Jan Novák", ["position"] = "managing director", ["since"] = "2015-03-01" } },
+                ["emails"] = new JsonArray { new JsonObject { ["email"] = "info@acme.example", ["primary"] = true } },
+            }), CultureInfo.InvariantCulture);
     }
 
     /// <summary>The user used in demo mode (all permissions).</summary>

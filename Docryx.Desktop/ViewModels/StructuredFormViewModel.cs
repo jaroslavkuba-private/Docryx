@@ -148,21 +148,28 @@ public sealed partial class FormBoolean(StructureField field, Action changed) : 
 public sealed partial class FormChoice(StructureField field, Action changed) : FormValue(field, changed)
 {
     [ObservableProperty]
-    private string? selected;
+    private Choice? selected;
 
-    /// <summary>Allowed values; the first entry (empty) clears the value.</summary>
-    public IReadOnlyList<string> Choices { get; } = [string.Empty, .. field.AllowedValues];
-
-    /// <inheritdoc />
-    public override double CellWidth => 120;
+    /// <summary>Allowed values with localized names; the first entry (empty) clears the value.</summary>
+    public IReadOnlyList<Choice> Choices { get; } =
+        [new Choice(string.Empty, string.Empty), .. field.AllowedValues.Select(v => new Choice(v, field.ValueDisplayName(v)))];
 
     /// <inheritdoc />
-    public override JsonNode? ToInput() => Selected ?? string.Empty;
+    public override double CellWidth => 140;
 
     /// <inheritdoc />
-    public override void Load(JsonNode? value) => Selected = StructuredData.ToCanonicalText(Field, value) ?? string.Empty;
+    public override JsonNode? ToInput() => Selected?.Id ?? string.Empty;
 
-    partial void OnSelectedChanged(string? value) => Changed();
+    /// <inheritdoc />
+    public override void Load(JsonNode? value)
+    {
+        var code = StructuredData.ToCanonicalText(Field, value) ?? string.Empty;
+
+        // A stored value that is no longer allowed is still shown (saving reports it).
+        Selected = Choices.FirstOrDefault(c => c.Id == code) ?? new Choice(code, code);
+    }
+
+    partial void OnSelectedChanged(Choice? value) => Changed();
 }
 
 /// <summary>A labelled top-level field of the form.</summary>
@@ -458,6 +465,7 @@ public sealed partial class StructuredFormViewModel : ObservableObject
         StructuredDataProblem.NotAllowed => Text.Format(Strings.Form_NotAllowed, error.Value),
         StructuredDataProblem.TooSmall => Text.Format(Strings.Form_TooSmall, error.Field.MinValue),
         StructuredDataProblem.TooLarge => Text.Format(Strings.Form_TooLarge, error.Field.MaxValue),
+        StructuredDataProblem.InvalidFormat => Text.Format(Strings.Form_InvalidFormat, error.Value),
         StructuredDataProblem.TooManyDecimals => Text.Format(Strings.Form_TooManyDecimals, error.Field.Decimals),
         StructuredDataProblem.TooManyDigits => Text.Format(Strings.Form_TooManyDigits, error.Field.Digits - (error.Field.Decimals ?? 0)),
         _ => Text.Format(Strings.Form_TooManyItems, error.Field.MaxItems),

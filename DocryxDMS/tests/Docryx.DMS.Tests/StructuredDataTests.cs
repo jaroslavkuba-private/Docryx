@@ -238,6 +238,67 @@ public class StructuredDataTests
     }
 
     [Fact]
+    public void Person_contacts_are_checked_against_their_formats()
+    {
+        var person = ConfiguredContentStructureProvider.DefaultStructures.Single(s => s.Name == "struct-person");
+        StructuredData.Check(person);
+        var input = new JsonObject
+        {
+            ["titleBefore"] = "Ing.",
+            ["firstName"] = "Jan",
+            ["lastName"] = "Novák",
+            ["company"] = "ACME s.r.o.",
+            ["phones"] = new JsonArray { new JsonObject { ["phone"] = "+420 777 123 456", ["primary"] = true }, new JsonObject { ["phone"] = "abc" } },
+            ["emails"] = new JsonArray { new JsonObject { ["email"] = "jan.novak@acme.cz" }, new JsonObject { ["email"] = "jan.novak" } },
+            ["websites"] = new JsonArray { new JsonObject { ["url"] = "www.acme.cz" }, new JsonObject { ["url"] = "not a url" } },
+            ["messengers"] = new JsonArray { new JsonObject { ["service"] = "Signal", ["handle"] = "+420777123456" }, new JsonObject { ["service"] = "ICQ", ["handle"] = "1" } },
+        };
+
+        var result = StructuredData.Normalize(person, input, Czech);
+
+        Assert.Equal(
+            ["phones[2].phone", "emails[2].email", "websites[2].url", "messengers[2].service"],
+            result.Errors.Select(e => e.Path));
+        Assert.Equal(StructuredDataProblem.InvalidFormat, result.Errors[0].Problem);
+        Assert.Equal(StructuredDataProblem.NotAllowed, result.Errors[3].Problem);
+        Assert.Equal("mobile", (string?)result.Data["phones"]![0]!["kind"]);
+        Assert.Equal("work", (string?)result.Data["emails"]![0]!["kind"]);
+        Assert.Equal("ACME s.r.o.", StructuredData.ExtractMetadata(person, result.Data)["partner"]);
+    }
+
+    [Fact]
+    public void Partner_has_register_data_addresses_and_persons()
+    {
+        var partner = ConfiguredContentStructureProvider.DefaultStructures.Single(s => s.Name == "struct-partner");
+        StructuredData.Check(partner);
+        var input = new JsonObject
+        {
+            ["name"] = "ACME s.r.o.",
+            ["companyId"] = "1234567",
+            ["vatId"] = "CZ12345678",
+            ["registeredCapital"] = "200 000",
+            ["addresses"] = new JsonArray { new JsonObject { ["description"] = "sídlo", ["street"] = "Václavské náměstí 1", ["zip"] = "110 00", ["city"] = "Praha" } },
+            ["persons"] = new JsonArray { new JsonObject { ["fullName"] = "Jan Novák", ["position"] = "jednatel", ["since"] = "1.1.2020" } },
+        };
+
+        var result = StructuredData.Normalize(partner, input, Czech);
+
+        Assert.Equal("companyId", Assert.Single(result.Errors).Path);
+        Assert.Equal(200000m, (decimal)result.Data["registeredCapital"]!);
+        Assert.Equal("2020-01-01", (string?)result.Data["persons"]![0]!["since"]);
+        Assert.Equal("sídlo", (string?)result.Data["addresses"]![0]!["description"]);
+        Assert.Equal("ACME s.r.o.", StructuredData.ExtractMetadata(partner, result.Data)["partner"]);
+    }
+
+    [Fact]
+    public void Invalid_patterns_are_rejected()
+    {
+        var structure = new ContentStructure { Name = "s", Fields = [new StructureField { Code = "a", Pattern = "([" }] };
+
+        Assert.Throws<InvalidContentStructureException>(() => StructuredData.Check(structure));
+    }
+
+    [Fact]
     public void Empty_data_get_default_values()
     {
         var data = StructuredData.CreateEmpty(Invoice);
@@ -288,19 +349,23 @@ public class StructuredDataTests
         Assert.Equal("1\u00A0200,00", StructuredData.ToDisplay(Invoice.Find("items")!.Fields.Single(f => f.Code == "unitPrice"), data["items"]![0]!["unitPrice"], Czech));
     }
 
-    [Fact]
-    public void Squidex_structure_schema_matches_the_built_in_structure()
+    [Theory]
+    [InlineData("struct-invoice")]
+    [InlineData("struct-person")]
+    [InlineData("struct-partner")]
+    public void Squidex_structure_schema_matches_the_built_in_structure(string name)
     {
-        var json = File.ReadAllText(Path.Combine(RepoRoot(), "DocryxDMS", "squidex", "structures", "struct-invoice.schema.json"));
+        var builtIn = ConfiguredContentStructureProvider.DefaultStructures.Single(s => s.Name == name);
+        var json = File.ReadAllText(Path.Combine(RepoRoot(), "DocryxDMS", "squidex", "structures", name + ".schema.json"));
         var schema = JsonConvert.DeserializeObject<global::Squidex.ClientLibrary.SchemaDto>(json,
             new JsonSerializerSettings { ContractResolver = new CamelCasePropertyNamesContractResolver() })!;
 
         var fromSquidex = SquidexContentStructureProvider.ToStructure(schema);
 
         StructuredData.Check(fromSquidex);
-        AssertSame(Invoice.Fields, fromSquidex.Fields);
+        AssertSame(builtIn.Fields, fromSquidex.Fields);
         var labels = ConfiguredReferenceDataProvider.DefaultStructureFields.Select(f => f.Code).ToHashSet();
-        Assert.All(Invoice.Fields.Concat(Invoice.Fields.SelectMany(f => f.Fields)), f => Assert.Contains(f.Code, labels));
+        Assert.All(builtIn.Fields.Concat(builtIn.Fields.SelectMany(f => f.Fields)), f => Assert.Contains(f.Code, labels));
 
         static void AssertSame(IReadOnlyList<StructureField> expected, IReadOnlyList<StructureField> actual)
         {
@@ -318,6 +383,7 @@ public class StructuredDataTests
                 Assert.Equal(e.MaxValue, a.MaxValue);
                 Assert.Equal(e.Decimals, a.Decimals);
                 Assert.Equal(e.Digits, a.Digits);
+                Assert.Equal(e.Pattern, a.Pattern);
                 AssertSame(e.Fields, a.Fields);
             }
         }

@@ -29,7 +29,13 @@
     </DataTemplate>
     <DataTemplate DataType="vm:FormChoice">
       <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding Selected}" vm:FormFocus.OnLoad="{Binding FocusOnLoad}" HorizontalAlignment="Stretch"
-                Classes.error="{Binding HasError}" ToolTip.Tip="{Binding Error}" />
+                Classes.error="{Binding HasError}" ToolTip.Tip="{Binding Error}">
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:Choice">
+            <TextBlock Text="{Binding Label}" />
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
     </DataTemplate>
 
     <!-- Top-level field: label + editor. -->

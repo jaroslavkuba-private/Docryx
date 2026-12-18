@@ -28,6 +28,9 @@ public enum StructuredDataProblem
     /// <summary>The collection has more items than allowed.</summary>
     TooManyItems,
 
+    /// <summary>The text does not have the required format (pattern), e.g. an e-mail address.</summary>
+    InvalidFormat,
+
     /// <summary>The number has more decimal places than allowed.</summary>
     TooManyDecimals,
 
@@ -148,6 +151,18 @@ public static class StructuredData
             if (field.Type != StructureFieldType.Number && (field.Decimals is not null || field.Digits is not null))
             {
                 Fail(structure, $"field '{field.Code}' has decimals or digits but is not a number.");
+            }
+
+            if (field.Pattern is { Length: > 0 } pattern)
+            {
+                try
+                {
+                    _ = new System.Text.RegularExpressions.Regex(pattern);
+                }
+                catch (ArgumentException)
+                {
+                    Fail(structure, $"field '{field.Code}': pattern '{pattern}' is not a valid regular expression.");
+                }
             }
 
             if (field.Decimals is < 0 or > 10)
@@ -464,6 +479,13 @@ public static class StructuredData
         if (field.Type == StructureFieldType.Text && field.AllowedValues.Count > 0 && !field.AllowedValues.Contains(canonical, StringComparer.Ordinal))
         {
             errors.Add(new StructuredDataError(path, field, StructuredDataProblem.NotAllowed, canonical, item));
+            return;
+        }
+
+        if (field.Type == StructureFieldType.Text && !string.IsNullOrEmpty(field.Pattern) &&
+            !System.Text.RegularExpressions.Regex.IsMatch(canonical, field.Pattern, System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1)))
+        {
+            errors.Add(new StructuredDataError(path, field, StructuredDataProblem.InvalidFormat, canonical, item));
             return;
         }
 

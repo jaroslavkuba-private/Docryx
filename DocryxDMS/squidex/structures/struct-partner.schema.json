@@ -1,0 +1,330 @@
+{
+  "name": "struct-partner",
+  "type": "Default",
+  "isPublished": true,
+  "properties": {
+    "label": "Business partner",
+    "hints": "DocryxDMS content structure of a business partner: name, company id (IČO), VAT id (DIČ), commercial register data, addresses, persons and their positions, contacts. Labels are translated in the structure-fields list."
+  },
+  "fields": [
+    {
+      "name": "name",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Name",
+        "isRequired": true,
+        "tags": [
+          "metadata:partner"
+        ]
+      }
+    },
+    {
+      "name": "companyId",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Company ID",
+        "pattern": "^[0-9]{8}$"
+      }
+    },
+    {
+      "name": "vatId",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "VAT ID",
+        "pattern": "^[A-Z]{2}[0-9A-Z]{2,12}$"
+      }
+    },
+    {
+      "name": "vatPayer",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Boolean",
+        "label": "VAT payer"
+      }
+    },
+    {
+      "name": "legalForm",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Legal form"
+      }
+    },
+    {
+      "name": "registryCourt",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Registry court"
+      }
+    },
+    {
+      "name": "fileNumber",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "File number"
+      }
+    },
+    {
+      "name": "establishedOn",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "DateTime",
+        "label": "Established on",
+        "editor": "Date"
+      }
+    },
+    {
+      "name": "registeredCapital",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Number",
+        "label": "Registered capital",
+        "tags": [
+          "decimals:2",
+          "digits:15"
+        ]
+      }
+    },
+    {
+      "name": "businessActivities",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Business activities",
+        "editor": "TextArea"
+      }
+    },
+    {
+      "name": "dataBox",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Data box ID"
+      }
+    },
+    {
+      "name": "addresses",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Array",
+        "label": "Addresses"
+      },
+      "nested": [
+        {
+          "name": "description",
+          "properties": {
+            "fieldType": "String",
+            "label": "Description"
+          }
+        },
+        {
+          "name": "street",
+          "properties": {
+            "fieldType": "String",
+            "label": "Street",
+            "isRequired": true
+          }
+        },
+        {
+          "name": "zip",
+          "properties": {
+            "fieldType": "String",
+            "label": "Postal code"
+          }
+        },
+        {
+          "name": "city",
+          "properties": {
+            "fieldType": "String",
+            "label": "City",
+            "isRequired": true
+          }
+        },
+        {
+          "name": "country",
+          "properties": {
+            "fieldType": "String",
+            "label": "Country"
+          }
+        }
+      ]
+    },
+    {
+      "name": "persons",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Array",
+        "label": "Persons"
+      },
+      "nested": [
+        {
+          "name": "fullName",
+          "properties": {
+            "fieldType": "String",
+            "label": "Name",
+            "isRequired": true
+          }
+        },
+        {
+          "name": "position",
+          "properties": {
+            "fieldType": "String",
+            "label": "Position"
+          }
+        },
+        {
+          "name": "since",
+          "properties": {
+            "fieldType": "DateTime",
+            "label": "Since",
+            "editor": "Date"
+          }
+        },
+        {
+          "name": "phone",
+          "properties": {
+            "fieldType": "String",
+            "label": "Phone",
+            "pattern": "^\\+?[0-9][0-9 ()/.-]{4,24}$"
+          }
+        },
+        {
+          "name": "email",
+          "properties": {
+            "fieldType": "String",
+            "label": "E-mail",
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+          }
+        }
+      ]
+    },
+    {
+      "name": "phones",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Array",
+        "label": "Phones"
+      },
+      "nested": [
+        {
+          "name": "kind",
+          "properties": {
+            "fieldType": "String",
+            "label": "Type",
+            "defaultValue": "work",
+            "allowedValues": [
+              "mobile",
+              "work",
+              "home",
+              "fax"
+            ],
+            "editor": "Dropdown"
+          }
+        },
+        {
+          "name": "phone",
+          "properties": {
+            "fieldType": "String",
+            "label": "Phone",
+            "isRequired": true,
+            "pattern": "^\\+?[0-9][0-9 ()/.-]{4,24}$"
+          }
+        },
+        {
+          "name": "primary",
+          "properties": {
+            "fieldType": "Boolean",
+            "label": "Primary"
+          }
+        }
+      ]
+    },
+    {
+      "name": "emails",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Array",
+        "label": "E-mails"
+      },
+      "nested": [
+        {
+          "name": "kind",
+          "properties": {
+            "fieldType": "String",
+            "label": "Type",
+            "defaultValue": "work",
+            "allowedValues": [
+              "work",
+              "personal"
+            ],
+            "editor": "Dropdown"
+          }
+        },
+        {
+          "name": "email",
+          "properties": {
+            "fieldType": "String",
+            "label": "E-mail",
+            "isRequired": true,
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+          }
+        },
+        {
+          "name": "primary",
+          "properties": {
+            "fieldType": "Boolean",
+            "label": "Primary"
+          }
+        }
+      ]
+    },
+    {
+      "name": "websites",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Array",
+        "label": "Websites"
+      },
+      "nested": [
+        {
+          "name": "url",
+          "properties": {
+            "fieldType": "String",
+            "label": "Address (URL)",
+            "isRequired": true,
+            "pattern": "^(https?://)?[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+(/\\S*)?$"
+          }
+        },
+        {
+          "name": "description",
+          "properties": {
+            "fieldType": "String",
+            "label": "Description"
+          }
+        }
+      ]
+    },
+    {
+      "name": "note",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Note",
+        "tags": [
+          "metadata:note"
+        ],
+        "editor": "TextArea"
+      }
+    }
+  ],
+  "fieldsInLists": [
+    "name",
+    "companyId",
+    "vatId"
+  ]
+}

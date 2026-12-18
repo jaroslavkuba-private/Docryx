@@ -18,12 +18,17 @@ flowchart LR
 A content structure is a Squidex schema named `struct-*` (for example
 [`struct-invoice`](../squidex/structures/struct-invoice.schema.json)). It only *defines* the data; no
 Squidex content items are written to it. A document type names its structure in the
-`contentStructure` field of `document-types`; the starter types `invoice-issued` and
-`invoice-received` use `struct-invoice`.
+`contentStructure` field of `document-types`.
+
+| Starter structure | Document types | Content |
+| --- | --- | --- |
+| [`struct-invoice`](../squidex/structures/struct-invoice.schema.json) | `invoice-issued`, `invoice-received` | Partner, dates, VS, currency, items (quantity × price, VAT) and totals. |
+| [`struct-person`](../squidex/structures/struct-person.schema.json) | `person` | Titles, first and last name, position, company; lists of addresses (free description, street, postal code, city, country), phones, e-mails, websites and messengers. |
+| [`struct-partner`](../squidex/structures/struct-partner.schema.json) | `partner` | Name, IČO, DIČ, VAT payer, legal form, registry court and file number, established on, registered capital, business activities, data box; lists of addresses, persons with their positions, phones, e-mails and websites. |
 
 | Squidex field | Structure field | Form editor |
 | --- | --- | --- |
-| String | text | text box; `TextArea` editor = multi-line; `allowedValues` = drop-down |
+| String | text | text box; `TextArea` editor = multi-line; `allowedValues` = drop-down; `pattern` = required format (e.g. e-mail, IČO) |
 | Number | number (`minValue`, `maxValue`, tags `decimals:`, `digits:`) | right-aligned text box, typed in the user's culture (`1 200,50`) |
 | DateTime | date (stored `yyyy-MM-dd`) | calendar picker |
 | Boolean | yes/no | check box |
@@ -34,6 +39,8 @@ Squidex content items are written to it. A document type names its structure in 
 - `isRequired` makes a value required; on a collection it requires at least one item.
 - `defaultValue` fills a value that is missing (new data, new item); a value cleared by the user stays empty.
 - Hidden fields are ignored.
+- Drop-down values are stored as language-neutral codes (`mobile`); their names come from
+  `structure-fields` entries `<field>:<value>` (`kind:mobile` → *Mobil*), falling back to the code.
 - Labels come from the `structure-fields` list (code = field name, **localized** `name`), falling back
   to the Squidex field label and then to the field name.
 

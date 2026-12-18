@@ -557,4 +557,7 @@
   <data name="Form_TooManyDigits" xml:space="preserve">
     <value>at most {0} digits before the decimal point</value>
   </data>
+  <data name="Form_InvalidFormat" xml:space="preserve">
+    <value>'{0}' has a wrong format</value>
+  </data>
 </root>

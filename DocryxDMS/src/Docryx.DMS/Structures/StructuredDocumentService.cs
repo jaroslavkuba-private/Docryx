@@ -173,6 +173,11 @@ public sealed class StructuredDocumentService(
                 ? item.Name
                 : field.Name,
             AllowedValues = field.AllowedValues,
+            AllowedValueNames = field.AllowedValues
+                .Select(v => (Value: v, Item: labels.FirstOrDefault(l => string.Equals(l.Code, $"{field.Code}:{v}", StringComparison.Ordinal))))
+                .Where(x => x.Item is { Name.Count: > 0 })
+                .ToDictionary(x => x.Value, x => (IReadOnlyDictionary<string, string>)x.Item!.Name, StringComparer.Ordinal),
+            Pattern = field.Pattern,
             IsMultiline = field.IsMultiline,
             MinValue = field.MinValue,
             MaxValue = field.MaxValue,

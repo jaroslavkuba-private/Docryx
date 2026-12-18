@@ -109,6 +109,7 @@ public sealed class SquidexContentStructureProvider(
             Formula = Tag(FormulaTag),
             MetadataField = Tag(MetadataTag),
             AllowedValues = (properties as StringFieldPropertiesDto)?.AllowedValues ?? [],
+            Pattern = (properties as StringFieldPropertiesDto)?.Pattern is { Length: > 0 } pattern ? pattern : null,
             IsMultiline = properties is StringFieldPropertiesDto { Editor: StringFieldEditor.TextArea },
             MinValue = (properties as NumberFieldPropertiesDto)?.MinValue is { } min ? (decimal)min : null,
             MaxValue = (properties as NumberFieldPropertiesDto)?.MaxValue is { } max ? (decimal)max : null,

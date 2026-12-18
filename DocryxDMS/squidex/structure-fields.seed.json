@@ -520,6 +520,1072 @@
           "iv": true
         }
       }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "titleBefore"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "titleBefore"
+        },
+        "name": {
+          "en": "Title before name",
+          "cs": "Titul před jménem"
+        },
+        "sortOrder": {
+          "iv": 210
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "firstName"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "firstName"
+        },
+        "name": {
+          "en": "First name",
+          "cs": "Jméno"
+        },
+        "sortOrder": {
+          "iv": 220
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "lastName"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "lastName"
+        },
+        "name": {
+          "en": "Last name",
+          "cs": "Příjmení"
+        },
+        "sortOrder": {
+          "iv": 230
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "titleAfter"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "titleAfter"
+        },
+        "name": {
+          "en": "Title after name",
+          "cs": "Titul za jménem"
+        },
+        "sortOrder": {
+          "iv": 240
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "position"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "position"
+        },
+        "name": {
+          "en": "Position",
+          "cs": "Funkce"
+        },
+        "sortOrder": {
+          "iv": 250
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "company"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "company"
+        },
+        "name": {
+          "en": "Company",
+          "cs": "Firma"
+        },
+        "sortOrder": {
+          "iv": 260
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "phones"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "phones"
+        },
+        "name": {
+          "en": "Phones",
+          "cs": "Telefony"
+        },
+        "sortOrder": {
+          "iv": 270
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "kind"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "kind"
+        },
+        "name": {
+          "en": "Type",
+          "cs": "Typ"
+        },
+        "sortOrder": {
+          "iv": 280
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "phone"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "phone"
+        },
+        "name": {
+          "en": "Phone",
+          "cs": "Telefon"
+        },
+        "sortOrder": {
+          "iv": 290
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "primary"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "primary"
+        },
+        "name": {
+          "en": "Primary",
+          "cs": "Hlavní"
+        },
+        "sortOrder": {
+          "iv": 300
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "emails"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "emails"
+        },
+        "name": {
+          "en": "E-mails",
+          "cs": "E-maily"
+        },
+        "sortOrder": {
+          "iv": 310
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "email"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "email"
+        },
+        "name": {
+          "en": "E-mail",
+          "cs": "E-mail"
+        },
+        "sortOrder": {
+          "iv": 320
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "websites"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "websites"
+        },
+        "name": {
+          "en": "Websites",
+          "cs": "Weby"
+        },
+        "sortOrder": {
+          "iv": 330
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "url"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "url"
+        },
+        "name": {
+          "en": "Address (URL)",
+          "cs": "Adresa (URL)"
+        },
+        "sortOrder": {
+          "iv": 340
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "messengers"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "messengers"
+        },
+        "name": {
+          "en": "Messengers",
+          "cs": "Komunikátory"
+        },
+        "sortOrder": {
+          "iv": 350
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "service"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "service"
+        },
+        "name": {
+          "en": "Service",
+          "cs": "Služba"
+        },
+        "sortOrder": {
+          "iv": 360
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "handle"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "handle"
+        },
+        "name": {
+          "en": "User / number",
+          "cs": "Uživatel / číslo"
+        },
+        "sortOrder": {
+          "iv": 370
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "kind:mobile"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "kind:mobile"
+        },
+        "name": {
+          "en": "Mobile",
+          "cs": "Mobil"
+        },
+        "sortOrder": {
+          "iv": 380
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "kind:work"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "kind:work"
+        },
+        "name": {
+          "en": "Work",
+          "cs": "Práce"
+        },
+        "sortOrder": {
+          "iv": 390
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "kind:home"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "kind:home"
+        },
+        "name": {
+          "en": "Home",
+          "cs": "Domů"
+        },
+        "sortOrder": {
+          "iv": 400
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "kind:fax"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "kind:fax"
+        },
+        "name": {
+          "en": "Fax",
+          "cs": "Fax"
+        },
+        "sortOrder": {
+          "iv": 410
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "kind:personal"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "kind:personal"
+        },
+        "name": {
+          "en": "Personal",
+          "cs": "Osobní"
+        },
+        "sortOrder": {
+          "iv": 420
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "addresses"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "addresses"
+        },
+        "name": {
+          "en": "Addresses",
+          "cs": "Adresy"
+        },
+        "sortOrder": {
+          "iv": 430
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "street"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "street"
+        },
+        "name": {
+          "en": "Street",
+          "cs": "Ulice"
+        },
+        "sortOrder": {
+          "iv": 440
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "zip"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "zip"
+        },
+        "name": {
+          "en": "Postal code",
+          "cs": "PSČ"
+        },
+        "sortOrder": {
+          "iv": 450
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "city"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "city"
+        },
+        "name": {
+          "en": "City",
+          "cs": "Město"
+        },
+        "sortOrder": {
+          "iv": 460
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "country"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "country"
+        },
+        "name": {
+          "en": "Country",
+          "cs": "Stát"
+        },
+        "sortOrder": {
+          "iv": 470
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "name"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "name"
+        },
+        "name": {
+          "en": "Name",
+          "cs": "Název"
+        },
+        "sortOrder": {
+          "iv": 480
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "companyId"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "companyId"
+        },
+        "name": {
+          "en": "Company ID",
+          "cs": "IČO"
+        },
+        "sortOrder": {
+          "iv": 490
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "vatId"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "vatId"
+        },
+        "name": {
+          "en": "VAT ID",
+          "cs": "DIČ"
+        },
+        "sortOrder": {
+          "iv": 500
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "vatPayer"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "vatPayer"
+        },
+        "name": {
+          "en": "VAT payer",
+          "cs": "Plátce DPH"
+        },
+        "sortOrder": {
+          "iv": 510
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "legalForm"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "legalForm"
+        },
+        "name": {
+          "en": "Legal form",
+          "cs": "Právní forma"
+        },
+        "sortOrder": {
+          "iv": 520
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "registryCourt"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "registryCourt"
+        },
+        "name": {
+          "en": "Registry court",
+          "cs": "Rejstříkový soud"
+        },
+        "sortOrder": {
+          "iv": 530
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "fileNumber"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "fileNumber"
+        },
+        "name": {
+          "en": "File number",
+          "cs": "Spisová značka"
+        },
+        "sortOrder": {
+          "iv": 540
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "establishedOn"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "establishedOn"
+        },
+        "name": {
+          "en": "Established on",
+          "cs": "Datum vzniku"
+        },
+        "sortOrder": {
+          "iv": 550
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "registeredCapital"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "registeredCapital"
+        },
+        "name": {
+          "en": "Registered capital",
+          "cs": "Základní kapitál"
+        },
+        "sortOrder": {
+          "iv": 560
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "businessActivities"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "businessActivities"
+        },
+        "name": {
+          "en": "Business activities",
+          "cs": "Předmět podnikání"
+        },
+        "sortOrder": {
+          "iv": 570
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "dataBox"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "dataBox"
+        },
+        "name": {
+          "en": "Data box ID",
+          "cs": "Datová schránka"
+        },
+        "sortOrder": {
+          "iv": 580
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "persons"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "persons"
+        },
+        "name": {
+          "en": "Persons",
+          "cs": "Osoby"
+        },
+        "sortOrder": {
+          "iv": 590
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "fullName"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "fullName"
+        },
+        "name": {
+          "en": "Name",
+          "cs": "Jméno a příjmení"
+        },
+        "sortOrder": {
+          "iv": 600
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "since"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "since"
+        },
+        "name": {
+          "en": "Since",
+          "cs": "Od"
+        },
+        "sortOrder": {
+          "iv": 610
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
     }
   ]
 }
