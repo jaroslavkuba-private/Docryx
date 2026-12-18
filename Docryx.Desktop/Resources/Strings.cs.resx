@@ -215,7 +215,7 @@
     <value>Všechny dokumenty</value>
   </data>
   <data name="Folders_Name" xml:space="preserve">
-    <value>Název složky</value>
+    <value>Název podsložky vybrané složky</value>
   </data>
   <data name="Folders_New" xml:space="preserve">
     <value>Nová složka</value>
@@ -247,14 +247,8 @@
   <data name="Error_FolderNameTaken" xml:space="preserve">
     <value>Složka s názvem {0} tu už existuje.</value>
   </data>
-  <data name="Tags_All" xml:space="preserve">
-    <value>Všechny štítky</value>
-  </data>
   <data name="Metadata_Folder" xml:space="preserve">
     <value>Složka</value>
-  </data>
-  <data name="Metadata_Tags" xml:space="preserve">
-    <value>Štítky</value>
   </data>
   <data name="Metadata_AddField" xml:space="preserve">
     <value>Přidat pole</value>
@@ -306,5 +300,50 @@
   </data>
   <data name="Error_UnknownRole" xml:space="preserve">
     <value>Role {0} neexistuje (schéma access-roles ve Squidexu).</value>
+  </data>
+  <data name="Pin_Pin" xml:space="preserve">
+    <value>PIN</value>
+  </data>
+  <data name="Pin_SignIn" xml:space="preserve">
+    <value>Přihlásit PINem</value>
+  </data>
+  <data name="Pin_Forget" xml:space="preserve">
+    <value>Zapomenout PIN</value>
+  </data>
+  <data name="Pin_New" xml:space="preserve">
+    <value>PIN pro příští přihlášení (nepovinné, 4–12 číslic)</value>
+  </data>
+  <data name="Pin_Invalid" xml:space="preserve">
+    <value>PIN musí mít 4 až 12 číslic.</value>
+  </data>
+  <data name="Pin_Wrong" xml:space="preserve">
+    <value>Špatný PIN. Zbývající pokusy: {0}.</value>
+  </data>
+  <data name="Pin_Removed" xml:space="preserve">
+    <value>Příliš mnoho špatných PINů. PIN byl smazán, přihlas se tajným klíčem.</value>
+  </data>
+  <data name="Pin_Forgotten" xml:space="preserve">
+    <value>PIN byl z tohoto počítače odstraněn.</value>
+  </data>
+  <data name="SignIn_OrSecret" xml:space="preserve">
+    <value>nebo se přihlas tajným klíčem:</value>
+  </data>
+  <data name="Metadata_Keywords" xml:space="preserve">
+    <value>Klíčová slova</value>
+  </data>
+  <data name="Keywords_Placeholder" xml:space="preserve">
+    <value>Napište klíčové slovo a stiskněte Enter</value>
+  </data>
+  <data name="Keywords_Remove" xml:space="preserve">
+    <value>Odebrat klíčové slovo</value>
+  </data>
+  <data name="Keywords_Pick" xml:space="preserve">
+    <value>Přidat toto klíčové slovo</value>
+  </data>
+  <data name="Keywords_TooLong" xml:space="preserve">
+    <value>Klíčové slovo může mít nejvýše {0} znaků.</value>
+  </data>
+  <data name="Search_Placeholder" xml:space="preserve">
+    <value>Hledat v názvech a klíčových slovech</value>
   </data>
 </root>

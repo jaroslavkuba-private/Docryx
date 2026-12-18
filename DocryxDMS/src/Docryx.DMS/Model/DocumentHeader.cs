@@ -28,8 +28,14 @@ public sealed class DocumentHeader
     /// <summary>Folder of the document (denormalized from the metadata entry), or null for the root.</summary>
     public string? FolderId { get; init; }
 
-    /// <summary>Tag codes (denormalized from the metadata entry).</summary>
-    public IReadOnlyList<string> Tags { get; init; } = [];
+    /// <summary>Keywords (denormalized from the metadata entry).</summary>
+    public IReadOnlyList<string> Keywords { get; init; } = [];
+
+    /// <summary>
+    /// Title and keywords folded for searching (lower case, no diacritics; see <see cref="SearchFolding"/>).
+    /// Maintained by the repository.
+    /// </summary>
+    public string SearchKey { get; init; } = string.Empty;
 
     /// <summary>Rights on the document (denormalized from the metadata entry), used to filter lists.</summary>
     public IReadOnlyList<global::Docryx.AD.Access.AccessEntry> Access { get; init; } = [];

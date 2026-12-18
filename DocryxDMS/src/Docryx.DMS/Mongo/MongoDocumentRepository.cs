@@ -1,5 +1,7 @@
 using Docryx.DMS.Abstractions;
 using Docryx.DMS.Model;
+using System.Text.RegularExpressions;
+using MongoDB.Bson;
 using MongoDB.Driver;
 
 namespace Docryx.DMS.Mongo;
@@ -46,7 +48,8 @@ public sealed class MongoDocumentRepository(MongoContext context) : IDocumentRep
             .Set(d => d.DocumentType, version.DocumentType)
             .Set(d => d.IsDeleted, version.IsDeleted)
             .Set(d => d.FolderId, version.FolderId)
-            .Set(d => d.Tags, version.Tags)
+            .Set(d => d.Keywords, version.Keywords)
+            .Set(d => d.SearchKey, SearchFolding.Key(version.Title, version.Keywords))
             .Set(d => d.Access, version.Access)
             .Set(d => d.ModifiedAt, version.CreatedAt)
             .Set(d => d.ModifiedBy, version.CreatedBy);
@@ -74,9 +77,10 @@ public sealed class MongoDocumentRepository(MongoContext context) : IDocumentRep
             filters.Add(query.FolderId.Length == 0 ? f.Eq(d => d.FolderId, null) : f.Eq(d => d.FolderId, query.FolderId));
         }
 
-        if (query.Tag is not null)
+        if (!string.IsNullOrWhiteSpace(query.Search))
         {
-            filters.Add(f.AnyEq(d => d.Tags, query.Tag));
+            // "Contains" on the folded title and keywords (case and diacritics ignored).
+            filters.Add(f.Regex(d => d.SearchKey, new BsonRegularExpression(Regex.Escape(SearchFolding.Fold(query.Search)))));
         }
 
         return await context.Documents.Find(filters.Count == 0 ? f.Empty : f.And(filters))
@@ -84,6 +88,14 @@ public sealed class MongoDocumentRepository(MongoContext context) : IDocumentRep
             .Skip(query.Skip)
             .Limit(query.Take)
             .ToListAsync(ct);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<string>> GetKeywordsAsync(CancellationToken ct = default)
+    {
+        var words = await (await context.Documents.DistinctAsync<string>(
+            "Tags", Builders<DocumentHeader>.Filter.Ne(d => d.IsDeleted, true), cancellationToken: ct)).ToListAsync(ct);
+        return words.Order(StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
     /// <inheritdoc />

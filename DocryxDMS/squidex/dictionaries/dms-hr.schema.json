@@ -180,8 +180,8 @@
       "partitioning": "invariant",
       "properties": {
         "fieldType": "Tags",
-        "label": "Tags",
-        "hints": "Tag codes (tags schema)."
+        "label": "Keywords",
+        "hints": "Free keywords for finding the document (multi-word allowed)."
       }
     },
     {

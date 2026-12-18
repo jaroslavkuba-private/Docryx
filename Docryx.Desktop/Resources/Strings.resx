@@ -216,7 +216,7 @@
     <value>All documents</value>
   </data>
   <data name="Folders_Name" xml:space="preserve">
-    <value>Folder name</value>
+    <value>Name of a subfolder of the selected one</value>
   </data>
   <data name="Folders_New" xml:space="preserve">
     <value>New folder</value>
@@ -248,14 +248,8 @@
   <data name="Error_FolderNameTaken" xml:space="preserve">
     <value>A folder named {0} already exists here.</value>
   </data>
-  <data name="Tags_All" xml:space="preserve">
-    <value>All tags</value>
-  </data>
   <data name="Metadata_Folder" xml:space="preserve">
     <value>Folder</value>
-  </data>
-  <data name="Metadata_Tags" xml:space="preserve">
-    <value>Tags</value>
   </data>
   <data name="Metadata_AddField" xml:space="preserve">
     <value>Add field</value>
@@ -307,5 +301,50 @@
   </data>
   <data name="Error_UnknownRole" xml:space="preserve">
     <value>Role {0} does not exist (Squidex schema access-roles).</value>
+  </data>
+  <data name="Pin_Pin" xml:space="preserve">
+    <value>PIN</value>
+  </data>
+  <data name="Pin_SignIn" xml:space="preserve">
+    <value>Sign in with PIN</value>
+  </data>
+  <data name="Pin_Forget" xml:space="preserve">
+    <value>Forget PIN</value>
+  </data>
+  <data name="Pin_New" xml:space="preserve">
+    <value>PIN for next time (optional, 4–12 digits)</value>
+  </data>
+  <data name="Pin_Invalid" xml:space="preserve">
+    <value>The PIN must have 4 to 12 digits.</value>
+  </data>
+  <data name="Pin_Wrong" xml:space="preserve">
+    <value>Wrong PIN. Attempts left: {0}.</value>
+  </data>
+  <data name="Pin_Removed" xml:space="preserve">
+    <value>Wrong PIN too many times. The PIN was removed; sign in with the client secret.</value>
+  </data>
+  <data name="Pin_Forgotten" xml:space="preserve">
+    <value>The PIN was removed from this computer.</value>
+  </data>
+  <data name="SignIn_OrSecret" xml:space="preserve">
+    <value>or sign in with the client secret:</value>
+  </data>
+  <data name="Metadata_Keywords" xml:space="preserve">
+    <value>Keywords</value>
+  </data>
+  <data name="Keywords_Placeholder" xml:space="preserve">
+    <value>Type a keyword and press Enter</value>
+  </data>
+  <data name="Keywords_Remove" xml:space="preserve">
+    <value>Remove keyword</value>
+  </data>
+  <data name="Keywords_Pick" xml:space="preserve">
+    <value>Add this keyword</value>
+  </data>
+  <data name="Keywords_TooLong" xml:space="preserve">
+    <value>A keyword can have at most {0} characters.</value>
+  </data>
+  <data name="Search_Placeholder" xml:space="preserve">
+    <value>Search in titles and keywords</value>
   </data>
 </root>

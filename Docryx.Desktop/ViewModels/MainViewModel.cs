@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Docryx.AD;
 using Docryx.AD.Access;
+using Docryx.AD.Local;
 using Docryx.Desktop.Resources;
 using Docryx.DMS;
 using Docryx.DMS.Model;
@@ -31,8 +32,12 @@ public sealed record DocumentRow(DocumentHeader Header, string TypeName)
 }
 
 /// <summary>Node of the folder tree; the first node (id null) stands for all documents.</summary>
-public sealed class FolderNode(string? id, string name)
+public sealed partial class FolderNode(string? id, string name) : ObservableObject
 {
+    /// <summary>Whether the subfolders are shown (all expanded at first).</summary>
+    [ObservableProperty]
+    private bool isExpanded = true;
+
     /// <summary>Folder id, or null for "all documents".</summary>
     public string? Id { get; } = id;
 
@@ -43,26 +48,13 @@ public sealed class FolderNode(string? id, string name)
     public ObservableCollection<FolderNode> Children { get; } = [];
 }
 
-/// <summary>Choice in a flat list (folder path or tag), with null/empty meaning "none" or "all".</summary>
-/// <param name="Id">Folder id or tag code.</param>
+/// <summary>Choice in a flat list (e.g. folder path), with null/empty meaning "none" or "all".</summary>
+/// <param name="Id">Folder id or other code.</param>
 /// <param name="Label">Localized label or path.</param>
 public sealed record Choice(string? Id, string Label)
 {
     /// <inheritdoc />
     public override string ToString() => Label;
-}
-
-/// <summary>Tag offered on the selected document.</summary>
-public sealed partial class TagChoice(string code, string label, bool isChecked) : ObservableObject
-{
-    [ObservableProperty]
-    private bool isChecked = isChecked;
-
-    /// <summary>Tag code.</summary>
-    public string Code { get; } = code;
-
-    /// <summary>Localized label including the parent tag, e.g. "Stav / Uhrazeno".</summary>
-    public string Label { get; } = label;
 }
 
 /// <summary>Editable right on the selected document.</summary>
@@ -121,7 +113,6 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
     private DocumentService? service;
     private DocryxUser? user;
     private ReferenceCatalog? types;
-    private ReferenceCatalog? tags;
     private ReferenceCatalog? fieldLabels;
     private FolderTree? folderTree;
     private string? loadedFolderId;
@@ -131,7 +122,24 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
     private bool isSignedIn;
 
     [ObservableProperty]
-    private string clientId = string.Empty;
+    [NotifyPropertyChangedFor(nameof(HasPin))]
+    private string clientId = LocalStore.LastClientId ?? string.Empty;
+
+    [ObservableProperty]
+    private string pin = string.Empty;
+
+    [ObservableProperty]
+    private string newPin = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPin))]
+    private int pinVersion;
+
+    /// <summary>Remembered user and PIN on this computer.</summary>
+    private static LocalSignInStore LocalStore { get; } = LocalSignInStore.ForCurrentUser();
+
+    /// <summary>Whether the typed client can sign in with a PIN on this computer.</summary>
+    public bool HasPin => PinVersion >= 0 && LocalStore.HasPin(ClientId);
 
     [ObservableProperty]
     private string clientSecret = string.Empty;
@@ -155,7 +163,13 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
     private string folderName = string.Empty;
 
     [ObservableProperty]
-    private Choice? tagFilter;
+    private string searchText = string.Empty;
+
+    [ObservableProperty]
+    private string keywordText = string.Empty;
+
+    private CancellationTokenSource? searchDelay;
+    private IReadOnlyList<string> allKeywords = [];
 
     [ObservableProperty]
     private Choice? documentFolder;
@@ -193,14 +207,14 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
     /// <summary>Folder tree; the first node shows all documents.</summary>
     public ObservableCollection<FolderNode> Folders { get; } = [];
 
-    /// <summary>Tag filter of the document list (first entry = all tags).</summary>
-    public ObservableCollection<Choice> TagFilters { get; } = [];
-
     /// <summary>Folders a document can be moved to (first entry = no folder).</summary>
     public ObservableCollection<Choice> FolderChoices { get; } = [];
 
-    /// <summary>Tags offered on the selected document.</summary>
-    public ObservableCollection<TagChoice> TagChoices { get; } = [];
+    /// <summary>Keywords of the selected document as edited (shown as chips).</summary>
+    public ObservableCollection<string> Keywords { get; } = [];
+
+    /// <summary>Keywords used on documents, offered for a quick add.</summary>
+    public ObservableCollection<string> KnownKeywords { get; } = [];
 
     /// <summary>Known metadata fields (Squidex <c>metadata-fields</c>) that can be added to the selected document.</summary>
     public ObservableCollection<ReferenceItem> MoreFields { get; } = [];
@@ -239,11 +253,58 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
     [RelayCommand]
     private Task SignInAsync() => RunAsync(async () =>
     {
-        var services = composition.CreateConnected();
-        var authenticated = await services.GetRequiredService<IDocryxAuthenticator>()
-            .AuthenticateAsync(new DocryxCredentials(ClientId, ClientSecret));
+        if (NewPin.Length > 0 && !LocalSignInStore.IsValidPin(NewPin))
+        {
+            Status = Strings.Pin_Invalid;
+            return;
+        }
 
-        ClientSecret = string.Empty;
+        var credentials = new DocryxCredentials(ClientId.Trim(), ClientSecret);
+        await ConnectAsync(credentials, () =>
+        {
+            LocalStore.Remember(credentials.ClientId);
+            if (NewPin.Length > 0)
+            {
+                LocalStore.SetPin(credentials.ClientId, credentials.ClientSecret, NewPin);
+            }
+        });
+    });
+
+    [RelayCommand]
+    private Task SignInWithPinAsync() => RunAsync(async () =>
+    {
+        DocryxCredentials credentials;
+        try
+        {
+            credentials = LocalStore.Unlock(ClientId, Pin);
+        }
+        catch (WrongPinException ex)
+        {
+            Pin = string.Empty;
+            PinVersion++;
+            Status = ex.RemainingAttempts > 0 ? Text.Format(Strings.Pin_Wrong, ex.RemainingAttempts) : Strings.Pin_Removed;
+            return;
+        }
+
+        await ConnectAsync(credentials, () => LocalStore.Remember(credentials.ClientId));
+    });
+
+    [RelayCommand]
+    private void ForgetPin()
+    {
+        LocalStore.ForgetPin();
+        Pin = string.Empty;
+        PinVersion++;
+        Status = Strings.Pin_Forgotten;
+    }
+
+    private async Task ConnectAsync(DocryxCredentials credentials, Action onAuthenticated)
+    {
+        var services = composition.CreateConnected();
+        var authenticated = await services.GetRequiredService<IDocryxAuthenticator>().AuthenticateAsync(credentials);
+
+        onAuthenticated();
+        ClientSecret = Pin = NewPin = string.Empty;
         try
         {
             await StartAsync(services, authenticated);
@@ -253,7 +314,7 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
             // Sign-in worked, but the DMS could not reach Squidex/MongoDB with its own settings.
             throw new ServiceConnectionException(ex);
         }
-    });
+    }
 
     [RelayCommand]
     private Task StartDemoAsync() => RunAsync(async () =>
@@ -328,16 +389,17 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
             return;
         }
 
-        // All changes (fields, folder, tags) are saved together as one new metadata entry (one version).
+        // All changes (fields, folder, keywords, rights) are saved together as one new metadata entry (one version).
         var changes = Fields.Where(f => f.IsChanged).ToDictionary(f => f.Code, f => f.Value, StringComparer.Ordinal);
         var folder = DocumentFolder?.Id ?? string.Empty;
         var folderChanged = folder != (loadedFolderId ?? string.Empty);
-        var newTags = TagChoices.Where(t => t.IsChecked).Select(t => t.Code).Order(StringComparer.Ordinal).ToList();
-        var tagsChanged = !newTags.SequenceEqual(document.Tags.Order(StringComparer.Ordinal), StringComparer.Ordinal);
+        AddKeyword(); // a word typed but not confirmed with Enter is saved too
+        var newKeywords = DocumentService.NormalizeKeywords(Keywords);
+        var keywordsChanged = !newKeywords.SequenceEqual(DocumentService.NormalizeKeywords(document.Keywords), StringComparer.Ordinal);
         var newAccess = AccessRows.Select(r => r.ToEntry()).ToList();
         var accessChanged = !newAccess.OrderBy(e => e.Kind).ThenBy(e => e.Principal, StringComparer.OrdinalIgnoreCase)
             .SequenceEqual(loadedAccess.OrderBy(e => e.Kind).ThenBy(e => e.Principal, StringComparer.OrdinalIgnoreCase));
-        if (changes.Count == 0 && !folderChanged && !tagsChanged && !accessChanged)
+        if (changes.Count == 0 && !folderChanged && !keywordsChanged && !accessChanged)
         {
             Status = Strings.Metadata_NothingChanged;
             return;
@@ -348,11 +410,56 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
             var version = await Service.AddMetadataAsync(User, document.Id, new MetadataChange(
                 Values: changes.Count > 0 ? changes : null,
                 FolderId: folderChanged ? folder : null,
-                Tags: tagsChanged ? newTags : null,
+                Keywords: keywordsChanged ? newKeywords : null,
                 Access: accessChanged ? newAccess : null), TakeReason());
             await RefreshCoreAsync(document.Id);
             Status = Text.Format(Strings.Metadata_Appended, version.Number);
         });
+    }
+
+    /// <summary>Adds the typed text as one keyword (it may have several words); bound to Enter.</summary>
+    [RelayCommand]
+    private void AddKeyword() => AddKeywordCore(KeywordText);
+
+    /// <summary>Adds a keyword picked from the known keywords.</summary>
+    [RelayCommand]
+    private void PickKeyword(string word) => AddKeywordCore(word);
+
+    /// <summary>Removes a keyword chip.</summary>
+    [RelayCommand]
+    private void RemoveKeyword(string word)
+    {
+        Keywords.Remove(word);
+        UpdateKnownKeywords();
+    }
+
+    private void UpdateKnownKeywords() =>
+        Replace(KnownKeywords, allKeywords.Where(k => !Keywords.Contains(k, StringComparer.CurrentCultureIgnoreCase)).Take(30));
+
+    private void AddKeywordCore(string? text)
+    {
+        var word = string.Join(' ', (text ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        if (word.Length == 0)
+        {
+            return;
+        }
+
+        if (word.Length > DocumentService.MaxKeywordLength)
+        {
+            Status = Text.Format(Strings.Keywords_TooLong, DocumentService.MaxKeywordLength);
+            return;
+        }
+
+        if (!Keywords.Contains(word, StringComparer.CurrentCultureIgnoreCase))
+        {
+            Keywords.Add(word);
+            UpdateKnownKeywords();
+        }
+
+        if (ReferenceEquals(text, KeywordText))
+        {
+            KeywordText = string.Empty;
+        }
     }
 
     [RelayCommand]
@@ -456,7 +563,15 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
 
     partial void OnSelectedFolderChanged(FolderNode? value) => _ = RunAsync(() => RefreshCoreAsync(Selected?.Header.Id));
 
-    partial void OnTagFilterChanged(Choice? value) => _ = RunAsync(() => RefreshCoreAsync(Selected?.Header.Id));
+    partial void OnSearchTextChanged(string value)
+    {
+        // Search while typing, after a short pause.
+        searchDelay?.Cancel();
+        var delay = searchDelay = new CancellationTokenSource();
+        _ = Task.Delay(300, delay.Token).ContinueWith(
+            _ => RunAsync(() => RefreshCoreAsync(Selected?.Header.Id)),
+            delay.Token, TaskContinuationOptions.OnlyOnRanToCompletion, TaskScheduler.FromCurrentSynchronizationContext());
+    }
 
     private async Task ChangeStateAsync(bool delete)
     {
@@ -517,10 +632,7 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
 
         types = await service.GetDocumentTypesAsync();
         Replace(DocumentTypes, types.Active);
-        tags = await service.GetTagsAsync();
         fieldLabels = await service.GetMetadataFieldsAsync();
-        Replace(TagFilters, [new Choice(null, Strings.Tags_All), .. tags.Active.Select(t => new Choice(t.Code, TagLabel(t)))]);
-        TagFilter = TagFilters[0];
         NewType = DocumentTypes.FirstOrDefault();
 
         NewAccessKind = PrincipalKinds[0];
@@ -564,9 +676,6 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
         }
     }
 
-    private string TagLabel(ReferenceItem tag) =>
-        tags?.Find(tag.Parent) is { } parent ? $"{parent.DisplayName} / {tag.DisplayName}" : tag.DisplayName;
-
     private async Task RefreshCoreAsync(string? select)
     {
         if (service is null)
@@ -574,7 +683,7 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
             return;
         }
 
-        var query = new DocumentQuery(ShowDeleted, SelectedFolder?.Id, TagFilter?.Id);
+        var query = new DocumentQuery(ShowDeleted, SelectedFolder?.Id, SearchText);
         Replace(Documents, (await Service.ListAsync(User, query)).Select(d =>
             new DocumentRow(d, types?.Find(d.DocumentType)?.DisplayName ?? d.DocumentType)));
         Selected = Documents.FirstOrDefault(d => d.Header.Id == select) ?? Documents.FirstOrDefault();
@@ -585,7 +694,9 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
         Versions.Clear();
         Fields.Clear();
         BaseInfo.Clear();
-        TagChoices.Clear();
+        Keywords.Clear();
+        KnownKeywords.Clear();
+        KeywordText = string.Empty;
         MoreFields.Clear();
         AccessRows.Clear();
         loadedAccess = [];
@@ -653,11 +764,13 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
         var level = await Service.GetAccessLevelAsync(User, document.Id);
         BaseInfo.Add(new BaseInfoRow(Strings.Base_YourAccess, Levels.First(l => l.Id == level.ToString()).Label));
 
-        // Active tags plus any (meanwhile deactivated) tag the document still has.
-        foreach (var tag in tags?.All.Where(t => t.IsActive || entry.Tags.Contains(t.Code)) ?? [])
+        foreach (var word in entry.Keywords)
         {
-            TagChoices.Add(new TagChoice(tag.Code, TagLabel(tag), entry.Tags.Contains(tag.Code)));
+            Keywords.Add(word);
         }
+
+        allKeywords = await Service.GetKeywordsAsync();
+        UpdateKnownKeywords();
     }
 
     private static string TypeHint(MetadataFieldType type) => type switch

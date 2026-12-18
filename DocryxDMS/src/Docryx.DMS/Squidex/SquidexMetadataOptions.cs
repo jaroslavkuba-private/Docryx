@@ -21,9 +21,6 @@ public sealed class SquidexMetadataOptions
     /// <summary>Client secret of the DMS service client.</summary>
     public string ServiceClientSecret { get; set; } = string.Empty;
 
-    /// <summary>Schema with the tag structure (localized names, parent tag).</summary>
-    public string TagsSchema { get; set; } = "tags";
-
     /// <summary>Schema with the folder tree.</summary>
     public string FoldersSchema { get; set; } = "folders";
 

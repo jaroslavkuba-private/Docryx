@@ -70,8 +70,13 @@ public sealed class InMemoryDocumentRepository : IDocumentRepository
         Task.FromResult<IReadOnlyList<DocumentHeader>>(headers.Values
             .Where(h => query.IncludeDeleted || !h.IsDeleted)
             .Where(h => query.FolderId is null || (h.FolderId ?? string.Empty) == query.FolderId)
-            .Where(h => query.Tag is null || h.Tags.Contains(query.Tag, StringComparer.Ordinal))
+            .Where(h => SearchFolding.Matches(h.Title, h.Keywords, query.Search))
             .OrderByDescending(h => h.ModifiedAt).Skip(query.Skip).Take(query.Take).ToList());
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<string>> GetKeywordsAsync(CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<string>>(headers.Values.Where(h => !h.IsDeleted).SelectMany(h => h.Keywords)
+            .Distinct(StringComparer.CurrentCultureIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase).ToList());
 
     /// <inheritdoc />
     public Task<long> CountInFolderAsync(string folderId, CancellationToken ct = default) =>
@@ -93,7 +98,7 @@ public sealed class InMemoryDocumentRepository : IDocumentRepository
         DocumentType = current?.DocumentType ?? h.DocumentType,
         DataDictionary = h.DataDictionary,
         FolderId = current is null ? h.FolderId : current.FolderId,
-        Tags = current?.Tags ?? h.Tags,
+        Keywords = current?.Keywords ?? h.Keywords,
         Access = current?.Access ?? h.Access,
         IsDeleted = current?.IsDeleted ?? h.IsDeleted,
         LastVersion = lastVersion ?? h.LastVersion,
@@ -194,7 +199,7 @@ public sealed class InMemoryMetadataStore : IMetadataStore
         Values = new Dictionary<string, string>(e.Values, StringComparer.Ordinal),
         IsDeleted = e.IsDeleted,
         FolderId = e.FolderId,
-        Tags = e.Tags.ToList(),
+        Keywords = e.Keywords.ToList(),
         Access = e.Access.ToList(),
         CreatedAt = e.CreatedAt,
         CreatedBy = e.CreatedBy,

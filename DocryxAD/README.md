@@ -46,3 +46,20 @@ Directory or Microsoft Entra ID) can replace Squidex later without changes to th
 | --- | --- |
 | `src/Docryx.AD` | The library. |
 | `tests/Docryx.AD.Tests` | xUnit v3 tests. |
+
+## Remembered user and PIN sign-in (`Docryx.AD.Local`)
+
+`LocalSignInStore` keeps per-machine sign-in state in `%APPDATA%/Docryx/signin.json`
+(`~/.config/Docryx/signin.json` on Linux/macOS):
+
+- **Last signed-in user** – only the client id is stored, so the sign-in screen can be prefilled.
+- **PIN** (optional, 4–12 digits) – lets the user sign in again without typing the client secret.
+  The secret is encrypted with AES-256-GCM using a key derived from the PIN with
+  PBKDF2-SHA256 (600,000 iterations, random salt). On Windows the encrypted blob is additionally
+  protected with DPAPI (current Windows user), so the file is useless on another machine or account.
+  The secret is never written in plain text.
+- **Lockout** – after 5 wrong PIN attempts the stored secret is deleted and the user must sign in
+  with the client secret again. "Forget PIN" deletes it immediately.
+
+A PIN is a convenience for a personal workstation; it is only as strong as the machine account it
+lives on. The secret itself is still verified against Squidex on every sign-in.

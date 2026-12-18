@@ -59,13 +59,11 @@ public class LocalizationTests
     [Theory]
     [InlineData("document-types.seed.json")]
     [InlineData("metadata-fields.seed.json")]
-    [InlineData("tags.seed.json")]
     public void Squidex_seed_files_match_the_built_in_starter_lists(string file)
     {
         var expected = file switch
         {
             "document-types.seed.json" => ConfiguredReferenceDataProvider.DefaultDocumentTypes,
-            "tags.seed.json" => ConfiguredReferenceDataProvider.DefaultTags,
             _ => ConfiguredReferenceDataProvider.DefaultMetadataFields,
         };
 
@@ -81,8 +79,6 @@ public class LocalizationTests
             Assert.Equal(item.Name["cs"], data.GetProperty("name").GetProperty("cs").GetString());
             Assert.Equal(item.DataDictionary,
                 data.TryGetProperty("dataDictionary", out var dd) ? dd.GetProperty("iv").GetString() : null);
-            Assert.Equal(item.Parent,
-                data.TryGetProperty("parent", out var parent) ? parent.GetProperty("iv").GetString() : null);
         }
     }
 

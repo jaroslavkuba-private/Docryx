@@ -11,7 +11,7 @@
       entries are updated and nothing is duplicated.
 
     Imported schemas: access-roles and access-users (DocryxAD), document-metadata, document-types,
-    metadata-fields, tags, folders and every data
+    metadata-fields, folders and every data
     dictionary in DocryxDMS/squidex/dictionaries (dms-invoices, dms-contracts, ...).
 
     The client needs the Squidex role Developer or Owner (it changes schemas).
@@ -49,7 +49,6 @@ $files = @(
     (Join-Path $root "document-metadata.schema.json"),
     (Join-Path $root "document-types.schema.json"),
     (Join-Path $root "metadata-fields.schema.json"),
-    (Join-Path $root "tags.schema.json"),
     (Join-Path $root "folders.schema.json")
 ) + @(Get-ChildItem (Join-Path $root "dictionaries\*.schema.json") | ForEach-Object FullName) + @(Get-ChildItem (Join-Path $PSScriptRoot "..\DocryxAD\squidex\*.schema.json") | ForEach-Object FullName)
 
@@ -73,7 +72,7 @@ foreach ($file in $files) {
     }
 }
 
-foreach ($list in "document-types", "metadata-fields", "tags") {
+foreach ($list in "document-types", "metadata-fields") {
     $json = Get-Content (Join-Path $root "$list.seed.json") -Raw -Encoding UTF8
     # The bulk API answers 200 even when single jobs fail, so check every result.
     $results = Invoke-RestMethod -Method Post "$Url/api/content/$App/$list/bulk" -Headers $headers `
