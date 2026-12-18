@@ -1,7 +1,12 @@
 namespace Docryx.DMS.Model;
 
-/// <summary>Reference to an immutable content, with the facts needed to identify and verify it.</summary>
-public sealed record ContentRef(string ContentId, string FileName, string MediaType, long Length, string Sha256);
+/// <summary>
+/// Reference to an immutable content, with the facts needed to identify and verify it, and where it
+/// is: <paramref name="Storage"/> <c>table</c> or <c>gridfs</c> and <paramref name="Location"/> =
+/// collection or bucket name (both null for content stored before content tables existed).
+/// </summary>
+public sealed record ContentRef(
+    string ContentId, string FileName, string MediaType, long Length, string Sha256, string? Storage = null, string? Location = null);
 
 /// <summary>
 /// One immutable, append-only metadata entry. Every change of a document, including deletion,

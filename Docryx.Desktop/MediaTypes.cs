@@ -14,6 +14,20 @@ public static class MediaTypes
         [".xlsx"] = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         [".xml"] = "application/xml",
         [".json"] = "application/json",
+        [".md"] = "text/markdown",
+        [".markdown"] = "text/markdown",
+        [".csv"] = "text/csv",
+        [".html"] = "text/html",
+        [".htm"] = "text/html",
+        [".css"] = "text/css",
+        [".js"] = "text/javascript",
+        [".cs"] = "text/x-csharp",
+        [".py"] = "text/x-python",
+        [".sql"] = "application/sql",
+        [".yaml"] = "application/yaml",
+        [".yml"] = "application/yaml",
+        [".doc"] = "application/msword",
+        [".xls"] = "application/vnd.ms-excel",
     };
 
     /// <summary>Guesses the MIME type from a file name.</summary>

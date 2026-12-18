@@ -2,9 +2,10 @@
 
 Document management module of Docryx.
 
-- A document consists of **immutable content** (one row `{ _id, Content }` in the MongoDB table named by the document's
-  data dictionary, e.g. `dms_invoices`; GridFS for files over 15 MB; addressed by a generated id that
-  is also the id of the Squidex metadata entry) and
+- A document consists of **immutable content** (text such as JSON or Markdown as a row `{ _id, Content }` in the MongoDB
+  table named by the document's data dictionary, e.g. `dms_invoices`; binary files in the GridFS
+  bucket of the same name; addressed by a generated id that is also the id of the Squidex metadata
+  entry) and
   **append-only metadata** (Squidex schema `document-metadata`).
 - Every change, including deletion, appends one metadata entry recording who, when and what, and
   one row of the document's ascending version series; the document points to its current row.

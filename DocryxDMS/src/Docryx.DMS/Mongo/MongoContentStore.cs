@@ -7,23 +7,24 @@ using MongoDB.Driver.GridFS;
 namespace Docryx.DMS.Mongo;
 
 /// <summary>
-/// Stores content in MongoDB: as a row <c>{ _id, Content }</c> of the content table named by the
-/// data dictionary (see <see cref="ContentRows"/>), or in GridFS (file id = content id) when there
-/// is no table or the content is too large for a row. The description goes to the content
-/// collection under the same id. Both are addressable directly by the content id.
+/// Stores content in MongoDB: text as a row <c>{ _id, Content }</c> of the content table named by
+/// the data dictionary, binary content in the GridFS bucket of the same name (file id = content
+/// id); see <see cref="ContentRows"/>. Without a table, the default bucket is used. The description
+/// goes to the content collection under the same id. All are addressable by the content id.
 /// </summary>
 public sealed class MongoContentStore(MongoContext context) : IContentStore
 {
     /// <inheritdoc />
-    public async Task<string?> UploadAsync(string contentId, string fileName, string mediaType, string? table, Stream data, CancellationToken ct = default)
+    public async Task<(string Storage, string? Location)> UploadAsync(
+        string contentId, string fileName, string mediaType, string? table, Stream data, CancellationToken ct = default)
     {
-        if (table is not null)
+        if (table is not null && !ContentRows.IsValidTableName(table))
         {
-            if (!ContentRows.IsValidTableName(table))
-            {
-                throw new ArgumentException($"'{table}' is not a valid content table name.", nameof(table));
-            }
+            throw new ArgumentException($"'{table}' is not a valid content table name.", nameof(table));
+        }
 
+        if (table is not null && ContentRows.IsText(mediaType, fileName))
+        {
             // Read at most one byte more than a row may hold to find out whether it fits.
             var buffer = new byte[ContentRows.MaxBytes + 1];
             var length = 0;
@@ -33,31 +34,28 @@ public sealed class MongoContentStore(MongoContext context) : IContentStore
                 length += read;
             }
 
-            if (length <= ContentRows.MaxBytes)
+            if (length <= ContentRows.MaxBytes && ContentRows.Encode(buffer[..length], mediaType) is { } value)
             {
-                var row = new BsonDocument
-                {
-                    { "_id", contentId },
-                    { ContentRows.ContentField, ContentRows.Encode(buffer[..length], mediaType) },
-                };
-                await context.Table(table).InsertOneAsync(row, cancellationToken: ct);
-                return table;
+                await context.Table(table).InsertOneAsync(
+                    new BsonDocument { { "_id", contentId }, { ContentRows.ContentField, value } }, cancellationToken: ct);
+                return (ContentRows.TableStorage, table);
             }
 
-            // Too large for a row: the bytes read so far and the rest go to GridFS.
+            // Too large for a row or not valid text: the bytes read so far and the rest go to the bucket.
             data = new ConcatenatedStream(new MemoryStream(buffer, 0, length, writable: false), data);
         }
 
+        var bucket = context.Bucket(table);
         try
         {
-            await context.ContentBucket.UploadFromStreamAsync(contentId, fileName, data, cancellationToken: ct);
+            await bucket.UploadFromStreamAsync(contentId, fileName, data, cancellationToken: ct);
         }
         catch
         {
             // Remove chunks of an interrupted upload (e.g. size limit exceeded); ignore if none exist.
             try
             {
-                await context.ContentBucket.DeleteAsync(contentId, CancellationToken.None);
+                await bucket.DeleteAsync(contentId, CancellationToken.None);
             }
             catch (GridFSFileNotFoundException)
             {
@@ -66,7 +64,7 @@ public sealed class MongoContentStore(MongoContext context) : IContentStore
             throw;
         }
 
-        return null;
+        return (ContentRows.GridFsStorage, table);
     }
 
     /// <inheritdoc />
@@ -81,7 +79,7 @@ public sealed class MongoContentStore(MongoContext context) : IContentStore
     public async Task<Stream?> OpenReadAsync(ContentInfo info, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(info);
-        if (info.Table is { } table)
+        if (info.Storage == ContentRows.TableStorage && info.Location is { } table)
         {
             var row = await context.Table(table).Find(new BsonDocument("_id", info.Id)).FirstOrDefaultAsync(ct);
             return row?.GetValue(ContentRows.ContentField, null) is { } value
@@ -91,7 +89,7 @@ public sealed class MongoContentStore(MongoContext context) : IContentStore
 
         try
         {
-            return await context.ContentBucket.OpenDownloadStreamAsync(info.Id, cancellationToken: ct);
+            return await context.Bucket(info.Location).OpenDownloadStreamAsync(info.Id, cancellationToken: ct);
         }
         catch (GridFSFileNotFoundException)
         {

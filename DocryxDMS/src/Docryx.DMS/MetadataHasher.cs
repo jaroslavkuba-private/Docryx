@@ -56,7 +56,17 @@ public static class MetadataHasher
             w.WriteString("deletedAt", entry.DeletedAt is { } deletedAt ? Format(deletedAt) : string.Empty);
             w.WriteString("deletedBy", entry.DeletedBy ?? string.Empty);
 
-            // Written only when set, so entries from before folders and tags keep their hash.
+            // Written only when set, so entries from before content tables, folders and tags keep their hash.
+            if (!string.IsNullOrEmpty(entry.Content.Storage))
+            {
+                w.WriteString("contentStorage", entry.Content.Storage);
+            }
+
+            if (!string.IsNullOrEmpty(entry.Content.Location))
+            {
+                w.WriteString("contentLocation", entry.Content.Location);
+            }
+
             if (!string.IsNullOrEmpty(entry.FolderId))
             {
                 w.WriteString("folderId", entry.FolderId);

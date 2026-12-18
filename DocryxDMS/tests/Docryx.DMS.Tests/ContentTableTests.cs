@@ -43,17 +43,21 @@ public class ContentTableTests
         Assert.Equal(bytes, ContentRows.Decode(value));
     }
 
-    [Theory]
-    [InlineData("application/pdf")]
-    [InlineData("text/plain")] // not valid UTF-8
-    public void Other_content_is_stored_as_binary(string mediaType)
-    {
-        byte[] bytes = [0x25, 0x50, 0x44, 0x46, 0xff, 0xfe, 0x00, 0x80];
-        var value = ContentRows.Encode(bytes, mediaType);
+    [Fact]
+    public void Bytes_that_are_not_text_are_not_a_row_value() =>
+        Assert.Null(ContentRows.Encode([0x25, 0x50, 0x44, 0x46, 0xff, 0xfe, 0x00, 0x80], "text/plain"));
 
-        Assert.IsType<BsonBinaryData>(value);
-        Assert.Equal(bytes, ContentRows.Decode(value));
-    }
+    [Theory]
+    [InlineData("text/markdown", "a.md", true)]
+    [InlineData("application/json", "a.json", true)]
+    [InlineData("application/vnd.docryx.structured+json", "faktura.json", true)]
+    [InlineData("application/octet-stream", "Program.cs", true)]
+    [InlineData("application/octet-stream", "query.sql", true)]
+    [InlineData("application/pdf", "faktura.pdf", false)]
+    [InlineData("application/vnd.openxmlformats-officedocument.wordprocessingml.document", "smlouva.docx", false)]
+    [InlineData("application/octet-stream", "data.bin", false)]
+    public void Text_goes_to_the_table_and_binary_to_the_bucket(string mediaType, string fileName, bool text) =>
+        Assert.Equal(text, ContentRows.IsText(mediaType, fileName));
 
     [Theory]
     [InlineData("dms_invoices", true)]
@@ -93,19 +97,30 @@ public class ContentTableTests
 
         foreach (var (contentId, text) in new[] { (header.CurrentContentId!, "# Faktura 1"), (v2.ContentId, "# Faktura 2") })
         {
-            // The row lives in the dictionary's table and shares its id with the Squidex entry.
+            // The row lives in the dictionary's table and shares its id with the Squidex entry,
+            // which also says where the content is.
             Assert.Equal(text, contents.Row("dms_invoices", contentId)!.AsString);
-            Assert.Equal(contentId, (await metadata.GetAsync("dms-invoices", contentId, Ct))!.Content.ContentId);
-            Assert.Equal("dms_invoices", (await documents.GetContentInfoAsync(Editor, contentId, Ct))!.Table);
+            var entry = (await metadata.GetAsync("dms-invoices", contentId, Ct))!;
+            Assert.Equal(contentId, entry.Content.ContentId);
+            Assert.Equal(("table", "dms_invoices"), (entry.Content.Storage, entry.Content.Location));
         }
 
         Assert.Equal(v2.ContentId, v2.MetadataId);
         Assert.Equal("# Faktura 2", Encoding.UTF8.GetString((await documents.GetCurrentContentAsync(Editor, header.Id, Ct))!.Data));
+
+        // A PDF goes to the GridFS bucket named like the table.
+        byte[] pdf = [0x25, 0x50, 0x44, 0x46, 0xff, 0x00];
+        var v3pdf = await documents.AddContentAsync(Editor, header.Id, ContentUpload.FromBytes("scan.pdf", "application/pdf", pdf), ct: Ct);
+        Assert.True(contents.InBucket("dms_invoices", v3pdf.ContentId));
+        var info = (await documents.GetContentInfoAsync(Editor, v3pdf.ContentId, Ct))!;
+        Assert.Equal(("gridfs", "dms_invoices"), (info.Storage, info.Location));
+        Assert.Equal("gridfs", (await metadata.GetAsync("dms-invoices", v3pdf.ContentId, Ct))!.Content.Storage);
+        Assert.Equal(pdf, (await documents.GetCurrentContentAsync(Editor, header.Id, Ct))!.Data);
         Assert.True((await documents.VerifyAsync(Editor, header.Id, ct: Ct)).IsValid);
 
         // A metadata-only change stores no content and gets its own entry id.
         var v3 = await documents.AddMetadataAsync(Editor, header.Id, new MetadataChange(Title: "Faktura ACME"), ct: Ct);
-        Assert.Equal(v2.ContentId, v3.ContentId);
+        Assert.Equal(v3pdf.ContentId, v3.ContentId);
         Assert.NotEqual(v3.ContentId, v3.MetadataId);
     }
 }

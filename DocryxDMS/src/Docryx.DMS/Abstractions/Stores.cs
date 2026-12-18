@@ -54,13 +54,14 @@ public interface IDocumentRepository
 public interface IContentStore
 {
     /// <summary>
-    /// Writes the bytes of a new content under <paramref name="contentId"/>: as a row
-    /// <c>{ _id, Content }</c> of the content table <paramref name="table"/> (see
-    /// <see cref="ContentRows"/>), or into the GridFS bucket when no table is given or the content
-    /// is larger than <see cref="ContentRows.MaxBytes"/>. Returns the table used, or null for the
-    /// bucket. If writing fails, any partially written bytes are removed.
+    /// Writes the bytes of a new content under <paramref name="contentId"/>. With a content table:
+    /// text as a row <c>{ _id, Content }</c> of <paramref name="table"/>, binary content into the
+    /// GridFS bucket of the same name (see <see cref="ContentRows"/>); without one, into the default
+    /// bucket. Returns where it went: storage (<c>table</c>/<c>gridfs</c>) and location (null for
+    /// the default bucket). If writing fails, any partially written bytes are removed.
     /// </summary>
-    Task<string?> UploadAsync(string contentId, string fileName, string mediaType, string? table, Stream data, CancellationToken ct = default);
+    Task<(string Storage, string? Location)> UploadAsync(
+        string contentId, string fileName, string mediaType, string? table, Stream data, CancellationToken ct = default);
 
     /// <summary>Stores the description row of content previously written by <see cref="UploadAsync"/>.</summary>
     Task InsertInfoAsync(ContentInfo info, CancellationToken ct = default);
@@ -69,8 +70,8 @@ public interface IContentStore
     Task<ContentInfo?> GetInfoAsync(string contentId, CancellationToken ct = default);
 
     /// <summary>
-    /// Opens the content bytes for reading (from <see cref="ContentInfo.Table"/>, or the bucket), or
-    /// returns null if they do not exist.
+    /// Opens the content bytes for reading (from <see cref="ContentInfo.Storage"/> and
+    /// <see cref="ContentInfo.Location"/>), or returns null if they do not exist.
     /// </summary>
     Task<Stream?> OpenReadAsync(ContentInfo info, CancellationToken ct = default);
 }

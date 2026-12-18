@@ -31,10 +31,14 @@ public class ContentInfo
     public required string CreatedBy { get; init; }
 
     /// <summary>
-    /// Content table (MongoDB collection named by the data dictionary) holding the row
-    /// <c>{ _id, Content }</c>; null when the bytes are in the GridFS bucket.
+    /// Where the content is: <c>table</c> (row <c>{ _id, Content }</c> of the collection
+    /// <see cref="Location"/>) or <c>gridfs</c> (file in the GridFS bucket <see cref="Location"/>).
+    /// Null for content stored before content tables existed (default GridFS bucket).
     /// </summary>
-    public string? Table { get; init; }
+    public string? Storage { get; init; }
+
+    /// <summary>Name of the collection (table) or GridFS bucket; null = the default bucket.</summary>
+    public string? Location { get; init; }
 }
 
 /// <summary>

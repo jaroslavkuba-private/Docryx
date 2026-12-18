@@ -46,7 +46,14 @@ public sealed class MongoContext
     /// <summary>A content table: rows <c>{ _id, Content }</c> (see <see cref="ContentRows"/>).</summary>
     public IMongoCollection<BsonDocument> Table(string name) => database.GetCollection<BsonDocument>(name);
 
-    /// <summary>GridFS bucket with the content bytes; file id = content id.</summary>
+    /// <summary>
+    /// The GridFS bucket <paramref name="name"/> (collections <c>name.files</c>, <c>name.chunks</c>),
+    /// or <see cref="ContentBucket"/> when null.
+    /// </summary>
+    public IGridFSBucket<string> Bucket(string? name) =>
+        name is null ? ContentBucket : new GridFSBucket<string>(database, new GridFSBucketOptions { BucketName = name });
+
+    /// <summary>Default GridFS bucket with the content bytes; file id = content id.</summary>
     public IGridFSBucket<string> ContentBucket { get; }
 
     /// <summary>Creates the indexes Docryx relies on. Safe to call repeatedly.</summary>

@@ -83,7 +83,7 @@ public static class MetadataBaseFields
     public static IReadOnlySet<string> Names { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
         "documentId", "versionNumber", "action", "occurredAt", "actorId", "actorName", "reason", "changedFields",
-        "title", "documentType", "contentId", "contentFileName", "contentMediaType", "contentLength", "contentSha256",
+        "title", "documentType", "contentId", "contentFileName", "contentMediaType", "contentLength", "contentSha256", "contentStorage", "contentLocation",
         "isDeleted", "folderId", "tags", "access", "documentNumber", "numberSeries", "createdAt", "createdBy", "modifiedAt", "modifiedBy", "deletedAt", "deletedBy", "hash",
         "values",
     };

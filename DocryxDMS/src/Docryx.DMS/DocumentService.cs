@@ -750,7 +750,7 @@ public sealed class DocumentService(
         // Bytes are streamed into the store; size and hash are computed on the way through.
         await using var hashing = new LimitedHashingStream(upload.Content, options.MaxContentBytes);
         var mediaType = string.IsNullOrWhiteSpace(upload.MediaType) ? "application/octet-stream" : upload.MediaType;
-        var storedIn = await contents.UploadAsync(contentId, upload.FileName, mediaType, table, hashing, ct);
+        var (storage, location) = await contents.UploadAsync(contentId, upload.FileName, mediaType, table, hashing, ct);
 
         var info = new ContentInfo
         {
@@ -758,7 +758,8 @@ public sealed class DocumentService(
             DocumentId = documentId,
             FileName = upload.FileName,
             MediaType = mediaType,
-            Table = storedIn,
+            Storage = storage,
+            Location = location,
             Length = hashing.BytesRead,
             Sha256 = hashing.Sha256,
             CreatedAt = clock.GetUtcNow(),
@@ -766,7 +767,7 @@ public sealed class DocumentService(
         };
 
         await contents.InsertInfoAsync(info, ct);
-        return new ContentRef(info.Id, info.FileName, info.MediaType, info.Length, info.Sha256);
+        return new ContentRef(info.Id, info.FileName, info.MediaType, info.Length, info.Sha256, info.Storage, info.Location);
     }
 
     private async Task<DocumentContent?> LoadContentAsync(string contentId, CancellationToken ct)
