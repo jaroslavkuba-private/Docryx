@@ -1,0 +1,525 @@
+{
+  "publish": true,
+  "jobs": [
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "number"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "number"
+        },
+        "name": {
+          "en": "Document number",
+          "cs": "Číslo dokladu"
+        },
+        "sortOrder": {
+          "iv": 10
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "partner"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "partner"
+        },
+        "name": {
+          "en": "Business partner",
+          "cs": "Obchodní partner"
+        },
+        "sortOrder": {
+          "iv": 20
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "partnerId"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "partnerId"
+        },
+        "name": {
+          "en": "Company ID",
+          "cs": "IČO"
+        },
+        "sortOrder": {
+          "iv": 30
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "partnerVatId"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "partnerVatId"
+        },
+        "name": {
+          "en": "VAT ID",
+          "cs": "DIČ"
+        },
+        "sortOrder": {
+          "iv": 40
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "partnerAddress"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "partnerAddress"
+        },
+        "name": {
+          "en": "Address",
+          "cs": "Adresa"
+        },
+        "sortOrder": {
+          "iv": 50
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "issueDate"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "issueDate"
+        },
+        "name": {
+          "en": "Issue date",
+          "cs": "Datum vystavení"
+        },
+        "sortOrder": {
+          "iv": 60
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "taxableDate"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "taxableDate"
+        },
+        "name": {
+          "en": "Taxable supply date",
+          "cs": "Datum zdanitelného plnění"
+        },
+        "sortOrder": {
+          "iv": 70
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "dueDate"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "dueDate"
+        },
+        "name": {
+          "en": "Due date",
+          "cs": "Datum splatnosti"
+        },
+        "sortOrder": {
+          "iv": 80
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "variableSymbol"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "variableSymbol"
+        },
+        "name": {
+          "en": "Variable symbol",
+          "cs": "Variabilní symbol"
+        },
+        "sortOrder": {
+          "iv": 90
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "currency"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "currency"
+        },
+        "name": {
+          "en": "Currency",
+          "cs": "Měna"
+        },
+        "sortOrder": {
+          "iv": 100
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "items"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "items"
+        },
+        "name": {
+          "en": "Items",
+          "cs": "Položky"
+        },
+        "sortOrder": {
+          "iv": 110
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "description"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "description"
+        },
+        "name": {
+          "en": "Description",
+          "cs": "Popis"
+        },
+        "sortOrder": {
+          "iv": 120
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "quantity"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "quantity"
+        },
+        "name": {
+          "en": "Quantity",
+          "cs": "Množství"
+        },
+        "sortOrder": {
+          "iv": 130
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "unit"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "unit"
+        },
+        "name": {
+          "en": "Unit",
+          "cs": "Jednotka"
+        },
+        "sortOrder": {
+          "iv": 140
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "unitPrice"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "unitPrice"
+        },
+        "name": {
+          "en": "Unit price",
+          "cs": "Cena za jednotku"
+        },
+        "sortOrder": {
+          "iv": 150
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "vatRate"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "vatRate"
+        },
+        "name": {
+          "en": "VAT rate %",
+          "cs": "Sazba DPH %"
+        },
+        "sortOrder": {
+          "iv": 160
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "amount"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "amount"
+        },
+        "name": {
+          "en": "Amount excl. VAT",
+          "cs": "Základ"
+        },
+        "sortOrder": {
+          "iv": 170
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "vat"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "vat"
+        },
+        "name": {
+          "en": "VAT",
+          "cs": "DPH"
+        },
+        "sortOrder": {
+          "iv": 180
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "total"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "total"
+        },
+        "name": {
+          "en": "Total",
+          "cs": "Celkem"
+        },
+        "sortOrder": {
+          "iv": 190
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "note"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "note"
+        },
+        "name": {
+          "en": "Note",
+          "cs": "Poznámka"
+        },
+        "sortOrder": {
+          "iv": 200
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    }
+  ]
+}

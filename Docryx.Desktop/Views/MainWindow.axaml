@@ -106,6 +106,8 @@
               <Button Content="{x:Static res:Strings.Document_New}" Command="{Binding CreateDocumentCommand}" />
               <Button Content="{x:Static res:Strings.Document_Refresh}" Command="{Binding RefreshCommand}" />
             </StackPanel>
+            <!-- Types with a content structure (e.g. invoices with items) can be created in a generated form. -->
+            <Button Content="{x:Static res:Strings.Document_NewForm}" Command="{Binding CreateFromFormCommand}" IsVisible="{Binding NewTypeHasForm}" />
             <CheckBox Content="{x:Static res:Strings.Document_ShowDeleted}" IsChecked="{Binding ShowDeleted}" />
           </StackPanel>
           <ListBox ItemsSource="{Binding Documents}" SelectedItem="{Binding Selected}">
@@ -126,6 +128,7 @@
           <WrapPanel ItemSpacing="6" LineSpacing="6">
             <TextBlock Text="{x:Static res:Strings.Versions_Header}" FontSize="18" VerticalAlignment="Center" />
             <Button Content="{x:Static res:Strings.Versions_AddContent}" Command="{Binding AddVersionCommand}" />
+            <Button Content="{x:Static res:Strings.Form_Edit}" Command="{Binding EditFormCommand}" IsVisible="{Binding CanEditForm}" />
             <TextBox Width="220" PlaceholderText="{x:Static res:Strings.Document_Reason}" Text="{Binding Reason}" />
             <Button Content="{x:Static res:Strings.Document_Delete}" Command="{Binding DeleteCommand}" />
             <Button Content="{x:Static res:Strings.Document_Restore}" Command="{Binding RestoreCommand}" />

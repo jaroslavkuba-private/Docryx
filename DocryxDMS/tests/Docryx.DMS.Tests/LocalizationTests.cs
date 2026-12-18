@@ -79,6 +79,8 @@ public class LocalizationTests
             Assert.Equal(item.Name["cs"], data.GetProperty("name").GetProperty("cs").GetString());
             Assert.Equal(item.DataDictionary,
                 data.TryGetProperty("dataDictionary", out var dd) ? dd.GetProperty("iv").GetString() : null);
+            Assert.Equal(item.ContentStructure,
+                data.TryGetProperty("contentStructure", out var cs) ? cs.GetProperty("iv").GetString() : null);
         }
     }
 

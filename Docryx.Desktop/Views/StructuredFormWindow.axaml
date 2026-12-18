@@ -1,0 +1,120 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Docryx.Desktop.ViewModels"
+        xmlns:res="using:Docryx.Desktop.Resources"
+        x:Class="Docryx.Desktop.Views.StructuredFormWindow"
+        x:DataType="vm:StructuredFormViewModel"
+        Title="{Binding Title}" Width="1280" Height="820" WindowStartupLocation="CenterOwner">
+
+  <!-- The form is generated from the content structure: one editor per field type. -->
+  <Window.DataTemplates>
+    <DataTemplate DataType="vm:FormText">
+      <TextBox Text="{Binding Text}" IsReadOnly="{Binding IsReadOnly}"
+               AcceptsReturn="{Binding IsMultiline}" TextWrapping="Wrap"
+               MinHeight="{Binding IsMultiline, Converter={x:Static vm:FormConverters.MultilineHeight}}"
+               Classes.error="{Binding HasError}" ToolTip.Tip="{Binding Error}" />
+    </DataTemplate>
+    <DataTemplate DataType="vm:FormNumber">
+      <TextBox Text="{Binding Text}" IsReadOnly="{Binding IsReadOnly}" TextAlignment="Right"
+               Classes.computed="{Binding IsReadOnly}" Classes.error="{Binding HasError}" ToolTip.Tip="{Binding Error}" />
+    </DataTemplate>
+    <DataTemplate DataType="vm:FormDate">
+      <CalendarDatePicker SelectedDate="{Binding Date}" HorizontalAlignment="Stretch"
+                          Classes.error="{Binding HasError}" ToolTip.Tip="{Binding Error}" />
+    </DataTemplate>
+    <DataTemplate DataType="vm:FormBoolean">
+      <CheckBox IsChecked="{Binding IsChecked}" ToolTip.Tip="{Binding Error}" />
+    </DataTemplate>
+    <DataTemplate DataType="vm:FormChoice">
+      <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding Selected}" HorizontalAlignment="Stretch"
+                Classes.error="{Binding HasError}" ToolTip.Tip="{Binding Error}" />
+    </DataTemplate>
+
+    <!-- Top-level field: label + editor. -->
+    <DataTemplate DataType="vm:FormFieldRow">
+      <Grid ColumnDefinitions="220,*" Margin="0,3" MaxWidth="760" HorizontalAlignment="Left">
+        <TextBlock Text="{Binding Value.Label}" VerticalAlignment="Center" ToolTip.Tip="{Binding Value.Field.Code}"
+                   FontWeight="{Binding Value.IsReadOnly, Converter={x:Static vm:FormConverters.Bold}}" />
+        <ContentControl Grid.Column="1" Content="{Binding Value}" Width="520" HorizontalAlignment="Left" />
+      </Grid>
+    </DataTemplate>
+
+    <!-- Collection: editable table with add/remove. -->
+    <DataTemplate DataType="vm:FormCollection">
+      <StackPanel Margin="0,12" Spacing="4">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <TextBlock Text="{Binding Label}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding Error}" IsVisible="{Binding HasError}" Foreground="#C62828" VerticalAlignment="Center" />
+        </StackPanel>
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+          <StackPanel Spacing="2">
+            <StackPanel Orientation="Horizontal" Spacing="4" Margin="36,0,0,0">
+              <ItemsControl ItemsSource="{Binding Columns}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="4" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:FormColumn">
+                    <TextBlock Text="{Binding Label}" Width="{Binding Width}" Opacity="0.75" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Label}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+            <ItemsControl ItemsSource="{Binding Rows}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:FormRow">
+                  <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,1">
+                    <TextBlock Text="{Binding Number, StringFormat='{}{0}.'}" Width="32" VerticalAlignment="Center" TextAlignment="Right" />
+                    <ItemsControl ItemsSource="{Binding Cells}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <StackPanel Orientation="Horizontal" Spacing="4" />
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FormValue">
+                          <ContentControl Content="{Binding}" Width="{Binding CellWidth}" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Content="×" ToolTip.Tip="{x:Static res:Strings.Form_RemoveItem}" Command="{Binding RemoveCommand}" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Content="{x:Static res:Strings.Form_AddItem}" Command="{Binding AddRowCommand}" Margin="36,4,0,0" />
+          </StackPanel>
+        </ScrollViewer>
+      </StackPanel>
+    </DataTemplate>
+  </Window.DataTemplates>
+
+  <Window.Styles>
+    <Style Selector="TextBox.computed">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Background" Value="#F2F4F7" />
+    </Style>
+    <Style Selector=":is(TemplatedControl).error">
+      <Setter Property="BorderBrush" Value="#C62828" />
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
+  </Window.Styles>
+
+  <DockPanel Margin="16">
+    <TextBlock DockPanel.Dock="Top" Text="{Binding Title}" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,12" />
+    <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,12,0,0">
+      <TextBlock Text="{Binding Summary}" IsVisible="{Binding Summary, Converter={x:Static ObjectConverters.IsNotNull}}"
+                 Foreground="#C62828" TextWrapping="Wrap" />
+      <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+        <TextBlock Text="{x:Static res:Strings.Form_RequiredHint}" Opacity="0.7" VerticalAlignment="Center" Margin="0,0,16,0" />
+        <Button Content="{x:Static res:Strings.Form_Cancel}" Command="{Binding CancelCommand}" IsCancel="True" />
+        <Button Content="{x:Static res:Strings.Form_Save}" Command="{Binding SaveCommand}" Classes="accent" />
+      </StackPanel>
+    </StackPanel>
+    <ScrollViewer>
+      <ItemsControl ItemsSource="{Binding Sections}" />
+    </ScrollViewer>
+  </DockPanel>
+</Window>

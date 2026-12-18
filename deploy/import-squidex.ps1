@@ -7,14 +7,15 @@
     - a schema that does not exist yet is created;
     - an existing schema is synchronized: new fields are added, existing fields and their data
       are kept (nothing is deleted or recreated);
-    - starter document types and metadata fields are upserted by their code, so existing
+    - starter document types, metadata fields and structure field labels are upserted by their code, so existing
       entries are updated and nothing is duplicated;
     - the starter number series are imported only while the number-series schema is empty, because
       series are managed from the app afterwards and must not be overwritten.
 
     Imported schemas: access-roles and access-users (DocryxAD), document-metadata, document-types,
-    metadata-fields, folders, number-series and every data
-    dictionary in DocryxDMS/squidex/dictionaries (dms-invoices, dms-contracts, ...).
+    metadata-fields, folders, number-series, structure-fields, every data dictionary in
+    DocryxDMS/squidex/dictionaries (dms-invoices, dms-contracts, ...) and every content structure
+    in DocryxDMS/squidex/structures (struct-invoice, ...).
 
     The client needs the Squidex role Developer or Owner (it changes schemas).
 
@@ -52,8 +53,9 @@ $files = @(
     (Join-Path $root "document-types.schema.json"),
     (Join-Path $root "metadata-fields.schema.json"),
     (Join-Path $root "folders.schema.json"),
-    (Join-Path $root "number-series.schema.json")
-) + @(Get-ChildItem (Join-Path $root "dictionaries\*.schema.json") | ForEach-Object FullName) + @(Get-ChildItem (Join-Path $PSScriptRoot "..\DocryxAD\squidex\*.schema.json") | ForEach-Object FullName)
+    (Join-Path $root "number-series.schema.json"),
+    (Join-Path $root "structure-fields.schema.json")
+) + @(Get-ChildItem (Join-Path $root "dictionaries\*.schema.json") | ForEach-Object FullName) + @(Get-ChildItem (Join-Path $root "structures\*.schema.json") | ForEach-Object FullName) + @(Get-ChildItem (Join-Path $PSScriptRoot "..\DocryxAD\squidex\*.schema.json") | ForEach-Object FullName)
 
 $existing = @((Invoke-RestMethod "$Url/api/apps/$App/schemas" -Headers $headers).items | ForEach-Object name)
 
@@ -75,7 +77,7 @@ foreach ($file in $files) {
     }
 }
 
-$lists = @("document-types", "metadata-fields")
+$lists = @("document-types", "metadata-fields", "structure-fields")
 $series = Invoke-RestMethod "$Url/api/content/$App/number-series?`$top=1" -Headers ($headers + @{ "X-Unpublished" = "1" })
 if ($series.total -eq 0) { $lists += "number-series" }
 else { Write-Host "Number series already exist; starter series skipped." }

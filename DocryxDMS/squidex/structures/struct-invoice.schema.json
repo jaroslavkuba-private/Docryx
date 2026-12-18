@@ -1,0 +1,268 @@
+{
+  "name": "struct-invoice",
+  "type": "Default",
+  "isPublished": true,
+  "properties": {
+    "label": "Invoice with items",
+    "hints": "DocryxDMS content structure. Defines the JSON data of structured documents (stored as immutable content in MongoDB, not as Squidex content) and the generated form. Tags: 'formula:<expression>' computes a number, 'metadata:<code>' fills a metadata field. Labels are translated in the structure-fields list."
+  },
+  "fields": [
+    {
+      "name": "number",
+      "properties": {
+        "fieldType": "String",
+        "label": "Document number",
+        "tags": [
+          "metadata:number"
+        ]
+      },
+      "partitioning": "invariant"
+    },
+    {
+      "name": "partner",
+      "properties": {
+        "fieldType": "String",
+        "label": "Business partner",
+        "isRequired": true,
+        "tags": [
+          "metadata:partner"
+        ]
+      },
+      "partitioning": "invariant"
+    },
+    {
+      "name": "partnerId",
+      "properties": {
+        "fieldType": "String",
+        "label": "Company ID"
+      },
+      "partitioning": "invariant"
+    },
+    {
+      "name": "partnerVatId",
+      "properties": {
+        "fieldType": "String",
+        "label": "VAT ID"
+      },
+      "partitioning": "invariant"
+    },
+    {
+      "name": "partnerAddress",
+      "properties": {
+        "fieldType": "String",
+        "label": "Address",
+        "editor": "TextArea"
+      },
+      "partitioning": "invariant"
+    },
+    {
+      "name": "issueDate",
+      "properties": {
+        "fieldType": "DateTime",
+        "label": "Issue date",
+        "isRequired": true,
+        "tags": [
+          "metadata:issue-date"
+        ],
+        "editor": "Date"
+      },
+      "partitioning": "invariant"
+    },
+    {
+      "name": "taxableDate",
+      "properties": {
+        "fieldType": "DateTime",
+        "label": "Taxable supply date",
+        "tags": [
+          "metadata:taxable-date"
+        ],
+        "editor": "Date"
+      },
+      "partitioning": "invariant"
+    },
+    {
+      "name": "dueDate",
+      "properties": {
+        "fieldType": "DateTime",
+        "label": "Due date",
+        "isRequired": true,
+        "tags": [
+          "metadata:due-date"
+        ],
+        "editor": "Date"
+      },
+      "partitioning": "invariant"
+    },
+    {
+      "name": "variableSymbol",
+      "properties": {
+        "fieldType": "String",
+        "label": "Variable symbol",
+        "tags": [
+          "metadata:variable-symbol"
+        ]
+      },
+      "partitioning": "invariant"
+    },
+    {
+      "name": "currency",
+      "properties": {
+        "fieldType": "String",
+        "label": "Currency",
+        "isRequired": true,
+        "tags": [
+          "metadata:currency"
+        ],
+        "defaultValue": "CZK",
+        "allowedValues": [
+          "CZK",
+          "EUR",
+          "USD"
+        ],
+        "editor": "Dropdown"
+      },
+      "partitioning": "invariant"
+    },
+    {
+      "name": "items",
+      "properties": {
+        "fieldType": "Array",
+        "label": "Items",
+        "isRequired": true
+      },
+      "nested": [
+        {
+          "name": "description",
+          "properties": {
+            "fieldType": "String",
+            "label": "Description",
+            "isRequired": true
+          }
+        },
+        {
+          "name": "quantity",
+          "properties": {
+            "fieldType": "Number",
+            "label": "Quantity",
+            "isRequired": true,
+            "defaultValue": 1
+          }
+        },
+        {
+          "name": "unit",
+          "properties": {
+            "fieldType": "String",
+            "label": "Unit",
+            "defaultValue": "ks"
+          }
+        },
+        {
+          "name": "unitPrice",
+          "properties": {
+            "fieldType": "Number",
+            "label": "Unit price",
+            "isRequired": true
+          }
+        },
+        {
+          "name": "vatRate",
+          "properties": {
+            "fieldType": "Number",
+            "label": "VAT rate %",
+            "defaultValue": 21,
+            "minValue": 0,
+            "maxValue": 100
+          }
+        },
+        {
+          "name": "amount",
+          "properties": {
+            "fieldType": "Number",
+            "label": "Amount excl. VAT",
+            "tags": [
+              "formula:round(quantity * unitPrice, 2)"
+            ],
+            "hints": "Computed by Docryx: round(quantity * unitPrice, 2)"
+          }
+        },
+        {
+          "name": "vat",
+          "properties": {
+            "fieldType": "Number",
+            "label": "VAT",
+            "tags": [
+              "formula:round(amount * vatRate / 100, 2)"
+            ],
+            "hints": "Computed by Docryx: round(amount * vatRate / 100, 2)"
+          }
+        },
+        {
+          "name": "total",
+          "properties": {
+            "fieldType": "Number",
+            "label": "Total",
+            "tags": [
+              "formula:amount + vat"
+            ],
+            "hints": "Computed by Docryx: amount + vat"
+          }
+        }
+      ],
+      "partitioning": "invariant"
+    },
+    {
+      "name": "amount",
+      "properties": {
+        "fieldType": "Number",
+        "label": "Amount excl. VAT",
+        "tags": [
+          "formula:sum(items.amount)"
+        ],
+        "hints": "Computed by Docryx: sum(items.amount)"
+      },
+      "partitioning": "invariant"
+    },
+    {
+      "name": "vat",
+      "properties": {
+        "fieldType": "Number",
+        "label": "VAT",
+        "tags": [
+          "formula:sum(items.vat)"
+        ],
+        "hints": "Computed by Docryx: sum(items.vat)"
+      },
+      "partitioning": "invariant"
+    },
+    {
+      "name": "total",
+      "properties": {
+        "fieldType": "Number",
+        "label": "Total",
+        "tags": [
+          "formula:sum(items.total)",
+          "metadata:amount"
+        ],
+        "hints": "Computed by Docryx: sum(items.total)"
+      },
+      "partitioning": "invariant"
+    },
+    {
+      "name": "note",
+      "properties": {
+        "fieldType": "String",
+        "label": "Note",
+        "tags": [
+          "metadata:note"
+        ],
+        "editor": "TextArea"
+      },
+      "partitioning": "invariant"
+    }
+  ],
+  "fieldsInLists": [
+    "number",
+    "partner",
+    "total"
+  ]
+}

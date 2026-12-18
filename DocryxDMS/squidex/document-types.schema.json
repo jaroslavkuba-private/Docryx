@@ -54,6 +54,15 @@
         "label": "Data dictionary",
         "hints": "Name of the Squidex schema that stores metadata of documents of this type (e.g. dms-invoices). Empty = document-metadata. Do not change it while documents of this type exist."
       }
+    },
+    {
+      "name": "contentStructure",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Content structure",
+        "hints": "Name of the Squidex schema (struct-*) that defines structured content of this type, filled in a generated form (e.g. struct-invoice). Empty = files only."
+      }
     }
   ],
   "fieldsInLists": [

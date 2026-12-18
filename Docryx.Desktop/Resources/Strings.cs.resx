@@ -481,4 +481,73 @@
   <data name="Search_Placeholder" xml:space="preserve">
     <value>Hledat v názvech a klíčových slovech</value>
   </data>
+  <data name="Document_NewForm" xml:space="preserve">
+    <value>Nový přes formulář…</value>
+  </data>
+  <data name="Form_Edit" xml:space="preserve">
+    <value>Vyplnit formulář…</value>
+  </data>
+  <data name="Form_Title" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Form_Save" xml:space="preserve">
+    <value>Uložit</value>
+  </data>
+  <data name="Form_Cancel" xml:space="preserve">
+    <value>Zrušit</value>
+  </data>
+  <data name="Form_AddItem" xml:space="preserve">
+    <value>+ Přidat položku</value>
+  </data>
+  <data name="Form_RemoveItem" xml:space="preserve">
+    <value>Odebrat položku</value>
+  </data>
+  <data name="Form_RequiredHint" xml:space="preserve">
+    <value>* povinné</value>
+  </data>
+  <data name="Form_Required" xml:space="preserve">
+    <value>povinné</value>
+  </data>
+  <data name="Form_Invalid" xml:space="preserve">
+    <value>neplatná hodnota „{0}“</value>
+  </data>
+  <data name="Form_NotAllowed" xml:space="preserve">
+    <value>„{0}“ není povolená hodnota</value>
+  </data>
+  <data name="Form_TooSmall" xml:space="preserve">
+    <value>nejmenší hodnota je {0}</value>
+  </data>
+  <data name="Form_TooLarge" xml:space="preserve">
+    <value>největší hodnota je {0}</value>
+  </data>
+  <data name="Form_TooManyItems" xml:space="preserve">
+    <value>nejvýše {0} položek</value>
+  </data>
+  <data name="Form_Errors" xml:space="preserve">
+    <value>Opravte prosím: {0}</value>
+  </data>
+  <data name="Form_ItemNumber" xml:space="preserve">
+    <value>Položka {0},</value>
+  </data>
+  <data name="Form_Saved" xml:space="preserve">
+    <value>Formulář byl uložen jako verze {0}.</value>
+  </data>
+  <data name="Form_Unchanged" xml:space="preserve">
+    <value>Formulář se nezměnil, nová verze nevznikla.</value>
+  </data>
+  <data name="Form_NoStructure" xml:space="preserve">
+    <value>Dokumenty typu {0} nemají formulář.</value>
+  </data>
+  <data name="Form_FileContent" xml:space="preserve">
+    <value>Aktuální obsah je soubor; formulář začíná prázdný a uloží se jako nová verze.</value>
+  </data>
+  <data name="Base_Form" xml:space="preserve">
+    <value>Formulář</value>
+  </data>
+  <data name="Error_UnknownStructure" xml:space="preserve">
+    <value>Struktura obsahu {0} ve Squidexu neexistuje. Naimportuj její schéma (viz docs/squidex-setup.md).</value>
+  </data>
+  <data name="Error_InvalidStructure" xml:space="preserve">
+    <value>Struktura obsahu {0} není platná: {1}</value>
+  </data>
 </root>

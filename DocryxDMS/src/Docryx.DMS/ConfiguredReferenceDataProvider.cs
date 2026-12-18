@@ -13,8 +13,8 @@ public sealed class ConfiguredReferenceDataProvider(IOptions<DmsOptions> options
     /// <summary>Starter document types (English and Czech names); also in DocryxDMS/squidex/document-types.seed.json.</summary>
     public static IReadOnlyList<ReferenceItem> DefaultDocumentTypes { get; } =
     [
-        ReferenceItem.Create("invoice-received", 10, "Received invoice", "Přijatá faktura", "dms-invoices"),
-        ReferenceItem.Create("invoice-issued", 20, "Issued invoice", "Vydaná faktura", "dms-invoices"),
+        ReferenceItem.Create("invoice-received", 10, "Received invoice", "Přijatá faktura", "dms-invoices", "struct-invoice"),
+        ReferenceItem.Create("invoice-issued", 20, "Issued invoice", "Vydaná faktura", "dms-invoices", "struct-invoice"),
         ReferenceItem.Create("contract", 30, "Contract", "Smlouva", "dms-contracts"),
         ReferenceItem.Create("order", 40, "Order", "Objednávka", "dms-contracts"),
         ReferenceItem.Create("quote", 50, "Quote", "Nabídka", "dms-contracts"),
@@ -47,6 +47,31 @@ public sealed class ConfiguredReferenceDataProvider(IOptions<DmsOptions> options
         ReferenceItem.Create("subject", 160, "Subject", "Předmět"),
     ];
 
+    /// <summary>Starter labels of content structure fields; also in DocryxDMS/squidex/structure-fields.seed.json.</summary>
+    public static IReadOnlyList<ReferenceItem> DefaultStructureFields { get; } =
+    [
+        ReferenceItem.Create("number", 10, "Document number", "Číslo dokladu"),
+        ReferenceItem.Create("partner", 20, "Business partner", "Obchodní partner"),
+        ReferenceItem.Create("partnerId", 30, "Company ID", "IČO"),
+        ReferenceItem.Create("partnerVatId", 40, "VAT ID", "DIČ"),
+        ReferenceItem.Create("partnerAddress", 50, "Address", "Adresa"),
+        ReferenceItem.Create("issueDate", 60, "Issue date", "Datum vystavení"),
+        ReferenceItem.Create("taxableDate", 70, "Taxable supply date", "Datum zdanitelného plnění"),
+        ReferenceItem.Create("dueDate", 80, "Due date", "Datum splatnosti"),
+        ReferenceItem.Create("variableSymbol", 90, "Variable symbol", "Variabilní symbol"),
+        ReferenceItem.Create("currency", 100, "Currency", "Měna"),
+        ReferenceItem.Create("items", 110, "Items", "Položky"),
+        ReferenceItem.Create("description", 120, "Description", "Popis"),
+        ReferenceItem.Create("quantity", 130, "Quantity", "Množství"),
+        ReferenceItem.Create("unit", 140, "Unit", "Jednotka"),
+        ReferenceItem.Create("unitPrice", 150, "Unit price", "Cena za jednotku"),
+        ReferenceItem.Create("vatRate", 160, "VAT rate %", "Sazba DPH %"),
+        ReferenceItem.Create("amount", 170, "Amount excl. VAT", "Základ"),
+        ReferenceItem.Create("vat", 180, "VAT", "DPH"),
+        ReferenceItem.Create("total", 190, "Total", "Celkem"),
+        ReferenceItem.Create("note", 200, "Note", "Poznámka"),
+    ];
+
     /// <summary>
     /// Starter number series (issued invoices <c>FAV2026_00001</c>, one counter per year);
     /// also in DocryxDMS/squidex/number-series.seed.json.
@@ -73,6 +98,10 @@ public sealed class ConfiguredReferenceDataProvider(IOptions<DmsOptions> options
     /// <inheritdoc />
     public Task<IReadOnlyList<ReferenceItem>> GetMetadataFieldsAsync(CancellationToken ct = default) =>
         Task.FromResult(Pick(options.Value.MetadataFields, DefaultMetadataFields));
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<ReferenceItem>> GetStructureFieldsAsync(CancellationToken ct = default) =>
+        Task.FromResult(Pick(options.Value.StructureFields, DefaultStructureFields));
 
     private static IReadOnlyList<ReferenceItem> Pick(List<ReferenceItem> configured, IReadOnlyList<ReferenceItem> defaults) =>
         configured.Count > 0 ? configured : defaults;

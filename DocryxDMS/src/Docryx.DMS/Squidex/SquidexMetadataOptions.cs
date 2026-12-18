@@ -33,6 +33,9 @@ public sealed class SquidexMetadataOptions
     /// <summary>Schema with known metadata fields (localized labels).</summary>
     public string MetadataFieldsSchema { get; set; } = "metadata-fields";
 
+    /// <summary>Schema with localized labels of content structure fields.</summary>
+    public string StructureFieldsSchema { get; set; } = "structure-fields";
+
     /// <summary>How long reference lists read from Squidex are cached.</summary>
     public TimeSpan ReferenceCacheDuration { get; set; } = TimeSpan.FromMinutes(5);
 

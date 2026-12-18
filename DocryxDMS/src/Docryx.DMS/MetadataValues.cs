@@ -27,8 +27,9 @@ public static class MetadataValues
         return type switch
         {
             MetadataFieldType.Number =>
-                decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var n) ||
-                decimal.TryParse(value.Replace(" ", string.Empty, StringComparison.Ordinal), NumberStyles.Number, culture, out n)
+                // Canonical form first (no group separators, so "2,5" is never read as 25), then the user's culture.
+                decimal.TryParse(value, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var n) ||
+                decimal.TryParse(RemoveSpaces(value), NumberStyles.Number, culture, out n)
                     ? FormatNumber(n)
                     : throw new MetadataValueException(code, value, type),
             MetadataFieldType.Date =>
@@ -60,6 +61,9 @@ public static class MetadataValues
             _ => value!,
         };
     }
+
+    private static string RemoveSpaces(string value) =>
+        new(value.Where(c => !char.IsWhiteSpace(c) && c != '\u00A0' && c != '\u202F').ToArray());
 
     /// <summary>Canonical number: invariant culture, no trailing zeros.</summary>
     public static string FormatNumber(decimal value) =>

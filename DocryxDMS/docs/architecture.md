@@ -99,6 +99,8 @@ Reference lists are Squidex schemas, so they are edited and translated in the Sq
 | `metadata-fields` | Localized labels of metadata fields (by field name). |
 | `folders` | Folder tree: `name`, `parentId` (content id of the parent), `sortOrder`. Created, renamed and deleted (only when empty) from the app. |
 | data dictionaries (`dms-*`) | One schema per dictionary: base fields + the fields of the types that use it. Read by `SquidexDataDictionaryProvider`. |
+| content structures (`struct-*`) | Definitions of structured content (e.g. an invoice with items) and its generated form. Read by `SquidexContentStructureProvider`; see [structures.md](structures.md). |
+| `structure-fields` | Localized labels of content structure fields (by field name). |
 
 Both schemas have the same fields: `code` (invariant, unique), `name` (**localized**),
 `sortOrder` and `isActive`. The code is stored with documents and must never be renamed; only the

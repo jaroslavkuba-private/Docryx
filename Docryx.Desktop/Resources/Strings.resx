@@ -482,4 +482,73 @@
   <data name="Search_Placeholder" xml:space="preserve">
     <value>Search in titles and keywords</value>
   </data>
+  <data name="Document_NewForm" xml:space="preserve">
+    <value>New from form…</value>
+  </data>
+  <data name="Form_Edit" xml:space="preserve">
+    <value>Fill in form…</value>
+  </data>
+  <data name="Form_Title" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Form_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Form_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Form_AddItem" xml:space="preserve">
+    <value>+ Add item</value>
+  </data>
+  <data name="Form_RemoveItem" xml:space="preserve">
+    <value>Remove item</value>
+  </data>
+  <data name="Form_RequiredHint" xml:space="preserve">
+    <value>* required</value>
+  </data>
+  <data name="Form_Required" xml:space="preserve">
+    <value>required</value>
+  </data>
+  <data name="Form_Invalid" xml:space="preserve">
+    <value>invalid value '{0}'</value>
+  </data>
+  <data name="Form_NotAllowed" xml:space="preserve">
+    <value>'{0}' is not an allowed value</value>
+  </data>
+  <data name="Form_TooSmall" xml:space="preserve">
+    <value>the minimum is {0}</value>
+  </data>
+  <data name="Form_TooLarge" xml:space="preserve">
+    <value>the maximum is {0}</value>
+  </data>
+  <data name="Form_TooManyItems" xml:space="preserve">
+    <value>at most {0} items</value>
+  </data>
+  <data name="Form_Errors" xml:space="preserve">
+    <value>Please correct: {0}</value>
+  </data>
+  <data name="Form_ItemNumber" xml:space="preserve">
+    <value>Item {0},</value>
+  </data>
+  <data name="Form_Saved" xml:space="preserve">
+    <value>Form saved as version {0}.</value>
+  </data>
+  <data name="Form_Unchanged" xml:space="preserve">
+    <value>The form was not changed; no version was created.</value>
+  </data>
+  <data name="Form_NoStructure" xml:space="preserve">
+    <value>Documents of type {0} have no form.</value>
+  </data>
+  <data name="Form_FileContent" xml:space="preserve">
+    <value>The current content is a file; the form starts empty and is saved as a new version.</value>
+  </data>
+  <data name="Base_Form" xml:space="preserve">
+    <value>Form</value>
+  </data>
+  <data name="Error_UnknownStructure" xml:space="preserve">
+    <value>Content structure {0} does not exist in Squidex. Import its schema (see docs/squidex-setup.md).</value>
+  </data>
+  <data name="Error_InvalidStructure" xml:space="preserve">
+    <value>Content structure {0} is not valid: {1}</value>
+  </data>
 </root>

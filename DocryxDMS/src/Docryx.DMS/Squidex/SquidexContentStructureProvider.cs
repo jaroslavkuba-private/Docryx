@@ -1,0 +1,123 @@
+using System.Globalization;
+using Docryx.DMS.Structures;
+using Microsoft.Extensions.Options;
+using global::Squidex.ClientLibrary;
+
+namespace Docryx.DMS.Squidex;
+
+/// <summary>
+/// Reads content structures from Squidex schema definitions (<c>struct-*</c>). Supported field types:
+/// String (text; allowed values = list, TextArea editor = multi-line), Number (min/max), DateTime
+/// (date), Boolean and Array (collection of items with nested fields). Field tags add behaviour:
+/// <c>formula:&lt;expression&gt;</c> computes a number, <c>metadata:&lt;code&gt;</c> fills a metadata
+/// field of the document. Hidden fields are ignored. Definitions are cached for
+/// <see cref="SquidexMetadataOptions.ReferenceCacheDuration"/>.
+/// </summary>
+public sealed class SquidexContentStructureProvider(
+    SquidexClientFactory factory,
+    IOptions<SquidexMetadataOptions> options,
+    TimeProvider? clock = null) : IContentStructureProvider
+{
+    /// <summary>Tag prefix of a formula.</summary>
+    public const string FormulaTag = "formula:";
+
+    /// <summary>Tag prefix of the metadata field filled from the value.</summary>
+    public const string MetadataTag = "metadata:";
+
+    private readonly SquidexMetadataOptions options = options.Value;
+    private readonly TimeProvider clock = clock ?? TimeProvider.System;
+    private readonly Dictionary<string, (DateTimeOffset LoadedAt, ContentStructure Structure)> cache = [];
+    private readonly SemaphoreSlim gate = new(1, 1);
+
+    /// <inheritdoc />
+    public async Task<ContentStructure> GetAsync(string name, CancellationToken ct = default)
+    {
+        await gate.WaitAsync(ct);
+        try
+        {
+            if (cache.TryGetValue(name, out var cached) && clock.GetUtcNow() - cached.LoadedAt < options.ReferenceCacheDuration)
+            {
+                return cached.Structure;
+            }
+
+            SchemaDto schema;
+            try
+            {
+                schema = await factory.Client.Schemas.GetSchemaAsync(name, ct);
+            }
+            catch (SquidexException ex) when (ex.StatusCode == 404)
+            {
+                throw new UnknownContentStructureException(name);
+            }
+
+            var structure = ToStructure(schema);
+            StructuredData.Check(structure);
+            cache[name] = (clock.GetUtcNow(), structure);
+            return structure;
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    internal static ContentStructure ToStructure(SchemaDto schema) => new()
+    {
+        Name = schema.Name,
+        Label = Label(schema.Properties?.Label),
+        Fields = schema.Fields
+            .Where(f => !f.IsHidden)
+            .Select(f => ToField(f.Name, f.Properties, f.Nested?.Where(n => !n.IsHidden).Select(n => ToField(n.Name, n.Properties, null))))
+            .OfType<StructureField>()
+            .ToList(),
+    };
+
+    private static StructureField? ToField(string name, FieldPropertiesDto properties, IEnumerable<StructureField?>? nested)
+    {
+        StructureFieldType? type = properties switch
+        {
+            StringFieldPropertiesDto => StructureFieldType.Text,
+            NumberFieldPropertiesDto => StructureFieldType.Number,
+            DateTimeFieldPropertiesDto => StructureFieldType.Date,
+            BooleanFieldPropertiesDto => StructureFieldType.Boolean,
+            ArrayFieldPropertiesDto => StructureFieldType.Collection,
+            _ => null,
+        };
+
+        if (type is null)
+        {
+            return null;
+        }
+
+        var tags = properties.Tags ?? [];
+        string? Tag(string prefix) => tags.FirstOrDefault(t => t.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) is { } tag
+            ? tag[prefix.Length..].Trim()
+            : null;
+
+        return new StructureField
+        {
+            Code = name,
+            Type = type.Value,
+            IsRequired = properties.IsRequired,
+            Name = Label(properties.Label),
+            Formula = Tag(FormulaTag),
+            MetadataField = Tag(MetadataTag),
+            AllowedValues = (properties as StringFieldPropertiesDto)?.AllowedValues ?? [],
+            IsMultiline = properties is StringFieldPropertiesDto { Editor: StringFieldEditor.TextArea },
+            MinValue = (properties as NumberFieldPropertiesDto)?.MinValue is { } min ? (decimal)min : null,
+            MaxValue = (properties as NumberFieldPropertiesDto)?.MaxValue is { } max ? (decimal)max : null,
+            MaxItems = (properties as ArrayFieldPropertiesDto)?.MaxItems,
+            DefaultValue = properties switch
+            {
+                StringFieldPropertiesDto { DefaultValue: { Length: > 0 } s } => s,
+                NumberFieldPropertiesDto { DefaultValue: { } n } => ((decimal)n).ToString(CultureInfo.InvariantCulture),
+                BooleanFieldPropertiesDto { DefaultValue: { } b } => b ? "true" : "false",
+                _ => null,
+            },
+            Fields = nested?.OfType<StructureField>().ToList() ?? [],
+        };
+    }
+
+    private static Dictionary<string, string> Label(string? label) =>
+        string.IsNullOrWhiteSpace(label) ? [] : new Dictionary<string, string> { [Localization.MasterLanguage] = label };
+}

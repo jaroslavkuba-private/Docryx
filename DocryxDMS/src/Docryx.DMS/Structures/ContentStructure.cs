@@ -1,0 +1,114 @@
+using System.Globalization;
+
+namespace Docryx.DMS.Structures;
+
+/// <summary>Data type of a field of a content structure.</summary>
+public enum StructureFieldType
+{
+    /// <summary>Free text (stored as a JSON string).</summary>
+    Text,
+
+    /// <summary>Decimal number (stored as a JSON number).</summary>
+    Number,
+
+    /// <summary>Calendar date (stored as a JSON string <c>yyyy-MM-dd</c>).</summary>
+    Date,
+
+    /// <summary>Yes/no (stored as a JSON boolean).</summary>
+    Boolean,
+
+    /// <summary>List of items (JSON array of objects), e.g. the lines of an invoice. Its item fields are in <see cref="StructureField.Fields"/>.</summary>
+    Collection,
+}
+
+/// <summary>
+/// One field of a content structure. A field of type <see cref="StructureFieldType.Collection"/>
+/// holds items; each item has the fields listed in <see cref="Fields"/> (one level of nesting,
+/// like Squidex array fields).
+/// </summary>
+public sealed class StructureField
+{
+    /// <summary>Field name: the JSON property name, e.g. <c>unitPrice</c>. Letters, digits and '_' only, so formulas can use it.</summary>
+    public required string Code { get; init; }
+
+    /// <summary>Data type of the value.</summary>
+    public StructureFieldType Type { get; init; }
+
+    /// <summary>Whether a value is required (for a collection: at least one item).</summary>
+    public bool IsRequired { get; init; }
+
+    /// <summary>Localized labels: language → text.</summary>
+    public IReadOnlyDictionary<string, string> Name { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>Text fields only: values offered in a list; empty = free text.</summary>
+    public IReadOnlyList<string> AllowedValues { get; init; } = [];
+
+    /// <summary>Text fields only: multi-line editor.</summary>
+    public bool IsMultiline { get; init; }
+
+    /// <summary>Number fields only: smallest allowed value.</summary>
+    public decimal? MinValue { get; init; }
+
+    /// <summary>Number fields only: largest allowed value.</summary>
+    public decimal? MaxValue { get; init; }
+
+    /// <summary>Collections only: largest number of items.</summary>
+    public int? MaxItems { get; init; }
+
+    /// <summary>
+    /// Number fields only: formula that computes the value, e.g. <c>quantity * unitPrice</c> or
+    /// <c>sum(items.total)</c>. Computed fields are read-only. See <see cref="Formula"/>.
+    /// </summary>
+    public string? Formula { get; init; }
+
+    /// <summary>
+    /// Top-level fields only: code of a metadata field of the document's data dictionary that is
+    /// filled with this value whenever the structured content is saved (e.g. <c>amount</c>).
+    /// </summary>
+    public string? MetadataField { get; init; }
+
+    /// <summary>Default value for new data (canonical form), or null.</summary>
+    public string? DefaultValue { get; init; }
+
+    /// <summary>Collections only: the fields of one item.</summary>
+    public IReadOnlyList<StructureField> Fields { get; init; } = [];
+
+    /// <summary>Whether the value is computed by <see cref="Formula"/>.</summary>
+    public bool IsComputed => !string.IsNullOrWhiteSpace(Formula);
+
+    /// <summary>Label in the current UI culture (falls back to the code).</summary>
+    public string DisplayName => Localization.Resolve(Name, CultureInfo.CurrentUICulture, null) ?? Code;
+
+    /// <inheritdoc />
+    public override string ToString() => DisplayName;
+}
+
+/// <summary>
+/// A content structure: the definition of structured content (e.g. an invoice with its lines)
+/// that is stored as JSON content of a document and edited in a generated form. Defined as a
+/// Squidex schema (<c>struct-*</c>); document types name it in <c>contentStructure</c>.
+/// </summary>
+public sealed class ContentStructure
+{
+    /// <summary>Media type of structured content.</summary>
+    public const string MediaType = "application/vnd.docryx.structured+json";
+
+    /// <summary>JSON property that names the structure in stored content.</summary>
+    public const string StructureProperty = "$structure";
+
+    /// <summary>Name of the Squidex schema, e.g. <c>struct-invoice</c>.</summary>
+    public required string Name { get; init; }
+
+    /// <summary>Localized label of the structure.</summary>
+    public IReadOnlyDictionary<string, string> Label { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>Top-level fields in schema order.</summary>
+    public required IReadOnlyList<StructureField> Fields { get; init; }
+
+    /// <summary>Label in the current UI culture (falls back to the schema name).</summary>
+    public string DisplayName => Localization.Resolve(Label, CultureInfo.CurrentUICulture, null) ?? Name;
+
+    /// <summary>Finds a top-level field by code, or null.</summary>
+    public StructureField? Find(string code) =>
+        Fields.FirstOrDefault(f => string.Equals(f.Code, code, StringComparison.Ordinal));
+}

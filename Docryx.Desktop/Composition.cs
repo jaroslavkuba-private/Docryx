@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.Json.Nodes;
 using Docryx.AD;
 using Docryx.AD.Access;
 using Docryx.AD.Squidex;
@@ -5,6 +7,7 @@ using Docryx.DMS;
 using Docryx.DMS.Model;
 using Docryx.DMS.Mongo;
 using Docryx.DMS.Squidex;
+using Docryx.DMS.Structures;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -80,13 +83,28 @@ public sealed class Composition
             FolderId: year.Id,
             Keywords: ["Alza", "kancelářské potřeby"]));
 
-        // Issued invoices get their number from the default series FAV (e.g. FAV2026_00001).
-        await service.CreateAsync(DemoUser, new NewDocument(
+        // Issued invoices get their number from the default series FAV (e.g. FAV2026_00001). This one is
+        // structured content filled in the generated form: items, totals and metadata come from the data.
+        await services.GetRequiredService<StructuredDocumentService>().CreateAsync(DemoUser, new NewStructuredDocument(
             "ACME – consulting",
             "invoice-issued",
-            ContentUpload.FromBytes("fav-acme.txt", "text/plain", "Sample issued invoice"u8.ToArray()),
-            new Dictionary<string, string> { ["partner"] = "ACME s.r.o.", ["amount"] = "5000", ["currency"] = "CZK" },
-            FolderId: year.Id));
+            new JsonObject
+            {
+                ["partner"] = "ACME s.r.o.",
+                ["partnerId"] = "12345678",
+                ["partnerVatId"] = "CZ12345678",
+                ["partnerAddress"] = "Václavské náměstí 1\n110 00 Praha 1",
+                ["issueDate"] = "2026-12-18",
+                ["taxableDate"] = "2026-12-18",
+                ["dueDate"] = "2027-01-01",
+                ["variableSymbol"] = "202600001",
+                ["items"] = new JsonArray
+                {
+                    new JsonObject { ["description"] = "Consulting", ["quantity"] = 8, ["unit"] = "h", ["unitPrice"] = 1200, ["vatRate"] = 21 },
+                    new JsonObject { ["description"] = "Software licence", ["quantity"] = 1, ["unit"] = "ks", ["unitPrice"] = 4990, ["vatRate"] = 21 },
+                },
+            },
+            FolderId: year.Id), CultureInfo.InvariantCulture);
     }
 
     /// <summary>The user used in demo mode (all permissions).</summary>

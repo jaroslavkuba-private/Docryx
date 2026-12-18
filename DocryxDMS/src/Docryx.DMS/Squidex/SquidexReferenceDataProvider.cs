@@ -34,6 +34,10 @@ public sealed class ReferenceData
     /// <summary>Document types only: schema name of the data dictionary.</summary>
     [JsonConverter(typeof(InvariantConverter))]
     public string? DataDictionary { get; set; }
+
+    /// <summary>Document types only: schema name of the content structure.</summary>
+    [JsonConverter(typeof(InvariantConverter))]
+    public string? ContentStructure { get; set; }
 }
 
 /// <summary>
@@ -57,6 +61,10 @@ public sealed class SquidexReferenceDataProvider(
     /// <inheritdoc />
     public Task<IReadOnlyList<ReferenceItem>> GetMetadataFieldsAsync(CancellationToken ct = default) =>
         GetAsync(options.MetadataFieldsSchema, ct);
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<ReferenceItem>> GetStructureFieldsAsync(CancellationToken ct = default) =>
+        GetAsync(options.StructureFieldsSchema, ct);
 
     private async Task<IReadOnlyList<ReferenceItem>> GetAsync(string schema, CancellationToken ct)
     {
@@ -91,5 +99,6 @@ public sealed class SquidexReferenceDataProvider(
         SortOrder = content.Data.SortOrder ?? 0,
         IsActive = content.Data.IsActive ?? true,
         DataDictionary = string.IsNullOrWhiteSpace(content.Data.DataDictionary) ? null : content.Data.DataDictionary.Trim(),
+        ContentStructure = string.IsNullOrWhiteSpace(content.Data.ContentStructure) ? null : content.Data.ContentStructure.Trim(),
     };
 }

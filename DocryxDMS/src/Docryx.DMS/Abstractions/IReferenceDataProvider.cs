@@ -14,6 +14,9 @@ public interface IReferenceDataProvider
     /// <summary>Known metadata fields with localized labels (including inactive ones).</summary>
     Task<IReadOnlyList<ReferenceItem>> GetMetadataFieldsAsync(CancellationToken ct = default);
 
+    /// <summary>Localized labels of fields of content structures, by field name (including inactive ones).</summary>
+    Task<IReadOnlyList<ReferenceItem>> GetStructureFieldsAsync(CancellationToken ct = default);
+
 }
 
 /// <summary>

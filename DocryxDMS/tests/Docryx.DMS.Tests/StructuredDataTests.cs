@@ -1,0 +1,297 @@
+using System.Globalization;
+using System.Text;
+using System.Text.Json.Nodes;
+using Docryx.DMS.Squidex;
+using Docryx.DMS.Structures;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Serialization;
+
+namespace Docryx.DMS.Tests;
+
+public class StructuredDataTests
+{
+    private static readonly CultureInfo Czech = CultureInfo.GetCultureInfo("cs-CZ");
+
+    private static ContentStructure Invoice => ConfiguredContentStructureProvider.DefaultStructures.Single(s => s.Name == "struct-invoice");
+
+    private static JsonObject SampleInput() => new()
+    {
+        ["partner"] = "ACME s.r.o.",
+        ["issueDate"] = "18.12.2026",
+        ["dueDate"] = "2027-01-01",
+        ["currency"] = "CZK",
+        ["items"] = new JsonArray
+        {
+            new JsonObject { ["description"] = "Konzultace", ["quantity"] = "2,5", ["unit"] = "h", ["unitPrice"] = "1 200", ["vatRate"] = "21" },
+            new JsonObject { ["description"] = "Licence", ["quantity"] = 1, ["unitPrice"] = 999.99m, ["vatRate"] = 12 },
+        },
+    };
+
+    [Theory]
+    [InlineData("1 + 2 * 3", 7)]
+    [InlineData("(1 + 2) * 3", 9)]
+    [InlineData("-a + b / 4", 0)]
+    [InlineData("round(10 / 3, 2)", 3.33)]
+    [InlineData("round(2.5)", 3)]
+    [InlineData("max(a, b, 1) - min(a, b)", 6)]
+    [InlineData("abs(a - b)", 6)]
+    [InlineData("sum(items.x) + count(items)", 8)]
+    [InlineData("missing * 2", 0)]
+    public void Formula_evaluates_arithmetic_functions_and_aggregates(string text, double expected)
+    {
+        var fields = new Dictionary<string, decimal?> { ["a"] = 2, ["b"] = 8 };
+        var value = Formula.Parse(text).Evaluate(
+            name => fields.GetValueOrDefault(name),
+            (_, field) => field is null ? [null, null] : [1m, 5m]);
+
+        Assert.Equal((decimal)expected, value);
+    }
+
+    [Fact]
+    public void Formula_division_by_zero_gives_an_empty_value()
+    {
+        Assert.Null(Formula.Parse("a / b").Evaluate(_ => 0, (_, _) => []));
+    }
+
+    [Theory]
+    [InlineData("a +")]
+    [InlineData("foo(a)")]
+    [InlineData("sum(items)")]
+    [InlineData("round(1, 2, 3)")]
+    [InlineData("(a")]
+    [InlineData("a $ b")]
+    public void Invalid_formulas_are_rejected(string text)
+    {
+        Assert.Throws<FormulaException>(() => Formula.Parse(text));
+    }
+
+    [Fact]
+    public void Starter_structures_are_valid()
+    {
+        Assert.All(ConfiguredContentStructureProvider.DefaultStructures, StructuredData.Check);
+    }
+
+    [Theory]
+    [InlineData("quantity * price")] // unknown field
+    [InlineData("later * 2")] // computed field defined after the formula
+    [InlineData("sum(items.description)")] // not a number
+    [InlineData("sum(total.x)")] // not a collection
+    public void Structures_with_bad_formulas_are_rejected(string formula)
+    {
+        var structure = new ContentStructure
+        {
+            Name = "struct-test",
+            Fields =
+            [
+                new StructureField
+                {
+                    Code = "items",
+                    Type = StructureFieldType.Collection,
+                    Fields = [new StructureField { Code = "description" }, new StructureField { Code = "quantity", Type = StructureFieldType.Number }],
+                },
+                new StructureField { Code = "total", Type = StructureFieldType.Number, Formula = formula },
+                new StructureField { Code = "later", Type = StructureFieldType.Number, Formula = "1" },
+            ],
+        };
+
+        Assert.Throws<InvalidContentStructureException>(() => StructuredData.Check(structure));
+    }
+
+    [Fact]
+    public void Structures_with_bad_field_names_or_nesting_are_rejected()
+    {
+        var badName = new ContentStructure { Name = "s", Fields = [new StructureField { Code = "unit-price" }] };
+        var nested = new ContentStructure
+        {
+            Name = "s",
+            Fields =
+            [
+                new StructureField
+                {
+                    Code = "a",
+                    Type = StructureFieldType.Collection,
+                    Fields = [new StructureField { Code = "b", Type = StructureFieldType.Collection, Fields = [new StructureField { Code = "c" }] }],
+                },
+            ],
+        };
+
+        Assert.Throws<InvalidContentStructureException>(() => StructuredData.Check(badName));
+        Assert.Throws<InvalidContentStructureException>(() => StructuredData.Check(nested));
+    }
+
+    [Fact]
+    public void Normalize_converts_input_typed_in_the_user_culture_and_computes_totals()
+    {
+        var result = StructuredData.Normalize(Invoice, SampleInput(), Czech);
+
+        Assert.True(result.IsValid, string.Join(", ", result.Errors));
+        var data = result.Data;
+        Assert.Equal("struct-invoice", (string?)data[ContentStructure.StructureProperty]);
+        Assert.Equal("2026-12-18", (string?)data["issueDate"]);
+        var first = data["items"]![0]!;
+        Assert.Equal(2.5m, (decimal)first["quantity"]!);
+        Assert.Equal(3000m, (decimal)first["amount"]!);
+        Assert.Equal(630m, (decimal)first["vat"]!);
+        Assert.Equal(3630m, (decimal)first["total"]!);
+        var second = data["items"]![1]!;
+        Assert.Equal(120m, (decimal)second["vat"]!);
+        Assert.Equal(3999.99m, (decimal)data["amount"]!);
+        Assert.Equal(750m, (decimal)data["vat"]!);
+        Assert.Equal(4749.99m, (decimal)data["total"]!);
+    }
+
+    [Fact]
+    public void Computed_values_from_input_are_ignored()
+    {
+        var input = SampleInput();
+        input["total"] = 1;
+        ((JsonObject)input["items"]![0]!)["amount"] = 5;
+
+        var data = StructuredData.Require(Invoice, input, Czech);
+
+        Assert.Equal(3000m, (decimal)data["items"]![0]!["amount"]!);
+        Assert.Equal(4749.99m, (decimal)data["total"]!);
+    }
+
+    [Fact]
+    public void Normalize_reports_missing_and_invalid_values_with_their_place()
+    {
+        var input = new JsonObject
+        {
+            ["issueDate"] = "not a date",
+            ["currency"] = "GBP",
+            ["items"] = new JsonArray { new JsonObject { ["quantity"] = "x", ["unitPrice"] = "10", ["vatRate"] = "150" } },
+        };
+
+        var result = StructuredData.Normalize(Invoice, input, Czech);
+
+        Assert.Contains(result.Errors, e => e.Path == "partner" && e.Problem == StructuredDataProblem.Required);
+        Assert.Contains(result.Errors, e => e.Path == "issueDate" && e.Problem == StructuredDataProblem.InvalidValue);
+        Assert.Contains(result.Errors, e => e.Path == "dueDate" && e.Problem == StructuredDataProblem.Required);
+        Assert.Contains(result.Errors, e => e.Path == "currency" && e.Problem == StructuredDataProblem.NotAllowed);
+        Assert.Contains(result.Errors, e => e.Path == "items[1].description" && e.Problem == StructuredDataProblem.Required && e.Item == 1);
+        Assert.Contains(result.Errors, e => e.Path == "items[1].quantity" && e.Problem == StructuredDataProblem.InvalidValue);
+        Assert.Contains(result.Errors, e => e.Path == "items[1].vatRate" && e.Problem == StructuredDataProblem.TooLarge);
+        Assert.Throws<StructuredDataException>(() => StructuredData.Require(Invoice, input, Czech));
+    }
+
+    [Fact]
+    public void Required_collection_needs_an_item()
+    {
+        var input = SampleInput();
+        input["items"] = new JsonArray();
+
+        var result = StructuredData.Normalize(Invoice, input, Czech);
+
+        Assert.Equal("items", Assert.Single(result.Errors).Path);
+    }
+
+    [Fact]
+    public void Empty_data_get_default_values()
+    {
+        var data = StructuredData.CreateEmpty(Invoice);
+
+        Assert.Equal("CZK", (string?)data["currency"]);
+        Assert.Empty(data["items"]!.AsArray());
+        Assert.Equal(0m, (decimal)data["total"]!);
+    }
+
+    [Fact]
+    public void Serialized_form_is_readable_json_in_field_order_and_round_trips()
+    {
+        var data = StructuredData.Require(Invoice, SampleInput(), Czech);
+        data["legacyField"] = "kept";
+
+        var bytes = StructuredData.Serialize(StructuredData.Require(Invoice, data, Czech));
+        var text = Encoding.UTF8.GetString(bytes);
+        var (name, back) = StructuredData.Deserialize(bytes);
+
+        Assert.StartsWith("{\n  \"$structure\": \"struct-invoice\",\n  \"partner\": \"ACME s.r.o.\"", text.ReplaceLineEndings("\n"));
+        Assert.Contains("\"unitPrice\": 1200,", text);
+        Assert.Equal("struct-invoice", name);
+        Assert.Equal("kept", (string?)back["legacyField"]);
+        Assert.Equal(text, Encoding.UTF8.GetString(StructuredData.Serialize(StructuredData.Require(Invoice, back, Czech))));
+    }
+
+    [Fact]
+    public void Mapped_fields_fill_metadata_values()
+    {
+        var data = StructuredData.Require(Invoice, SampleInput(), Czech);
+
+        var values = StructuredData.ExtractMetadata(Invoice, data);
+
+        Assert.Equal("ACME s.r.o.", values["partner"]);
+        Assert.Equal("2026-12-18", values["issue-date"]);
+        Assert.Equal("4749.99", values["amount"]);
+        Assert.Equal(string.Empty, values["number"]);
+    }
+
+    [Fact]
+    public void Display_uses_the_user_culture()
+    {
+        var data = StructuredData.Require(Invoice, SampleInput(), Czech);
+
+        Assert.Equal("18.12.2026", StructuredData.ToDisplay(Invoice.Find("issueDate")!, data["issueDate"], Czech));
+        Assert.Equal("4749,99", StructuredData.ToDisplay(Invoice.Find("total")!, data["total"], Czech));
+    }
+
+    [Fact]
+    public void Squidex_structure_schema_matches_the_built_in_structure()
+    {
+        var json = File.ReadAllText(Path.Combine(RepoRoot(), "DocryxDMS", "squidex", "structures", "struct-invoice.schema.json"));
+        var schema = JsonConvert.DeserializeObject<global::Squidex.ClientLibrary.SchemaDto>(json,
+            new JsonSerializerSettings { ContractResolver = new CamelCasePropertyNamesContractResolver() })!;
+
+        var fromSquidex = SquidexContentStructureProvider.ToStructure(schema);
+
+        StructuredData.Check(fromSquidex);
+        AssertSame(Invoice.Fields, fromSquidex.Fields);
+        var labels = ConfiguredReferenceDataProvider.DefaultStructureFields.Select(f => f.Code).ToHashSet();
+        Assert.All(Invoice.Fields.Concat(Invoice.Fields.SelectMany(f => f.Fields)), f => Assert.Contains(f.Code, labels));
+
+        static void AssertSame(IReadOnlyList<StructureField> expected, IReadOnlyList<StructureField> actual)
+        {
+            Assert.Equal(expected.Select(f => f.Code), actual.Select(f => f.Code));
+            foreach (var (e, a) in expected.Zip(actual))
+            {
+                Assert.Equal(e.Type, a.Type);
+                Assert.Equal(e.IsRequired, a.IsRequired);
+                Assert.Equal(e.Formula, a.Formula);
+                Assert.Equal(e.MetadataField, a.MetadataField);
+                Assert.Equal(e.DefaultValue, a.DefaultValue);
+                Assert.Equal(e.AllowedValues, a.AllowedValues);
+                Assert.Equal(e.IsMultiline, a.IsMultiline);
+                Assert.Equal(e.MinValue, a.MinValue);
+                Assert.Equal(e.MaxValue, a.MaxValue);
+                AssertSame(e.Fields, a.Fields);
+            }
+        }
+    }
+
+    [Fact]
+    public void Squidex_structure_fields_seed_matches_the_built_in_labels()
+    {
+        using var seed = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoRoot(), "DocryxDMS", "squidex", "structure-fields.seed.json")));
+        var jobs = seed.RootElement.GetProperty("jobs").EnumerateArray().Select(j => j.GetProperty("data")).ToList();
+
+        Assert.Equal(ConfiguredReferenceDataProvider.DefaultStructureFields.Count, jobs.Count);
+        foreach (var (item, data) in ConfiguredReferenceDataProvider.DefaultStructureFields.Zip(jobs))
+        {
+            Assert.Equal(item.Code, data.GetProperty("code").GetProperty("iv").GetString());
+            Assert.Equal(item.SortOrder, data.GetProperty("sortOrder").GetProperty("iv").GetInt32());
+            Assert.Equal(item.Name["en"], data.GetProperty("name").GetProperty("en").GetString());
+            Assert.Equal(item.Name["cs"], data.GetProperty("name").GetProperty("cs").GetString());
+        }
+    }
+
+    private static string RepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Docryx.slnx")))
+        {
+            dir = dir.Parent;
+        }
+
+        return dir?.FullName ?? throw new InvalidOperationException("Repository root not found.");
+    }
+}

@@ -43,7 +43,11 @@ public static class ServiceCollectionExtensions
             sp.GetRequiredService<SquidexClientFactory>(),
             sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SquidexMetadataOptions>>()));
         services.AddSingleton<INumberCounterStore, MongoNumberCounterStore>();
+        services.AddSingleton<Structures.IContentStructureProvider>(sp => new SquidexContentStructureProvider(
+            sp.GetRequiredService<SquidexClientFactory>(),
+            sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SquidexMetadataOptions>>()));
         services.AddSingleton<DocumentService>();
+        services.AddSingleton<Structures.StructuredDocumentService>();
         return services;
     }
 
@@ -66,7 +70,9 @@ public static class ServiceCollectionExtensions
                 ? configured
                 : ConfiguredReferenceDataProvider.DefaultNumberSeries));
         services.AddSingleton<INumberCounterStore, InMemoryNumberCounterStore>();
+        services.AddSingleton<Structures.IContentStructureProvider, Structures.ConfiguredContentStructureProvider>();
         services.AddSingleton<DocumentService>();
+        services.AddSingleton<Structures.StructuredDocumentService>();
         return services;
     }
 

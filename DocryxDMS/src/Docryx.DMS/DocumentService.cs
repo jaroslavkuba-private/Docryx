@@ -128,15 +128,34 @@ public sealed class DocumentService(
     }
 
     /// <summary>Adds a new immutable content as the current one; metadata is carried over.</summary>
+    public Task<DocumentVersion> AddContentAsync(
+        DocryxUser user, string documentId, ContentUpload content, string? comment = null, CancellationToken ct = default) =>
+        AddContentAsync(user, documentId, content, comment, values: null, ct);
+
+    /// <summary>
+    /// Adds a new immutable content as the current one and, in the same version, changes metadata
+    /// values (key → value; an empty value removes the key). Used when values are derived from the
+    /// content, e.g. the total of a structured invoice.
+    /// </summary>
     public async Task<DocumentVersion> AddContentAsync(
-        DocryxUser user, string documentId, ContentUpload content, string? comment = null, CancellationToken ct = default)
+        DocryxUser user, string documentId, ContentUpload content, string? comment,
+        IReadOnlyDictionary<string, string>? values, CancellationToken ct = default)
     {
+        ArgumentNullException.ThrowIfNull(content);
         await RequireLevelAsync(user, documentId, AccessLevel.Edit, ct);
         var (dictionaryName, current) = await RequireCurrentAsync(documentId, mustBeActive: true, ct);
-        var stored = await StoreContentAsync(user, documentId, content, ct);
 
-        return await CommitAsync(user, documentId, dictionaryName, current, DocumentAction.ContentAdded, comment, ["content"],
-            current.Title, current.DocumentType, stored, current.Values, current.FolderId, current.Keywords, current.Access, isDeleted: false, ct);
+        // Values are validated before the content is stored, so invalid input leaves nothing behind.
+        var changed = new List<string> { "content" };
+        var newValues = new Dictionary<string, string>(current.Values, StringComparer.Ordinal);
+        if (values is { Count: > 0 })
+        {
+            ApplyValues(await LoadDictionaryAsync(dictionaryName, ct), newValues, values, changed);
+        }
+
+        var stored = await StoreContentAsync(user, documentId, content, ct);
+        return await CommitAsync(user, documentId, dictionaryName, current, DocumentAction.ContentAdded, comment, changed,
+            current.Title, current.DocumentType, stored, newValues, current.FolderId, current.Keywords, current.Access, isDeleted: false, ct);
     }
 
     /// <summary>

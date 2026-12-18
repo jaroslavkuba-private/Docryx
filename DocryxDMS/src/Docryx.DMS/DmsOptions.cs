@@ -37,6 +37,9 @@ public sealed class DmsOptions
     public List<DataDictionary> DataDictionaries { get; set; } = [];
 
 
+    /// <summary>Content structures for the offline demo/tests; empty means the built-in starter structures.</summary>
+    public List<Structures.ContentStructure> ContentStructures { get; set; } = [];
+
     /// <summary>Number series for the offline demo/tests; empty means the starter series.</summary>
     public List<NumberSeries> NumberSeries { get; set; } = [];
 
@@ -48,4 +51,7 @@ public sealed class DmsOptions
 
     /// <summary>Metadata fields for <see cref="ConfiguredReferenceDataProvider"/>; empty means the starter list.</summary>
     public List<ReferenceItem> MetadataFields { get; set; } = [];
+
+    /// <summary>Labels of structure fields for <see cref="ConfiguredReferenceDataProvider"/>; empty means the starter list.</summary>
+    public List<ReferenceItem> StructureFields { get; set; } = [];
 }

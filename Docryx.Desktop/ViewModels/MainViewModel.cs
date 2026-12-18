@@ -8,6 +8,7 @@ using Docryx.AD.Local;
 using Docryx.Desktop.Resources;
 using Docryx.DMS;
 using Docryx.DMS.Model;
+using Docryx.DMS.Structures;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Docryx.Desktop.ViewModels;
@@ -114,9 +115,10 @@ public sealed partial class MetadataFieldRow(string code, string label, string t
 /// UI texts come from <see cref="Strings"/> (resx); names of document types and metadata fields
 /// come localized from Squidex.
 /// </summary>
-public sealed partial class MainViewModel(Composition composition, FileDialogs dialogs) : ObservableObject
+public sealed partial class MainViewModel(Composition composition, FileDialogs dialogs, FormDialogs forms) : ObservableObject
 {
     private DocumentService? service;
+    private StructuredDocumentService? structured;
     private DocryxUser? user;
     private ReferenceCatalog? types;
     private ReferenceCatalog? fieldLabels;
@@ -161,6 +163,14 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
 
     [ObservableProperty]
     private bool hasNoFields;
+
+    /// <summary>Whether documents of <see cref="NewType"/> can be created with a generated form.</summary>
+    [ObservableProperty]
+    private bool newTypeHasForm;
+
+    /// <summary>Whether the selected document's type has a form (content structure).</summary>
+    [ObservableProperty]
+    private bool canEditForm;
 
     [ObservableProperty]
     private Choice? newSeries;
@@ -384,6 +394,73 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
         });
     }
 
+    /// <summary>Creates a document whose content is filled in a form generated from the type's content structure.</summary>
+    [RelayCommand]
+    private Task CreateFromFormAsync() => RunAsync(async () =>
+    {
+        if (string.IsNullOrWhiteSpace(NewTitle) || NewType is null)
+        {
+            Status = Strings.Document_MissingInput;
+            return;
+        }
+
+        var type = NewType;
+        if (await Structured.GetStructureAsync(type.Code) is not { } structure)
+        {
+            Status = Text.Format(Strings.Form_NoStructure, type.DisplayName);
+            return;
+        }
+
+        var data = await forms.ShowAsync(new StructuredFormViewModel(structure, Text.Format(Strings.Form_Title, type.DisplayName, NewTitle.Trim()), null));
+        if (data is null)
+        {
+            return;
+        }
+
+        var created = await Structured.CreateAsync(User, new NewStructuredDocument(
+            NewTitle, type.Code, data, FolderId: SelectedFolder?.Id, NumberSeries: NewSeries?.Id ?? string.Empty), CultureInfo.CurrentCulture);
+        NewTitle = string.Empty;
+        await RefreshCoreAsync(created.Id);
+        Status = created.DocumentNumber is { } number
+            ? Text.Format(Strings.Document_Created, $"{number} · {created.Title}")
+            : Text.Format(Strings.Document_Created, created.Title);
+    });
+
+    /// <summary>Opens the form of the selected document; saving stores the data as a new content version.</summary>
+    [RelayCommand]
+    private Task EditFormAsync() => Selected?.Header is not { } document ? Task.CompletedTask : RunAsync(async () =>
+    {
+        var typeName = types?.Find(document.DocumentType)?.DisplayName ?? document.DocumentType;
+        if (await Structured.GetStructureAsync(document.DocumentType) is not { } structure)
+        {
+            Status = Text.Format(Strings.Form_NoStructure, typeName);
+            return;
+        }
+
+        var current = await Structured.GetAsync(User, document.Id);
+        if (current is null)
+        {
+            Status = Strings.Form_FileContent;
+        }
+
+        var title = document.DocumentNumber is { } number ? $"{number} · {document.Title}" : document.Title;
+        var data = await forms.ShowAsync(new StructuredFormViewModel(structure, Text.Format(Strings.Form_Title, typeName, title), current?.Data));
+        if (data is null)
+        {
+            return;
+        }
+
+        var version = await Structured.SaveAsync(User, document.Id, data, TakeReason(), CultureInfo.CurrentCulture);
+        if (version is null)
+        {
+            Status = Strings.Form_Unchanged;
+            return;
+        }
+
+        await RefreshCoreAsync(document.Id);
+        Status = Text.Format(Strings.Form_Saved, version.Number);
+    });
+
     [RelayCommand]
     private async Task AddVersionAsync()
     {
@@ -582,7 +659,11 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
             Status = Text.Format(Strings.Numbering_Assigned, version.DocumentNumber, version.Number);
         });
 
-    partial void OnNewTypeChanged(ReferenceItem? value) => _ = RunAsync(LoadNewSeriesAsync);
+    partial void OnNewTypeChanged(ReferenceItem? value)
+    {
+        NewTypeHasForm = !string.IsNullOrWhiteSpace(value?.ContentStructure);
+        _ = RunAsync(LoadNewSeriesAsync);
+    }
 
     /// <summary>Offers the series of the chosen type; the default series is preselected, otherwise "no number".</summary>
     private async Task LoadNewSeriesAsync()
@@ -689,11 +770,14 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
 
     private DocumentService Service => service ?? throw new InvalidOperationException(Strings.Error_NotSignedIn);
 
+    private StructuredDocumentService Structured => structured ?? throw new InvalidOperationException(Strings.Error_NotSignedIn);
+
     private DocryxUser User => user ?? throw new InvalidOperationException(Strings.Error_NotSignedIn);
 
     private async Task StartAsync(IServiceProvider services, DocryxUser signedIn)
     {
         service = services.GetRequiredService<DocumentService>();
+        structured = services.GetRequiredService<StructuredDocumentService>();
         user = signedIn;
 
         types = await service.GetDocumentTypesAsync();
@@ -782,6 +866,7 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
         AssignSeriesChoices.Clear();
         AssignSeries = null;
         CanAssignNumber = false;
+        CanEditForm = false;
         if (document is null || service is null)
         {
             return;
@@ -818,6 +903,11 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
 
         BaseInfo.Add(new BaseInfoRow(Strings.Base_Version, Text.Format(Strings.Versions_Number, entry.VersionNumber)));
         BaseInfo.Add(new BaseInfoRow(Strings.Base_Content, $"{entry.Content.FileName} ({entry.Content.ContentId})"));
+        if (types?.Find(entry.DocumentType)?.ContentStructure is { Length: > 0 } structureName)
+        {
+            BaseInfo.Add(new BaseInfoRow(Strings.Base_Form, structureName));
+            CanEditForm = !entry.IsDeleted;
+        }
 
         // Editable fields come from the type's data dictionary (a Squidex schema); values that are
         // not fields of it (older data) are shown after them so nothing is hidden.
@@ -923,6 +1013,11 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
                     Text.Format(Strings.Error_SeriesDefaultConflict, types?.Find(c.DocumentType)?.DisplayName ?? c.DocumentType, c.OtherCode),
                 DMS.Abstractions.DocumentAlreadyNumberedException a => Text.Format(Strings.Error_AlreadyNumbered, a.Number),
                 DMS.Abstractions.DocumentNumberTakenException t => Text.Format(Strings.Error_NumberTaken, t.Number),
+                StructuredDataException d => Text.Format(Strings.Form_Errors, string.Join("; ", d.Errors.Take(5).Select(e =>
+                    $"{e.Field.DisplayName}: {StructuredFormViewModel.Message(e)}"))),
+                UnknownContentStructureException c => Text.Format(Strings.Error_UnknownStructure, c.Name),
+                InvalidContentStructureException c => Text.Format(Strings.Error_InvalidStructure, c.Structure, c.Problem),
+                NotStructuredException n => Text.Format(Strings.Form_NoStructure, types?.Find(n.What)?.DisplayName ?? n.What),
                 MetadataValueException v => Text.Format(Strings.Error_InvalidValue, v.Field, v.Value, TypeHint(v.Type)),
                 UnknownMetadataFieldException f => Text.Format(Strings.Error_UnknownField, f.Field, f.Dictionary),
                 DMS.Abstractions.UnknownDataDictionaryException d => Text.Format(Strings.Error_UnknownDictionary, d.Name),

@@ -27,6 +27,13 @@ public sealed class ReferenceItem
     /// </summary>
     public string? DataDictionary { get; set; }
 
+    /// <summary>
+    /// Document types only: name of the content structure (Squidex schema <c>struct-*</c>) whose
+    /// data documents of this type can hold as structured JSON content, edited in a generated form.
+    /// Null = files only.
+    /// </summary>
+    public string? ContentStructure { get; set; }
+
     /// <summary>Display name in the current UI culture.</summary>
     public string DisplayName => GetName();
 
@@ -38,11 +45,12 @@ public sealed class ReferenceItem
     public override string ToString() => DisplayName;
 
     /// <summary>Convenience factory with English and Czech names.</summary>
-    public static ReferenceItem Create(string code, int sortOrder, string en, string cs, string? dataDictionary = null) => new()
+    public static ReferenceItem Create(string code, int sortOrder, string en, string cs, string? dataDictionary = null, string? contentStructure = null) => new()
     {
         Code = code,
         SortOrder = sortOrder,
         DataDictionary = dataDictionary,
+        ContentStructure = contentStructure,
         Name = new(StringComparer.OrdinalIgnoreCase) { ["en"] = en, ["cs"] = cs },
     };
 }

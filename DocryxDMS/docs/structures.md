@@ -1,0 +1,117 @@
+# Structured content and generated forms
+
+Some documents are not just files but **data**: an invoice with its lines, an order, a delivery
+note. DocryxDMS stores such data as **structured content**: a JSON document that is the document's
+content, immutable like any other content. The data are edited in a **form generated from the
+content structure**, so a new kind of structured document needs no code, only a Squidex schema.
+
+```mermaid
+flowchart LR
+    S[Squidex schema struct-invoice<br/>fields, items, formulas] -->|defines| F[Generated form<br/>Docryx.Desktop]
+    F -->|JSON data| SVC[StructuredDocumentService]
+    SVC -->|new immutable content<br/>application/vnd.docryx.structured+json| C[(GridFS)]
+    SVC -->|mapped values, same version| M[(metadata entry<br/>dms-invoices)]
+```
+
+## Content structure
+
+A content structure is a Squidex schema named `struct-*` (for example
+[`struct-invoice`](../squidex/structures/struct-invoice.schema.json)). It only *defines* the data; no
+Squidex content items are written to it. A document type names its structure in the
+`contentStructure` field of `document-types`; the starter types `invoice-issued` and
+`invoice-received` use `struct-invoice`.
+
+| Squidex field | Structure field | Form editor |
+| --- | --- | --- |
+| String | text | text box; `TextArea` editor = multi-line; `allowedValues` = drop-down |
+| Number | number (`minValue`, `maxValue`) | right-aligned text box, typed in the user's culture (`1 200,50`) |
+| DateTime | date (stored `yyyy-MM-dd`) | calendar picker |
+| Boolean | yes/no | check box |
+| Array | collection of items with the nested fields (`maxItems`) | editable table with add/remove |
+
+- Field names must start with a letter and contain only letters and digits (camelCase, e.g.
+  `unitPrice`), so formulas can use them.
+- `isRequired` makes a value required; on a collection it requires at least one item.
+- `defaultValue` fills a value that is missing (new data, new item); a value cleared by the user stays empty.
+- Hidden fields are ignored.
+- Labels come from the `structure-fields` list (code = field name, **localized** `name`), falling back
+  to the Squidex field label and then to the field name.
+
+Behaviour that Squidex has no setting for is given by **field tags**:
+
+| Tag | Meaning |
+| --- | --- |
+| `formula:<expression>` | The number is computed and read-only, e.g. `formula:round(quantity * unitPrice, 2)`. |
+| `metadata:<code>` | Top-level fields only: whenever the data are saved, the value is written to the metadata field `<code>` of the document (e.g. `metadata:amount`), so lists and search show it. |
+
+### Formulas
+
+`+ - * /`, parentheses, decimal numbers (`0.21`), field names and the functions `sum(items.total)`,
+`count(items)`, `round(x)` / `round(x, decimals)`, `min(…)`, `max(…)`, `abs(x)`.
+
+- Item fields are computed first (for every item, in field order), then the top-level fields.
+- In an item, a name refers to the item's field first, then to a top-level field that is not computed.
+- A formula may use a computed field only if that field is defined before it.
+- Empty values count as 0; division by zero leaves the value empty.
+- Values typed into computed fields are ignored; the stored value is always recomputed.
+
+The structure is checked when it is loaded (`StructuredData.Check`); a bad name or formula is
+reported as `InvalidContentStructureException`.
+
+## Stored form
+
+```json
+{
+  "$structure": "struct-invoice",
+  "partner": "ACME s.r.o.",
+  "issueDate": "2026-12-18",
+  "currency": "CZK",
+  "items": [
+    { "description": "Consulting", "quantity": 8, "unit": "h", "unitPrice": 1200, "vatRate": 21,
+      "amount": 9600, "vat": 2016, "total": 11616 }
+  ],
+  "amount": 9600,
+  "vat": 2016,
+  "total": 11616
+}
+```
+
+- Media type `application/vnd.docryx.structured+json`, file name `<title>.json` (saving a version
+  gives a readable JSON file).
+- Numbers are JSON numbers without trailing zeros, dates `yyyy-MM-dd` strings, booleans JSON booleans.
+- Properties follow the structure's field order. Properties that are not fields (for example from an
+  older version of the structure) are kept, so changing a structure never loses data.
+
+## Versions and metadata
+
+`StructuredDocumentService` (registered with `AddDocryxDms` / `AddDocryxDmsInMemory`):
+
+| Method | What it does |
+| --- | --- |
+| `GetStructureAsync(type)` | Structure of a document type with localized labels, or null. |
+| `CreateAsync(user, NewStructuredDocument)` | Checks the data, computes formulas, stores them as version 1 together with the mapped metadata values (and the document number, as for any document). |
+| `SaveAsync(user, documentId, data)` | Stores changed data as a **new content version**; mapped metadata values change **in the same version** (`changedFields` = `content`, `values.amount`, …). Returns null and creates nothing when the data are the same as the current content. |
+| `GetAsync(user, documentId, version?)` | Data of the current or an older version, or null when that content is a file. |
+
+Earlier versions keep their content; nothing is overwritten. A document whose current content is a
+file (for example a scanned received invoice) can get structured content later; it becomes the next
+version. Invalid data are rejected with `StructuredDataException` (each problem with its place, e.g.
+`items[2].quantity`) before anything is stored. Permissions are those of the document: reading needs
+*read*, creating and saving need *edit*.
+
+## Desktop
+
+- **New from form…** appears when the chosen document type has a structure: enter the title, pick
+  the type, fill the form, save.
+- **Fill in form…** in the version pane opens the form of the selected document (filled with the
+  current data, or empty when the content is a file). Saving creates a new version; the reason box
+  is used as the version comment.
+- Totals are recomputed while typing. Problems are shown after **Save**: the fields are marked red
+  and listed under the form.
+
+## Adding a structure
+
+1. Create a schema `struct-<name>` in Squidex (or add a JSON file to `DocryxDMS/squidex/structures`
+   and run `deploy/import-squidex.ps1`).
+2. Add labels of new field names to `structure-fields` (English and Czech).
+3. Set `contentStructure` of the document types that use it.

@@ -100,16 +100,18 @@ plus `"noFieldDeletion": true, "noFieldRecreation": true`.
 | `access-roles`, `access-users` | Docryx roles (rules per document type) and their assignment to users; see [DocryxAD/README.md](../DocryxAD/README.md). |
 | `folders` | Folder tree written by the app: `name`, `parentId`, `sortOrder`. The DMS service client needs create, update and delete on it. |
 | `number-series` | Number series written by the app: `code`, `name` (**localized**), `format`, `reset`, `startNumber`, `documentTypes`, `isDefault`, `isActive`, `sortOrder`. The DMS service client needs create and update on it. See [DocryxDMS/docs/numbering.md](../DocryxDMS/docs/numbering.md). |
-| `document-types` | `code` (string, unique), `name` (string, **localized**), `sortOrder` (number), `isActive` (boolean), `dataDictionary` (schema name). |
+| `document-types` | `code` (string, unique), `name` (string, **localized**), `sortOrder` (number), `isActive` (boolean), `dataDictionary` (schema name), `contentStructure` (schema name of a `struct-*` schema, optional). |
 | `metadata-fields` | same fields as `document-types`; `name` is the field label. |
+| `structure-fields` | same fields as `metadata-fields`; labels of fields of content structures. |
+| `struct-invoice`, … | Content structures: definitions of structured content and its generated form (no entries are written). Field tags `formula:…` and `metadata:…`. See [DocryxDMS/docs/structures.md](../DocryxDMS/docs/structures.md). |
 
 ## 3. Starter data
 
-Without the script, import the starter document types and metadata fields (English and Czech
+Without the script, import the starter document types, metadata fields and structure field labels (English and Czech
 names) with the bulk API. The jobs are upserts by code, so running it again updates the entries:
 
 ```bash
-for schema in document-types metadata-fields; do
+for schema in document-types metadata-fields structure-fields; do
   curl -X POST "http://localhost:8080/api/content/docryx/$schema/bulk" \
     -H "Authorization: Bearer $TOKEN" \
     -H "Content-Type: application/json" \
