@@ -605,7 +605,7 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
             {
                 DocryxAuthenticationException => Text.Format(Strings.Error_SignInFailed, Composition.LoadConfiguration()["Squidex:Url"]),
                 ServiceConnectionException s => Text.Format(Strings.Error_ServiceConnection, s.InnerException?.Message),
-                DocryxAccessDeniedException => Strings.Error_AccessDenied,
+                DocryxAccessDeniedException => Text.Format(Strings.Error_AccessDenied, string.IsNullOrEmpty(user?.Role) ? "?" : user.Role),
                 UnknownReferenceException u => Text.Format(Strings.Error_UnknownType, u.Code),
                 MetadataValueException v => Text.Format(Strings.Error_InvalidValue, v.Field, v.Value, TypeHint(v.Type)),
                 UnknownMetadataFieldException f => Text.Format(Strings.Error_UnknownField, f.Field, f.Dictionary),

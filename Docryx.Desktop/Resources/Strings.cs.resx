@@ -89,7 +89,7 @@
     <value>Přihlášení se nezdařilo. Zkontrolujte ID klienta, tajný klíč a adresu Squidexu ({0}).</value>
   </data>
   <data name="Error_AccessDenied" xml:space="preserve">
-    <value>K této akci nemáte oprávnění.</value>
+    <value>K této akci nemáte oprávnění. Vaše role ve Squidexu: {0}. Zakládání a úpravy dokumentů a složek vyžadují roli Editor, Developer nebo Owner.</value>
   </data>
   <data name="Error_UnknownType" xml:space="preserve">
     <value>Neznámý nebo neaktivní typ dokumentu: {0}.</value>

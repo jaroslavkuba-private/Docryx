@@ -49,7 +49,30 @@ public sealed class SquidexAuthenticator(IOptions<SquidexAuthOptions> options) :
             throw new DocryxAuthenticationException($"Squidex at {options.Url} rejected the credentials or is unreachable: {ex.Message}", ex);
         }
 
-        return ToUser(clientId, app.RoleName, options.Roles);
+        var roleName = app.RoleName;
+        if (string.IsNullOrWhiteSpace(roleName))
+        {
+            // Some Squidex versions do not fill the role for client tokens; read it from the client list
+            // (allowed for the roles Owner and Developer).
+            roleName = await TryGetClientRoleAsync(client, clientId, ct);
+        }
+
+        return ToUser(clientId, roleName, options.Roles);
+    }
+
+    private static async Task<string?> TryGetClientRoleAsync(SquidexClient client, string clientId, CancellationToken ct)
+    {
+        var name = clientId[(clientId.IndexOf(':', StringComparison.Ordinal) + 1)..];
+        try
+        {
+            var clients = await client.Apps.GetClientsAsync(ct);
+            return clients.Items.FirstOrDefault(c => string.Equals(c.Id, name, StringComparison.Ordinal)
+                || string.Equals(c.Id, clientId, StringComparison.Ordinal))?.Role;
+        }
+        catch (SquidexException)
+        {
+            return null;
+        }
     }
 
     /// <summary>
