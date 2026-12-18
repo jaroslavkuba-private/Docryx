@@ -123,9 +123,11 @@ combination of PSČ and part of municipality (část obce) in the Czech Republic
 municipality, municipality = obec; district and region names. To refresh it, download the address
 points ("Adresní místa", CSV, whole country) and the structure links (`strukturovane-CSV/vazby-cr.csv`)
 from vdp.cuzk.gov.cz and take the unique `PSČ`, `Název části obce`, `Název obce` of all address
-points. The import script sends it to Squidex in batches of 500 while the list is empty. In Squidex
-the field `search` (filled by the schema script with the code with and without the space and the
-place) makes the list searchable, e.g. `50601`. A postal code shared by several places shows no
+points. The import script keeps the Squidex list in sync with the file on every run: rows that are
+missing are created, entries that are no longer in the file (e.g. from an older source) are hidden,
+never deleted, so documents that use them stay valid. In Squidex
+the field `search` (filled by the schema script with the code with and without the space, the
+place and the municipality) makes the list searchable, e.g. `50601`. A postal code shared by several places shows no
 "code - description" caption in the form; the municipality goes into `city`.
 
 **Register (rozcestník).** Each list is its own schema; the schema

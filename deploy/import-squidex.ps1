@@ -14,8 +14,10 @@
       series are managed from the app afterwards and must not be overwritten;
     - the starter entries of a lookup list (DocryxDMS/squidex/lookups, lookup-currencies, ...) are
       imported only while that list is empty, because lookup lists are edited in Squidex afterwards;
-      long lists come from a CSV file (lookup-postal-codes.csv: about 15 800 Czech postal codes
-      and places, source RÚIAN by ČÚZK, CC BY 4.0) and are sent in batches of 500.
+    - long lists from official sources come from a CSV file (lookup-postal-codes.csv: about 15 800
+      Czech postal codes and places, source RÚIAN by ČÚZK, CC BY 4.0) and are kept in sync with it
+      on every run: missing rows are created, entries no longer in the file are hidden (never
+      deleted); jobs are sent in batches of 500.
 
     Imported schemas: access-roles and access-users (DocryxAD), document-metadata, document-types,
     metadata-fields, folders, number-series, structure-fields, lookups (register of lookup lists),
@@ -109,31 +111,80 @@ foreach ($list in $lists) {
     $jobs[$list] = @((Get-Content (Join-Path $root "$list.seed.json") -Raw -Encoding UTF8 | ConvertFrom-Json).jobs)
 }
 
-# Lookup lists: starter entries from <list>.seed.json or, for long lists such as postal codes,
-# from <list>.csv (semicolon separated, header = field names). Imported only into an empty list.
-foreach ($file in @(Get-ChildItem (Join-Path $root "lookups\*.seed.json")) + @(Get-ChildItem (Join-Path $root "lookups\*.csv"))) {
-    $list = $file.Name -replace '\.(seed\.json|csv)$', ''
+# Search text of a postal code entry: code without and with the space, place and municipality.
+function Get-SearchText($code, $text, $municipality) {
+    ("$($code -replace ' ', '') $code $text $municipality").Trim()
+}
+
+# Lookup lists: starter entries from <list>.seed.json, imported only into an empty list.
+foreach ($file in Get-ChildItem (Join-Path $root "lookups\*.seed.json")) {
+    $list = $file.Name -replace '\.seed\.json$', ''
     $entries = Invoke-RestMethod "$Url/api/content/$App/$list`?`$top=1" -Headers ($headers + @{ "X-Unpublished" = "1" })
     if ($entries.total -ne 0) {
         Write-Host "Lookup list $list already has entries; starter entries skipped."
         continue
     }
 
-    if ($file.Extension -eq ".csv") {
-        $jobs[$list] = @(Import-Csv $file.FullName -Delimiter ";" -Encoding UTF8 | ForEach-Object {
-            $data = [ordered]@{}
-            foreach ($p in $_.PSObject.Properties) {
-                if ($p.Value) { $data[$p.Name] = @{ iv = $p.Value } }
+    $jobs[$list] = @((Get-Content $file.FullName -Raw -Encoding UTF8 | ConvertFrom-Json).jobs)
+}
+
+# Long lists from official sources (lookup-postal-codes.csv: semicolon separated, header = field
+# names) are kept in sync with their file on every run: rows missing in Squidex are created, and
+# entries that are no longer in the file (e.g. an older version of the list) are hidden, never
+# deleted, so documents that use them stay valid. An entry is matched by all its text columns.
+foreach ($file in Get-ChildItem (Join-Path $root "lookups\*.csv")) {
+    $list = $file.Name -replace '\.csv$', ''
+    $rows = @(Import-Csv $file.FullName -Delimiter ";" -Encoding UTF8)
+    $columns = @($rows[0].PSObject.Properties.Name)
+    function Get-Key($values) { ($columns | ForEach-Object { "$($values[$_])".Trim().ToLowerInvariant() }) -join "|" }
+
+    $existing = @{}
+    $listJobs = [System.Collections.Generic.List[object]]::new()
+    for ($skip = 0; ; $skip += 1000) {
+        $page = Invoke-RestMethod "$Url/api/content/$App/$list`?`$top=1000&`$skip=$skip&`$orderby=id" -Headers ($headers + @{ "X-Unpublished" = "1" })
+        foreach ($item in $page.items) {
+            $values = @{}
+            foreach ($c in $columns) { $values[$c] = $item.data.$c.iv }
+            $existing[(Get-Key $values)] = $item
+        }
+        if (@($page.items).Count -lt 1000) { break }
+    }
+
+    $wanted = @{}
+    $created = 0
+    foreach ($row in $rows) {
+        $values = @{}
+        foreach ($c in $columns) { $values[$c] = $row.$c }
+        $key = Get-Key $values
+        $wanted[$key] = $true
+        $item = $existing[$key]
+        if ($null -ne $item) {
+            if ($item.data.isActive.iv -eq $false) {
+                $listJobs.Add(@{ type = "Patch"; id = $item.id; data = @{ isActive = @{ iv = $true } } })
             }
-            $data["display"] = @{ iv = "$($_.code) - $($_.description)" }
-            $data["search"] = @{ iv = "$($_.code -replace ' ', '') $($_.code) $($_.description)" }
-            $data["isActive"] = @{ iv = $true }
-            @{ type = "Upsert"; status = "Published"; data = $data }
-        })
+            continue
+        }
+
+        $data = [ordered]@{}
+        foreach ($c in $columns) { if ($row.$c) { $data[$c] = @{ iv = $row.$c } } }
+        $data["display"] = @{ iv = "$($row.code) - $($row.description)" }
+        $data["search"] = @{ iv = (Get-SearchText $row.code $row.description $row.municipality) }
+        $data["isActive"] = @{ iv = $true }
+        $listJobs.Add(@{ type = "Upsert"; status = "Published"; data = $data })
+        $created++
     }
-    else {
-        $jobs[$list] = @((Get-Content $file.FullName -Raw -Encoding UTF8 | ConvertFrom-Json).jobs)
+
+    $hidden = 0
+    foreach ($key in $existing.Keys) {
+        $item = $existing[$key]
+        if (-not $wanted.ContainsKey($key) -and $item.data.isActive.iv -ne $false) {
+            $listJobs.Add(@{ type = "Patch"; id = $item.id; data = @{ isActive = @{ iv = $false } } })
+            $hidden++
+        }
     }
+
+    Write-Host "Lookup list ${list}: $($rows.Count) rows in the file, $created new, $hidden old entries hidden."
+    if ($listJobs.Count -gt 0) { $jobs[$list] = $listJobs.ToArray() }
 }
 
 foreach ($list in $jobs.Keys) {
@@ -173,7 +224,7 @@ foreach ($file in Get-ChildItem (Join-Path $root "lookups\*.schema.json")) {
             $data = @{}
             if ($item.data.display.iv -ne $display) { $data["display"] = @{ iv = $display } }
             if ($hasSearch) {
-                $search = "$($code -replace ' ', '') $code $text"
+                $search = Get-SearchText $code $text $item.data.municipality.iv
                 if ($item.data.search.iv -ne $search) { $data["search"] = @{ iv = $search } }
             }
             if ($data.Count -gt 0) { $patches += @{ type = "Patch"; id = $item.id; data = $data } }

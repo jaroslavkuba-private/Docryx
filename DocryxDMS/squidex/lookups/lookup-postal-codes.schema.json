@@ -91,7 +91,7 @@
     "display"
   ],
   "scripts": {
-    "create": "var code = ctx.data.code && ctx.data.code.iv ? ctx.data.code.iv : ''; var d = ctx.data.description || {}; var text = d.iv || d.cs || d[Object.keys(d)[0]] || ''; ctx.data.display = { iv: text ? code + ' - ' + text : code }; if (ctx.data.district !== undefined || ctx.data.region !== undefined) { ctx.data.search = { iv: code.replace(/ /g, '') + ' ' + code + ' ' + text }; } replace();",
-    "update": "var code = ctx.data.code && ctx.data.code.iv ? ctx.data.code.iv : ''; var d = ctx.data.description || {}; var text = d.iv || d.cs || d[Object.keys(d)[0]] || ''; ctx.data.display = { iv: text ? code + ' - ' + text : code }; if (ctx.data.district !== undefined || ctx.data.region !== undefined) { ctx.data.search = { iv: code.replace(/ /g, '') + ' ' + code + ' ' + text }; } replace();"
+    "create": "var code = ctx.data.code && ctx.data.code.iv ? ctx.data.code.iv : ''; var d = ctx.data.description || {}; var text = d.iv || d.cs || d[Object.keys(d)[0]] || ''; ctx.data.display = { iv: text ? code + ' - ' + text : code }; if (ctx.data.district !== undefined || ctx.data.region !== undefined) { var m = ctx.data.municipality && ctx.data.municipality.iv ? ' ' + ctx.data.municipality.iv : ''; ctx.data.search = { iv: code.replace(/ /g, '') + ' ' + code + ' ' + text + m }; } replace();",
+    "update": "var code = ctx.data.code && ctx.data.code.iv ? ctx.data.code.iv : ''; var d = ctx.data.description || {}; var text = d.iv || d.cs || d[Object.keys(d)[0]] || ''; ctx.data.display = { iv: text ? code + ' - ' + text : code }; if (ctx.data.district !== undefined || ctx.data.region !== undefined) { var m = ctx.data.municipality && ctx.data.municipality.iv ? ' ' + ctx.data.municipality.iv : ''; ctx.data.search = { iv: code.replace(/ /g, '') + ' ' + code + ' ' + text + m }; } replace();"
   }
 }
