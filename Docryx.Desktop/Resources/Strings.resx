@@ -209,4 +209,58 @@
   <data name="Error_UnknownDictionary" xml:space="preserve">
     <value>Data dictionary {0} does not exist in Squidex. Import its schema (see docs/squidex-setup.md).</value>
   </data>
+  <data name="Folders_Header" xml:space="preserve">
+    <value>Folders</value>
+  </data>
+  <data name="Folders_All" xml:space="preserve">
+    <value>All documents</value>
+  </data>
+  <data name="Folders_Name" xml:space="preserve">
+    <value>Folder name</value>
+  </data>
+  <data name="Folders_New" xml:space="preserve">
+    <value>New folder</value>
+  </data>
+  <data name="Folders_Rename" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="Folders_Delete" xml:space="preserve">
+    <value>Delete folder</value>
+  </data>
+  <data name="Folders_Root" xml:space="preserve">
+    <value>(no folder)</value>
+  </data>
+  <data name="Folders_Created" xml:space="preserve">
+    <value>Folder {0} was created.</value>
+  </data>
+  <data name="Folders_Renamed" xml:space="preserve">
+    <value>Folder was renamed to {0}.</value>
+  </data>
+  <data name="Folders_Deleted" xml:space="preserve">
+    <value>Folder {0} was deleted.</value>
+  </data>
+  <data name="Error_FolderNotEmpty" xml:space="preserve">
+    <value>The folder cannot be deleted: it contains subfolders or documents.</value>
+  </data>
+  <data name="Error_FolderNotFound" xml:space="preserve">
+    <value>The folder no longer exists. Refresh the list.</value>
+  </data>
+  <data name="Error_FolderNameTaken" xml:space="preserve">
+    <value>A folder named {0} already exists here.</value>
+  </data>
+  <data name="Tags_All" xml:space="preserve">
+    <value>All tags</value>
+  </data>
+  <data name="Metadata_Folder" xml:space="preserve">
+    <value>Folder</value>
+  </data>
+  <data name="Metadata_Tags" xml:space="preserve">
+    <value>Tags</value>
+  </data>
+  <data name="Metadata_AddField" xml:space="preserve">
+    <value>Add field</value>
+  </data>
+  <data name="Metadata_MoreFields" xml:space="preserve">
+    <value>More fields…</value>
+  </data>
 </root>

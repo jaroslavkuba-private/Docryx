@@ -97,6 +97,8 @@ Reference lists are Squidex schemas, so they are edited and translated in the Sq
 | --- | --- |
 | `document-types` | The fixed list of document types. A new document must use an active code from it. `dataDictionary` names the schema its metadata is stored in. |
 | `metadata-fields` | Localized labels of metadata fields (by field name). |
+| `tags` | Tag structure: same fields as `document-types` plus `parent` (code of the parent tag), so tags form groups such as *Status → Paid*. |
+| `folders` | Folder tree: `name`, `parentId` (content id of the parent), `sortOrder`. Created, renamed and deleted (only when empty) from the app. |
 | data dictionaries (`dms-*`) | One schema per dictionary: base fields + the fields of the types that use it. Read by `SquidexDataDictionaryProvider`. |
 
 Both schemas have the same fields: `code` (invariant, unique), `name` (**localized**),

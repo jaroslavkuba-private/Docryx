@@ -64,7 +64,7 @@ sign in, and set it back to `false`. A completely fresh start (deletes all data)
 Sign in with the admin account from `deploy/.env` and create an app named **`docryx`**
 (or set `Squidex:AppName` accordingly).
 
-Then add the languages under Settings → Languages: `en` (master) and `cs`. See
+Then add the languages under Settings → Languages: `en` (master) and `cs`. Use exactly `cs`, not `cs-CZ`: the starter lists contain `cs` texts and are rejected otherwise. See
 [localization.md](localization.md).
 
 ## 2. Schemas and starter data
@@ -97,6 +97,8 @@ plus `"noFieldDeletion": true, "noFieldRecreation": true`.
 | --- | --- |
 | `dms-invoices`, `dms-contracts`, … | Data dictionaries: one append-only entry per document version with the base fields (who, when, what, created/edited/deleted, content, hash) and the dictionary's own fields. See [DocryxDMS/docs/metadata.md](../DocryxDMS/docs/metadata.md). |
 | `document-metadata` | Generic dictionary for types without `dataDictionary`; business values in a JSON field. |
+| `tags` | Tag structure: `code`, `name` (**localized**), `parent` (parent tag code), `sortOrder`, `isActive`. |
+| `folders` | Folder tree written by the app: `name`, `parentId`, `sortOrder`. The DMS service client needs create, update and delete on it. |
 | `document-types` | `code` (string, unique), `name` (string, **localized**), `sortOrder` (number), `isActive` (boolean), `dataDictionary` (schema name). |
 | `metadata-fields` | same fields as `document-types`; `name` is the field label. |
 

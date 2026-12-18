@@ -208,4 +208,58 @@
   <data name="Error_UnknownDictionary" xml:space="preserve">
     <value>Datový slovník {0} ve Squidexu neexistuje. Naimportuj jeho schéma (viz docs/squidex-setup.md).</value>
   </data>
+  <data name="Folders_Header" xml:space="preserve">
+    <value>Složky</value>
+  </data>
+  <data name="Folders_All" xml:space="preserve">
+    <value>Všechny dokumenty</value>
+  </data>
+  <data name="Folders_Name" xml:space="preserve">
+    <value>Název složky</value>
+  </data>
+  <data name="Folders_New" xml:space="preserve">
+    <value>Nová složka</value>
+  </data>
+  <data name="Folders_Rename" xml:space="preserve">
+    <value>Přejmenovat</value>
+  </data>
+  <data name="Folders_Delete" xml:space="preserve">
+    <value>Smazat složku</value>
+  </data>
+  <data name="Folders_Root" xml:space="preserve">
+    <value>(bez složky)</value>
+  </data>
+  <data name="Folders_Created" xml:space="preserve">
+    <value>Složka {0} byla vytvořena.</value>
+  </data>
+  <data name="Folders_Renamed" xml:space="preserve">
+    <value>Složka byla přejmenována na {0}.</value>
+  </data>
+  <data name="Folders_Deleted" xml:space="preserve">
+    <value>Složka {0} byla smazána.</value>
+  </data>
+  <data name="Error_FolderNotEmpty" xml:space="preserve">
+    <value>Složku nelze smazat, obsahuje podsložky nebo dokumenty.</value>
+  </data>
+  <data name="Error_FolderNotFound" xml:space="preserve">
+    <value>Složka už neexistuje. Obnov seznam.</value>
+  </data>
+  <data name="Error_FolderNameTaken" xml:space="preserve">
+    <value>Složka s názvem {0} tu už existuje.</value>
+  </data>
+  <data name="Tags_All" xml:space="preserve">
+    <value>Všechny štítky</value>
+  </data>
+  <data name="Metadata_Folder" xml:space="preserve">
+    <value>Složka</value>
+  </data>
+  <data name="Metadata_Tags" xml:space="preserve">
+    <value>Štítky</value>
+  </data>
+  <data name="Metadata_AddField" xml:space="preserve">
+    <value>Přidat pole</value>
+  </data>
+  <data name="Metadata_MoreFields" xml:space="preserve">
+    <value>Další pole…</value>
+  </data>
 </root>

@@ -55,3 +55,10 @@ public sealed class FolderNotEmptyException(string folderId)
     /// <summary>The folder id.</summary>
     public string FolderId { get; } = folderId;
 }
+
+/// <summary>Raised when a sibling folder already has the name.</summary>
+public sealed class FolderNameTakenException(string name) : ArgumentException($"A folder named '{name}' already exists here.")
+{
+    /// <summary>The name.</summary>
+    public string Name { get; } = name;
+}

@@ -29,6 +29,41 @@ public sealed record DocumentRow(DocumentHeader Header, string TypeName)
     public string CurrentVersionText => Text.Format(Strings.Document_CurrentVersion, Header.CurrentVersion);
 }
 
+/// <summary>Node of the folder tree; the first node (id null) stands for all documents.</summary>
+public sealed class FolderNode(string? id, string name)
+{
+    /// <summary>Folder id, or null for "all documents".</summary>
+    public string? Id { get; } = id;
+
+    /// <summary>Folder name.</summary>
+    public string Name { get; } = name;
+
+    /// <summary>Subfolders.</summary>
+    public ObservableCollection<FolderNode> Children { get; } = [];
+}
+
+/// <summary>Choice in a flat list (folder path or tag), with null/empty meaning "none" or "all".</summary>
+/// <param name="Id">Folder id or tag code.</param>
+/// <param name="Label">Localized label or path.</param>
+public sealed record Choice(string? Id, string Label)
+{
+    /// <inheritdoc />
+    public override string ToString() => Label;
+}
+
+/// <summary>Tag offered on the selected document.</summary>
+public sealed partial class TagChoice(string code, string label, bool isChecked) : ObservableObject
+{
+    [ObservableProperty]
+    private bool isChecked = isChecked;
+
+    /// <summary>Tag code.</summary>
+    public string Code { get; } = code;
+
+    /// <summary>Localized label including the parent tag, e.g. "Stav / Uhrazeno".</summary>
+    public string Label { get; } = label;
+}
+
 /// <summary>Read-only row of the document record (base fields common to all document types).</summary>
 /// <param name="Label">Localized label.</param>
 /// <param name="Value">Formatted value.</param>
@@ -66,6 +101,10 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
     private DocumentService? service;
     private DocryxUser? user;
     private ReferenceCatalog? types;
+    private ReferenceCatalog? tags;
+    private ReferenceCatalog? fieldLabels;
+    private FolderTree? folderTree;
+    private string? loadedFolderId;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsSignedOut))]
@@ -90,6 +129,21 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
     private bool hasNoFields;
 
     [ObservableProperty]
+    private FolderNode? selectedFolder;
+
+    [ObservableProperty]
+    private string folderName = string.Empty;
+
+    [ObservableProperty]
+    private Choice? tagFilter;
+
+    [ObservableProperty]
+    private Choice? documentFolder;
+
+    [ObservableProperty]
+    private ReferenceItem? fieldToAdd;
+
+    [ObservableProperty]
     private DocumentRow? selected;
 
     [ObservableProperty]
@@ -104,6 +158,21 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
     /// <summary>Active document types offered when creating a document.</summary>
     public ObservableCollection<ReferenceItem> DocumentTypes { get; } = [];
 
+
+    /// <summary>Folder tree; the first node shows all documents.</summary>
+    public ObservableCollection<FolderNode> Folders { get; } = [];
+
+    /// <summary>Tag filter of the document list (first entry = all tags).</summary>
+    public ObservableCollection<Choice> TagFilters { get; } = [];
+
+    /// <summary>Folders a document can be moved to (first entry = no folder).</summary>
+    public ObservableCollection<Choice> FolderChoices { get; } = [];
+
+    /// <summary>Tags offered on the selected document.</summary>
+    public ObservableCollection<TagChoice> TagChoices { get; } = [];
+
+    /// <summary>Known metadata fields (Squidex <c>metadata-fields</c>) that can be added to the selected document.</summary>
+    public ObservableCollection<ReferenceItem> MoreFields { get; } = [];
 
     /// <summary>Documents visible to the user.</summary>
     public ObservableCollection<DocumentRow> Documents { get; } = [];
@@ -168,7 +237,8 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
             var created = await Service.CreateAsync(User, new NewDocument(
                 NewTitle,
                 NewType.Code,
-                new ContentUpload(file.Value.Name, MediaTypes.FromFileName(file.Value.Name), stream)));
+                new ContentUpload(file.Value.Name, MediaTypes.FromFileName(file.Value.Name), stream),
+                FolderId: SelectedFolder?.Id));
 
             NewTitle = string.Empty;
             await RefreshCoreAsync(created.Id);
@@ -208,9 +278,13 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
             return;
         }
 
-        // All changed fields are saved together as one new metadata entry (one version).
+        // All changes (fields, folder, tags) are saved together as one new metadata entry (one version).
         var changes = Fields.Where(f => f.IsChanged).ToDictionary(f => f.Code, f => f.Value, StringComparer.Ordinal);
-        if (changes.Count == 0)
+        var folder = DocumentFolder?.Id ?? string.Empty;
+        var folderChanged = folder != (loadedFolderId ?? string.Empty);
+        var newTags = TagChoices.Where(t => t.IsChecked).Select(t => t.Code).Order(StringComparer.Ordinal).ToList();
+        var tagsChanged = !newTags.SequenceEqual(document.Tags.Order(StringComparer.Ordinal), StringComparer.Ordinal);
+        if (changes.Count == 0 && !folderChanged && !tagsChanged)
         {
             Status = Strings.Metadata_NothingChanged;
             return;
@@ -218,11 +292,56 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
 
         await RunAsync(async () =>
         {
-            var version = await Service.AddMetadataAsync(User, document.Id, new MetadataChange(Values: changes), TakeReason());
+            var version = await Service.AddMetadataAsync(User, document.Id, new MetadataChange(
+                Values: changes.Count > 0 ? changes : null,
+                FolderId: folderChanged ? folder : null,
+                Tags: tagsChanged ? newTags : null), TakeReason());
             await RefreshCoreAsync(document.Id);
             Status = Text.Format(Strings.Metadata_Appended, version.Number);
         });
     }
+
+    [RelayCommand]
+    private void AddField()
+    {
+        if (FieldToAdd is not { } field || Fields.Any(f => f.Code == field.Code))
+        {
+            return;
+        }
+
+        Fields.Add(new MetadataFieldRow(field.Code, field.DisplayName, string.Empty, null));
+        MoreFields.Remove(field);
+        FieldToAdd = null;
+        HasNoFields = false;
+    }
+
+    [RelayCommand]
+    private Task CreateFolderAsync() => string.IsNullOrWhiteSpace(FolderName) ? Task.CompletedTask : RunAsync(async () =>
+    {
+        var created = await Service.CreateFolderAsync(User, FolderName, SelectedFolder?.Id);
+        FolderName = string.Empty;
+        await LoadFoldersAsync(created.Id);
+        Status = Text.Format(Strings.Folders_Created, created.Name);
+    });
+
+    [RelayCommand]
+    private Task RenameFolderAsync() => SelectedFolder?.Id is not { } id || string.IsNullOrWhiteSpace(FolderName)
+        ? Task.CompletedTask
+        : RunAsync(async () =>
+        {
+            await Service.RenameFolderAsync(User, id, FolderName);
+            Status = Text.Format(Strings.Folders_Renamed, FolderName.Trim());
+            FolderName = string.Empty;
+            await LoadFoldersAsync(id);
+        });
+
+    [RelayCommand]
+    private Task DeleteFolderAsync() => SelectedFolder is not { Id: { } id } node ? Task.CompletedTask : RunAsync(async () =>
+    {
+        await Service.DeleteFolderAsync(User, id);
+        await LoadFoldersAsync(null);
+        Status = Text.Format(Strings.Folders_Deleted, node.Name);
+    });
 
     [RelayCommand]
     private Task DeleteAsync() => ChangeStateAsync(delete: true);
@@ -240,6 +359,10 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
     });
 
     partial void OnShowDeletedChanged(bool value) => _ = RunAsync(() => RefreshCoreAsync(Selected?.Header.Id));
+
+    partial void OnSelectedFolderChanged(FolderNode? value) => _ = RunAsync(() => RefreshCoreAsync(Selected?.Header.Id));
+
+    partial void OnTagFilterChanged(Choice? value) => _ = RunAsync(() => RefreshCoreAsync(Selected?.Header.Id));
 
     private async Task ChangeStateAsync(bool delete)
     {
@@ -300,16 +423,63 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
 
         types = await service.GetDocumentTypesAsync();
         Replace(DocumentTypes, types.Active);
+        tags = await service.GetTagsAsync();
+        fieldLabels = await service.GetMetadataFieldsAsync();
+        Replace(TagFilters, [new Choice(null, Strings.Tags_All), .. tags.Active.Select(t => new Choice(t.Code, TagLabel(t)))]);
+        TagFilter = TagFilters[0];
         NewType = DocumentTypes.FirstOrDefault();
 
         IsSignedIn = true;
         Status = Text.Format(Strings.SignIn_Success, signedIn.DisplayName, signedIn.Role);
-        await RefreshCoreAsync(null);
+        await LoadFoldersAsync(null);
     }
+
+    private async Task LoadFoldersAsync(string? select)
+    {
+        folderTree = await Service.GetFoldersAsync(User);
+        var all = new FolderNode(null, Strings.Folders_All);
+        FolderNode? selectedNode = null;
+
+        void Add(ObservableCollection<FolderNode> target, string? parentId)
+        {
+            foreach (var folder in folderTree.Children(parentId))
+            {
+                var node = new FolderNode(folder.Id, folder.Name);
+                target.Add(node);
+                selectedNode = folder.Id == select ? node : selectedNode;
+                Add(node.Children, folder.Id);
+            }
+        }
+
+        Folders.Clear();
+        Folders.Add(all);
+        Add(Folders, null);
+        Replace(FolderChoices, [new Choice(string.Empty, Strings.Folders_Root),
+            .. folderTree.All.Select(f => new Choice(f.Id, folderTree.PathOf(f.Id))).OrderBy(c => c.Label, StringComparer.CurrentCultureIgnoreCase)]);
+
+        // Setting the selection refreshes the document list.
+        if (ReferenceEquals(SelectedFolder, selectedNode ?? all))
+        {
+            await RefreshCoreAsync(Selected?.Header.Id);
+        }
+        else
+        {
+            SelectedFolder = selectedNode ?? all;
+        }
+    }
+
+    private string TagLabel(ReferenceItem tag) =>
+        tags?.Find(tag.Parent) is { } parent ? $"{parent.DisplayName} / {tag.DisplayName}" : tag.DisplayName;
 
     private async Task RefreshCoreAsync(string? select)
     {
-        Replace(Documents, (await Service.ListAsync(User, ShowDeleted)).Select(d =>
+        if (service is null)
+        {
+            return;
+        }
+
+        var query = new DocumentQuery(ShowDeleted, SelectedFolder?.Id, TagFilter?.Id);
+        Replace(Documents, (await Service.ListAsync(User, query)).Select(d =>
             new DocumentRow(d, types?.Find(d.DocumentType)?.DisplayName ?? d.DocumentType)));
         Selected = Documents.FirstOrDefault(d => d.Header.Id == select) ?? Documents.FirstOrDefault();
     }
@@ -319,6 +489,10 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
         Versions.Clear();
         Fields.Clear();
         BaseInfo.Clear();
+        TagChoices.Clear();
+        MoreFields.Clear();
+        DocumentFolder = null;
+        loadedFolderId = null;
         HasNoFields = false;
         if (document is null || service is null)
         {
@@ -361,6 +535,22 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
         }
 
         HasNoFields = Fields.Count == 0;
+
+        // Any known field can be added at any time (stored next to the dictionary's own fields).
+        Replace(MoreFields, (fieldLabels?.Active ?? []).Where(f => Fields.All(r => r.Code != f.Code)));
+
+        loadedFolderId = entry.FolderId;
+        DocumentFolder = FolderChoices.FirstOrDefault(c => c.Id == (entry.FolderId ?? string.Empty));
+        if (folderTree?.Find(entry.FolderId) is { } folder)
+        {
+            BaseInfo.Insert(0, new BaseInfoRow(Strings.Metadata_Folder, folderTree.PathOf(folder.Id)));
+        }
+
+        // Active tags plus any (meanwhile deactivated) tag the document still has.
+        foreach (var tag in tags?.All.Where(t => t.IsActive || entry.Tags.Contains(t.Code)) ?? [])
+        {
+            TagChoices.Add(new TagChoice(tag.Code, TagLabel(tag), entry.Tags.Contains(tag.Code)));
+        }
     }
 
     private static string TypeHint(MetadataFieldType type) => type switch
@@ -408,6 +598,9 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
                 MetadataValueException v => Text.Format(Strings.Error_InvalidValue, v.Field, v.Value, TypeHint(v.Type)),
                 UnknownMetadataFieldException f => Text.Format(Strings.Error_UnknownField, f.Field, f.Dictionary),
                 DMS.Abstractions.UnknownDataDictionaryException d => Text.Format(Strings.Error_UnknownDictionary, d.Name),
+                FolderNotEmptyException => Strings.Error_FolderNotEmpty,
+                FolderNotFoundException => Strings.Error_FolderNotFound,
+                FolderNameTakenException n => Text.Format(Strings.Error_FolderNameTaken, n.Name),
                 DMS.Abstractions.DocumentDeletedException => Strings.Error_DocumentDeleted,
                 ContentTooLargeException t => Text.Format(Strings.Error_TooLarge, t.MaxBytes / (1024 * 1024)),
                 _ => Text.Format(Strings.Error_Unexpected, ex.Message),

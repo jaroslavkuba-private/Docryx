@@ -57,8 +57,18 @@ All fields are invariant (language-neutral).
 | `deletedAt` | date-time | Smazáno | When the document was deleted; empty while it is not deleted. |
 | `deletedBy` | string | Smazal | Who deleted it; empty while it is not deleted. |
 
-Together with `versionNumber` and `contentId` (the content in MongoDB) these are the only fields
-every document type has.
+Together with `versionNumber`, `contentId` (the content in MongoDB), `folderId` and `tags`
+these are the only fields every document type has.
+
+### Folder and tags
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `folderId` | string | Folder the document is in (content id from the `folders` schema); empty = no folder. Moving a document is a metadata change (`changedFields` = `folderId`). |
+| `tags` | tags | Tag codes from the `tags` schema, sorted. Tags added in a change must be active; tags a document already has stay even if deactivated later. |
+
+Both are part of the hash only when set, so entries written before folders and tags existed keep
+their hash.
 
 ### Integrity
 
@@ -79,8 +89,11 @@ of that type; their Squidex field type decides the data type:
 | DateTime | date | `yyyy-MM-dd` (written to Squidex as midnight UTC) |
 | Boolean | yes/no | `true` / `false` |
 
-Input in the user's language is accepted (`1 200,50`, `18.12.2026`). Keys that are not fields of
-the dictionary are rejected; an empty value removes the value. Labels are localized through the
+Input in the user's language is accepted (`1 200,50`, `18.12.2026`). An empty value removes the
+value. **Additional values can be added to any document at any time**: values whose key is not a
+field of the dictionary are stored as text in the dictionary's `values` JSON field (the app offers
+the fields of the `metadata-fields` list for this). A dictionary schema without a `values` field
+accepts only its own fields. Labels are localized through the
 `metadata-fields` list (by field name), falling back to the Squidex field label.
 
 Starter dictionaries:

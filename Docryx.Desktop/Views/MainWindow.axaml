@@ -5,7 +5,7 @@
         xmlns:res="using:Docryx.Desktop.Resources"
         x:Class="Docryx.Desktop.Views.MainWindow"
         x:DataType="vm:MainViewModel"
-        Title="{x:Static res:Strings.AppTitle}" Width="1100" Height="700">
+        Title="{x:Static res:Strings.AppTitle}" Width="1400" Height="800">
 
   <DockPanel Margin="12">
     <!-- Status bar -->
@@ -23,8 +23,35 @@
       </StackPanel>
 
       <!-- Documents -->
-      <Grid IsVisible="{Binding IsSignedIn}" ColumnDefinitions="340,12,*">
+      <Grid IsVisible="{Binding IsSignedIn}" ColumnDefinitions="240,12,320,12,*">
+        <!-- Folder tree and tag filter -->
         <DockPanel>
+          <TextBlock DockPanel.Dock="Top" Text="{x:Static res:Strings.Folders_Header}" FontSize="18" Margin="0,0,0,6" />
+          <StackPanel DockPanel.Dock="Bottom" Spacing="6" Margin="0,8,0,0">
+            <TextBox PlaceholderText="{x:Static res:Strings.Folders_Name}" Text="{Binding FolderName}" />
+            <WrapPanel>
+              <Button Content="{x:Static res:Strings.Folders_New}" Command="{Binding CreateFolderCommand}" Margin="0,0,6,6" />
+              <Button Content="{x:Static res:Strings.Folders_Rename}" Command="{Binding RenameFolderCommand}" Margin="0,0,6,6" />
+              <Button Content="{x:Static res:Strings.Folders_Delete}" Command="{Binding DeleteFolderCommand}" Margin="0,0,6,6" />
+            </WrapPanel>
+            <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding TagFilters}" SelectedItem="{Binding TagFilter}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:Choice">
+                  <TextBlock Text="{Binding Label}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </StackPanel>
+          <TreeView ItemsSource="{Binding Folders}" SelectedItem="{Binding SelectedFolder}">
+            <TreeView.ItemTemplate>
+              <TreeDataTemplate x:DataType="vm:FolderNode" ItemsSource="{Binding Children}">
+                <TextBlock Text="{Binding Name}" />
+              </TreeDataTemplate>
+            </TreeView.ItemTemplate>
+          </TreeView>
+        </DockPanel>
+
+        <DockPanel Grid.Column="2">
           <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,8">
             <TextBox PlaceholderText="{x:Static res:Strings.Document_Title}" Text="{Binding NewTitle}" />
             <ComboBox HorizontalAlignment="Stretch" PlaceholderText="{x:Static res:Strings.Document_Type}"
@@ -54,7 +81,7 @@
           </ListBox>
         </DockPanel>
 
-        <Grid Grid.Column="2" RowDefinitions="Auto,*,Auto,Auto,*">
+        <Grid Grid.Column="4" RowDefinitions="Auto,*,Auto,Auto,2*">
           <WrapPanel ItemSpacing="6" LineSpacing="6">
             <TextBlock Text="{x:Static res:Strings.Versions_Header}" FontSize="18" VerticalAlignment="Center" />
             <Button Content="{x:Static res:Strings.Versions_AddContent}" Command="{Binding AddVersionCommand}" />
@@ -91,6 +118,40 @@
           <Grid Grid.Row="4" ColumnDefinitions="*,12,280" Margin="0,6">
             <!-- Fields of the document type's data dictionary (Squidex schema), edited and saved together. -->
             <DockPanel>
+              <Grid DockPanel.Dock="Top" ColumnDefinitions="200,*" RowDefinitions="Auto,Auto" Margin="0,0,0,8">
+                <TextBlock Text="{x:Static res:Strings.Metadata_Folder}" VerticalAlignment="Center" />
+                <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding FolderChoices}" SelectedItem="{Binding DocumentFolder}">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:Choice">
+                      <TextBlock Text="{Binding Label}" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBlock Grid.Row="1" Text="{x:Static res:Strings.Metadata_Tags}" Margin="0,6,0,0" />
+                <ItemsControl Grid.Row="1" Grid.Column="1" ItemsSource="{Binding TagChoices}" Margin="0,4,0,0">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <WrapPanel />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:TagChoice">
+                      <CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked}" Margin="0,0,12,0" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Grid>
+              <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="6" Margin="0,6,0,0">
+                <ComboBox Width="240" PlaceholderText="{x:Static res:Strings.Metadata_MoreFields}"
+                          ItemsSource="{Binding MoreFields}" SelectedItem="{Binding FieldToAdd}">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="model:ReferenceItem">
+                      <TextBlock Text="{Binding DisplayName}" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Button Content="{x:Static res:Strings.Metadata_AddField}" Command="{Binding AddFieldCommand}" />
+              </StackPanel>
               <TextBlock DockPanel.Dock="Top" Text="{x:Static res:Strings.Metadata_Fields}" FontWeight="SemiBold" Margin="0,0,0,4" />
               <TextBlock DockPanel.Dock="Top" Text="{x:Static res:Strings.Metadata_NoFields}" IsVisible="{Binding HasNoFields}" Opacity="0.7" />
               <ScrollViewer>

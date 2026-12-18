@@ -50,6 +50,9 @@ public sealed class Composition
     public static async Task SeedDemoAsync(IServiceProvider services)
     {
         var service = services.GetRequiredService<DocumentService>();
+        var accounting = await service.CreateFolderAsync(DemoUser, "Accounting");
+        var year = await service.CreateFolderAsync(DemoUser, "2026", accounting.Id);
+        await service.CreateFolderAsync(DemoUser, "Contracts");
         await service.CreateAsync(DemoUser, new NewDocument(
             "Invoice 2026/001",
             "invoice-received",
@@ -61,7 +64,9 @@ public sealed class Composition
                 ["due-date"] = "2026-12-31",
                 ["amount"] = "1200.5",
                 ["currency"] = "CZK",
-            }));
+            },
+            FolderId: year.Id,
+            Tags: ["to-approve"]));
     }
 
     /// <summary>The user used in demo mode (all permissions).</summary>

@@ -335,7 +335,7 @@ public sealed class DocumentService(
     {
         if (siblings.Any(f => f.Id != exceptId && string.Equals(f.Name, name, StringComparison.CurrentCultureIgnoreCase)))
         {
-            throw new ArgumentException($"A folder named '{name}' already exists here.", nameof(name));
+            throw new FolderNameTakenException(name);
         }
     }
 
