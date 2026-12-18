@@ -41,6 +41,10 @@ empty database.
 
    Open <http://localhost:8080> and sign in with that e-mail and password.
 
+   The first start builds Squidex with a Czech admin UI (5–10 minutes, see
+   [deploy/squidex-cs](../deploy/squidex-cs/README.md)). To switch the admin to Czech: profile (top right) →
+   **Language** → **Čeština**; with a Czech browser it is Czech automatically.
+
 If `docker compose up` fails with `Bind for ...:27017 failed: port is already allocated`, another
 MongoDB already runs on your machine. Set `MONGO_PORT=27018` in `deploy/.env`, run
 `docker compose up -d` again, and point the application to that port in

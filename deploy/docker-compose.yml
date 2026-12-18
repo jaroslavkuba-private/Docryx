@@ -18,7 +18,13 @@ services:
       - mongo-data:/data/db
 
   squidex:
-    image: squidex/squidex:7
+    # Squidex 7.24.0 with a Czech admin UI, built from deploy/squidex-cs (see deploy/squidex-cs/README.md).
+    # The first "docker compose up -d" builds it (5-10 minutes); after editing the texts: docker compose up -d --build
+    image: docryx/squidex-cs:7.24.0
+    build:
+      context: ./squidex-cs
+      args:
+        SQUIDEX_VERSION: "7.24.0"
     restart: unless-stopped
     depends_on:
       - mongo
