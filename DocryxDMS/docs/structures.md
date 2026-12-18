@@ -110,6 +110,10 @@ version. Invalid data are rejected with `StructuredDataException` (each problem 
 - **Fill in form…** in the version pane opens the form of the selected document (filled with the
   current data, or empty when the content is a file). Saving creates a new version; the reason box
   is used as the version comment.
+- **Tab order** follows the field order of the schema (change it by reordering fields in Squidex):
+  top-level fields, then the items row by row, cell by cell, then *+ Add item* and the fields after
+  the collection. Computed values and the remove buttons are skipped. The cursor starts in the first
+  field, and a newly added item takes the focus.
 - Totals are recomputed while typing. Problems are shown after **Save**: the fields are marked red
   and listed under the form.
 

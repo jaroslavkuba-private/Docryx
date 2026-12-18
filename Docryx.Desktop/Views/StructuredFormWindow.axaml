@@ -9,24 +9,26 @@
   <!-- The form is generated from the content structure: one editor per field type. -->
   <Window.DataTemplates>
     <DataTemplate DataType="vm:FormText">
-      <TextBox Text="{Binding Text}" IsReadOnly="{Binding IsReadOnly}"
+      <TextBox Text="{Binding Text}" IsReadOnly="{Binding IsReadOnly}" IsTabStop="{Binding IsTabStop}"
+               vm:FormFocus.OnLoad="{Binding FocusOnLoad}"
                AcceptsReturn="{Binding IsMultiline}" TextWrapping="Wrap"
                MinHeight="{Binding IsMultiline, Converter={x:Static vm:FormConverters.MultilineHeight}}"
                Classes.error="{Binding HasError}" ToolTip.Tip="{Binding Error}" />
     </DataTemplate>
     <DataTemplate DataType="vm:FormNumber">
-      <TextBox Text="{Binding Text}" IsReadOnly="{Binding IsReadOnly}" TextAlignment="Right"
+      <TextBox Text="{Binding Text}" IsReadOnly="{Binding IsReadOnly}" IsTabStop="{Binding IsTabStop}" TextAlignment="Right"
+               vm:FormFocus.OnLoad="{Binding FocusOnLoad}"
                Classes.computed="{Binding IsReadOnly}" Classes.error="{Binding HasError}" ToolTip.Tip="{Binding Error}" />
     </DataTemplate>
     <DataTemplate DataType="vm:FormDate">
-      <CalendarDatePicker SelectedDate="{Binding Date}" HorizontalAlignment="Stretch"
+      <CalendarDatePicker SelectedDate="{Binding Date}" vm:FormFocus.OnLoad="{Binding FocusOnLoad}" HorizontalAlignment="Stretch"
                           Classes.error="{Binding HasError}" ToolTip.Tip="{Binding Error}" />
     </DataTemplate>
     <DataTemplate DataType="vm:FormBoolean">
-      <CheckBox IsChecked="{Binding IsChecked}" ToolTip.Tip="{Binding Error}" />
+      <CheckBox IsChecked="{Binding IsChecked}" vm:FormFocus.OnLoad="{Binding FocusOnLoad}" ToolTip.Tip="{Binding Error}" />
     </DataTemplate>
     <DataTemplate DataType="vm:FormChoice">
-      <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding Selected}" HorizontalAlignment="Stretch"
+      <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding Selected}" vm:FormFocus.OnLoad="{Binding FocusOnLoad}" HorizontalAlignment="Stretch"
                 Classes.error="{Binding HasError}" ToolTip.Tip="{Binding Error}" />
     </DataTemplate>
 
@@ -35,7 +37,7 @@
       <Grid ColumnDefinitions="220,*" Margin="0,3" MaxWidth="760" HorizontalAlignment="Left">
         <TextBlock Text="{Binding Value.Label}" VerticalAlignment="Center" ToolTip.Tip="{Binding Value.Field.Code}"
                    FontWeight="{Binding Value.IsReadOnly, Converter={x:Static vm:FormConverters.Bold}}" />
-        <ContentControl Grid.Column="1" Content="{Binding Value}" Width="520" HorizontalAlignment="Left" />
+        <ContentControl Grid.Column="1" Content="{Binding Value}" IsTabStop="False" Width="520" HorizontalAlignment="Left" />
       </Grid>
     </DataTemplate>
 
@@ -46,7 +48,7 @@
           <TextBlock Text="{Binding Label}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
           <TextBlock Text="{Binding Error}" IsVisible="{Binding HasError}" Foreground="#C62828" VerticalAlignment="Center" />
         </StackPanel>
-        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" IsTabStop="False">
           <StackPanel Spacing="2">
             <StackPanel Orientation="Horizontal" Spacing="4" Margin="36,0,0,0">
               <ItemsControl ItemsSource="{Binding Columns}">
@@ -75,11 +77,12 @@
                       </ItemsControl.ItemsPanel>
                       <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:FormValue">
-                          <ContentControl Content="{Binding}" Width="{Binding CellWidth}" />
+                          <ContentControl Content="{Binding}" Width="{Binding CellWidth}" IsTabStop="False" />
                         </DataTemplate>
                       </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <Button Content="×" ToolTip.Tip="{x:Static res:Strings.Form_RemoveItem}" Command="{Binding RemoveCommand}" />
+                    <!-- Not a tab stop: Tab goes from the last cell of an item straight to the next item. -->
+                    <Button Content="×" IsTabStop="False" ToolTip.Tip="{x:Static res:Strings.Form_RemoveItem}" Command="{Binding RemoveCommand}" />
                   </StackPanel>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>

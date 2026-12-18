@@ -20,11 +20,18 @@ public abstract partial class FormValue(StructureField field, Action changed) : 
     [NotifyPropertyChangedFor(nameof(HasError))]
     private string? error;
 
+    /// <summary>Set to move the keyboard focus to this value's editor when it appears.</summary>
+    [ObservableProperty]
+    private bool focusOnLoad;
+
     /// <summary>The field definition.</summary>
     public StructureField Field { get; } = field;
 
     /// <summary>Localized label.</summary>
     public string Label => Field.DisplayName + (Field.IsRequired && !Field.IsComputed ? " *" : string.Empty);
+
+    /// <summary>Whether Tab stops at the editor: computed values are skipped.</summary>
+    public bool IsTabStop => !IsReadOnly;
 
     /// <summary>Computed values are shown but not edited.</summary>
     public bool IsReadOnly => Field.IsComputed;
@@ -209,7 +216,13 @@ public sealed partial class FormCollection(StructureField field, Action changed)
     [RelayCommand]
     private void AddRow()
     {
-        AddRowCore(null);
+        // The new item takes the focus, so typing continues there (Tab order follows the schema).
+        var row = AddRowCore(null);
+        if (row.Cells.FirstOrDefault(c => !c.IsReadOnly) is { } first)
+        {
+            first.FocusOnLoad = true;
+        }
+
         changed();
     }
 
@@ -301,6 +314,13 @@ public sealed partial class StructuredFormViewModel : ObservableObject
         }
 
         extra = data;
+
+        // The cursor starts in the first editable field.
+        if (Sections.OfType<FormFieldRow>().Select(r => r.Value).FirstOrDefault(v => !v.IsReadOnly) is { } firstField)
+        {
+            firstField.FocusOnLoad = true;
+        }
+
         loading = false;
         Recompute();
     }
