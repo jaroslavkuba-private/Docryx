@@ -115,13 +115,17 @@ See [localization.md](../../docs/localization.md) for how texts are translated.
 
 ## Permissions
 
-| Operation | Permission |
+Document operations check the user's **level on the document** (see
+[DocryxAD/README.md](../../DocryxAD/README.md#document-rights-docryxadaccess)):
+
+| Operation | Required level |
 | --- | --- |
-| list, read headers, versions, metadata, verify | `documents.read` |
-| read content | `content.read` |
-| create, add content | `documents.write` |
-| change title, type, values | `metadata.write` |
-| delete, restore | `documents.delete` (Owner and Developer roles by default) |
+| list (documents below *read* are left out), read headers, versions, metadata, content, verify | read |
+| create (level on the document type), add content, change title, type, values, folder, tags | edit |
+| delete, restore, change the document's rights | delete |
+
+Folders are guarded by the Squidex role permissions: create and rename need `documents.write`,
+deleting an empty folder needs `documents.delete`.
 
 ## Open decisions
 

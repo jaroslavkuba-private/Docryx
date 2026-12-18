@@ -118,7 +118,7 @@
           <Grid Grid.Row="4" ColumnDefinitions="*,12,280" Margin="0,6">
             <!-- Fields of the document type's data dictionary (Squidex schema), edited and saved together. -->
             <DockPanel>
-              <Grid DockPanel.Dock="Top" ColumnDefinitions="200,*" RowDefinitions="Auto,Auto" Margin="0,0,0,8">
+              <Grid DockPanel.Dock="Top" ColumnDefinitions="200,*" RowDefinitions="Auto,Auto,Auto" Margin="0,0,0,8">
                 <TextBlock Text="{x:Static res:Strings.Metadata_Folder}" VerticalAlignment="Center" />
                 <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding FolderChoices}" SelectedItem="{Binding DocumentFolder}">
                   <ComboBox.ItemTemplate>
@@ -140,6 +140,46 @@
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
+                <TextBlock Grid.Row="2" Text="{x:Static res:Strings.Access_Header}" Margin="0,8,0,0" />
+                <StackPanel Grid.Row="2" Grid.Column="1" Spacing="4" Margin="0,6,0,0">
+                  <ItemsControl ItemsSource="{Binding AccessRows}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:AccessRow">
+                        <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,0,4">
+                          <TextBlock Text="{Binding Label}" Width="220" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                          <ComboBox Width="120" ItemsSource="{Binding $parent[Window].((vm:MainViewModel)DataContext).Levels}" SelectedItem="{Binding Level}">
+                            <ComboBox.ItemTemplate>
+                              <DataTemplate x:DataType="vm:Choice">
+                                <TextBlock Text="{Binding Label}" />
+                              </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                          </ComboBox>
+                          <Button Content="{x:Static res:Strings.Access_Remove}"
+                                  Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).RemoveAccessCommand}"
+                                  CommandParameter="{Binding}" />
+                        </StackPanel>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <WrapPanel>
+                    <ComboBox Width="110" Margin="0,0,6,4" ItemsSource="{Binding PrincipalKinds}" SelectedItem="{Binding NewAccessKind}">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:Choice">
+                          <TextBlock Text="{Binding Label}" />
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBox Width="200" Margin="0,0,6,4" PlaceholderText="{x:Static res:Strings.Access_Principal}" Text="{Binding NewAccessPrincipal}" />
+                    <ComboBox Width="110" Margin="0,0,6,4" ItemsSource="{Binding Levels}" SelectedItem="{Binding NewAccessLevel}">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:Choice">
+                          <TextBlock Text="{Binding Label}" />
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Button Content="{x:Static res:Strings.Access_Add}" Margin="0,0,6,4" Command="{Binding AddAccessCommand}" />
+                  </WrapPanel>
+                </StackPanel>
               </Grid>
               <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="6" Margin="0,6,0,0">
                 <ComboBox Width="240" PlaceholderText="{x:Static res:Strings.Metadata_MoreFields}"

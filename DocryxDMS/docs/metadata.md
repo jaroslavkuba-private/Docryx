@@ -67,7 +67,13 @@ these are the only fields every document type has.
 | `folderId` | string | Folder the document is in (content id from the `folders` schema); empty = no folder. Moving a document is a metadata change (`changedFields` = `folderId`). |
 | `tags` | tags | Tag codes from the `tags` schema, sorted. Tags added in a change must be active; tags a document already has stay even if deactivated later. |
 
-Both are part of the hash only when set, so entries written before folders and tags existed keep
+### Rights
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `access` | JSON | Rights on this document: `[{ "kind": "user" \| "role", "principal": "...", "level": "none" \| "read" \| "edit" \| "delete" }]`. Changing it needs the level *delete* and is recorded like any other change. |
+
+Folder, tags and rights are part of the hash only when set, so entries written before folders and tags existed keep
 their hash.
 
 ### Integrity
