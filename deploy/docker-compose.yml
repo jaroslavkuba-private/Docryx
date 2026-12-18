@@ -7,10 +7,6 @@
 #   docker compose up -d
 #   open http://localhost:8080   (or the SQUIDEX_PORT from .env)
 
-# Fixed project name: without it Docker names the project after the folder ("deploy"), which can
-# clash with another project in a folder of the same name (shared containers and volumes).
-name: docryx
-
 services:
   mongo:
     image: mongo:7
