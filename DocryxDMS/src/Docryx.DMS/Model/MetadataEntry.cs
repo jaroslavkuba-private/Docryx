@@ -66,6 +66,9 @@ public sealed class MetadataEntry
     /// <summary>Tag codes (Squidex <c>tags</c> schema), sorted.</summary>
     public IReadOnlyList<string> Tags { get; init; } = [];
 
+    /// <summary>Rights granted on this document to users or roles (empty = only role rules apply).</summary>
+    public IReadOnlyList<global::Docryx.AD.Access.AccessEntry> Access { get; init; } = [];
+
     // --- base audit fields, common to all document types ------------------------------
 
     /// <summary>When the document was created (founded) – copied unchanged into every entry.</summary>

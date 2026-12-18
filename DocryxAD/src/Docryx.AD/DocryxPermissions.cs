@@ -21,6 +21,9 @@ public static class DocryxPermissions
     public const string ContentRead = "content.read";
 
     /// <summary>All permissions known to Docryx.</summary>
+    /// <summary>Administer access: full rights to every document regardless of roles and document rights.</summary>
+    public const string AccessManage = "access.manage";
+
     public static IReadOnlySet<string> All { get; } =
-        new HashSet<string>([DocumentsRead, DocumentsWrite, DocumentsDelete, MetadataWrite, ContentRead], StringComparer.Ordinal);
+        new HashSet<string>([DocumentsRead, DocumentsWrite, DocumentsDelete, MetadataWrite, ContentRead, AccessManage], StringComparer.Ordinal);
 }
