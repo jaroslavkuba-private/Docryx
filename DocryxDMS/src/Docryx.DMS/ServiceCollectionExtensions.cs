@@ -46,6 +46,10 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<Structures.IContentStructureProvider>(sp => new SquidexContentStructureProvider(
             sp.GetRequiredService<SquidexClientFactory>(),
             sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SquidexMetadataOptions>>()));
+        services.AddSingleton<Lookups.ILookupProvider>(sp => new SquidexLookupProvider(
+            sp.GetRequiredService<SquidexClientFactory>(),
+            sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SquidexMetadataOptions>>()));
+        services.AddSingleton<Lookups.LookupService>();
         services.AddSingleton<DocumentService>();
         services.AddSingleton<Structures.StructuredDocumentService>();
         return services;
@@ -71,6 +75,8 @@ public static class ServiceCollectionExtensions
                 : ConfiguredReferenceDataProvider.DefaultNumberSeries));
         services.AddSingleton<INumberCounterStore, InMemoryNumberCounterStore>();
         services.AddSingleton<Structures.IContentStructureProvider, Structures.ConfiguredContentStructureProvider>();
+        services.AddSingleton<Lookups.ILookupProvider, Lookups.ConfiguredLookupProvider>();
+        services.AddSingleton<Lookups.LookupService>();
         services.AddSingleton<DocumentService>();
         services.AddSingleton<Structures.StructuredDocumentService>();
         return services;

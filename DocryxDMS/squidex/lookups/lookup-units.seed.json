@@ -1,0 +1,305 @@
+{
+  "publish": true,
+  "jobs": [
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "ks"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "ks"
+        },
+        "description": {
+          "en": "piece",
+          "cs": "kus"
+        },
+        "title": {
+          "en": "ks - piece",
+          "cs": "ks - kus"
+        },
+        "sortOrder": {
+          "iv": 10
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "h"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "h"
+        },
+        "description": {
+          "en": "hour",
+          "cs": "hodina"
+        },
+        "title": {
+          "en": "h - hour",
+          "cs": "h - hodina"
+        },
+        "sortOrder": {
+          "iv": 20
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "den"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "den"
+        },
+        "description": {
+          "en": "day",
+          "cs": "den"
+        },
+        "title": {
+          "en": "den - day",
+          "cs": "den - den"
+        },
+        "sortOrder": {
+          "iv": 30
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "měs"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "měs"
+        },
+        "description": {
+          "en": "month",
+          "cs": "měsíc"
+        },
+        "title": {
+          "en": "měs - month",
+          "cs": "měs - měsíc"
+        },
+        "sortOrder": {
+          "iv": 40
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "kg"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "kg"
+        },
+        "description": {
+          "en": "kilogram",
+          "cs": "kilogram"
+        },
+        "title": {
+          "en": "kg - kilogram",
+          "cs": "kg - kilogram"
+        },
+        "sortOrder": {
+          "iv": 50
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "m"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "m"
+        },
+        "description": {
+          "en": "metre",
+          "cs": "metr"
+        },
+        "title": {
+          "en": "m - metre",
+          "cs": "m - metr"
+        },
+        "sortOrder": {
+          "iv": 60
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "m2"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "m2"
+        },
+        "description": {
+          "en": "square metre",
+          "cs": "metr čtvereční"
+        },
+        "title": {
+          "en": "m2 - square metre",
+          "cs": "m2 - metr čtvereční"
+        },
+        "sortOrder": {
+          "iv": 70
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "l"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "l"
+        },
+        "description": {
+          "en": "litre",
+          "cs": "litr"
+        },
+        "title": {
+          "en": "l - litre",
+          "cs": "l - litr"
+        },
+        "sortOrder": {
+          "iv": 80
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "km"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "km"
+        },
+        "description": {
+          "en": "kilometre",
+          "cs": "kilometr"
+        },
+        "title": {
+          "en": "km - kilometre",
+          "cs": "km - kilometr"
+        },
+        "sortOrder": {
+          "iv": 90
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "bal"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "bal"
+        },
+        "description": {
+          "en": "package",
+          "cs": "balení"
+        },
+        "title": {
+          "en": "bal - package",
+          "cs": "bal - balení"
+        },
+        "sortOrder": {
+          "iv": 100
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    }
+  ]
+}

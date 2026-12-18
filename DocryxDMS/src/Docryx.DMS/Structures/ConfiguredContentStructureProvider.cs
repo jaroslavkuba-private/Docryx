@@ -50,7 +50,7 @@ public sealed class ConfiguredContentStructureProvider(IOptions<DmsOptions> opti
                 new StructureField { Code = "taxableDate", Type = D, MetadataField = "taxable-date" },
                 new StructureField { Code = "dueDate", Type = D, IsRequired = true, MetadataField = "due-date" },
                 new StructureField { Code = "variableSymbol", Type = T, MetadataField = "variable-symbol" },
-                new StructureField { Code = "currency", Type = T, IsRequired = true, AllowedValues = ["CZK", "EUR", "USD"], DefaultValue = "CZK", MetadataField = "currency" },
+                new StructureField { Code = "currency", Type = T, IsRequired = true, Lookup = "lookup-currencies", DefaultValue = "CZK", MetadataField = "currency" },
                 new StructureField { Code = "groupItems", Type = StructureFieldType.Group },
                 new StructureField
                 {
@@ -61,9 +61,9 @@ public sealed class ConfiguredContentStructureProvider(IOptions<DmsOptions> opti
                     [
                         new StructureField { Code = "description", Type = T, IsRequired = true },
                         new StructureField { Code = "quantity", Type = N, IsRequired = true, DefaultValue = "1", Decimals = 3, Digits = 10 },
-                        new StructureField { Code = "unit", Type = T, DefaultValue = "ks" },
+                        new StructureField { Code = "unit", Type = T, DefaultValue = "ks", Lookup = "lookup-units" },
                         new StructureField { Code = "unitPrice", Type = N, IsRequired = true, Decimals = 2, Digits = 12 },
-                        new StructureField { Code = "vatRate", Type = N, MinValue = 0, MaxValue = 100, DefaultValue = "21", Decimals = 0, Digits = 3 },
+                        new StructureField { Code = "vatRate", Type = N, MinValue = 0, MaxValue = 100, DefaultValue = "21", Decimals = 0, Digits = 3, Lookup = "lookup-vat-rates", LookupColumn = "rate" },
                         new StructureField { Code = "amount", Type = N, Formula = "quantity * unitPrice", Decimals = 2, Digits = 14 },
                         new StructureField { Code = "vat", Type = N, Formula = "amount * vatRate / 100", Decimals = 2, Digits = 14 },
                         new StructureField { Code = "total", Type = N, Formula = "amount + vat", Decimals = 2, Digits = 14 },
@@ -102,7 +102,7 @@ public sealed class ConfiguredContentStructureProvider(IOptions<DmsOptions> opti
                         new StructureField { Code = "street", Type = T, IsRequired = true },
                         new StructureField { Code = "zip", Type = T },
                         new StructureField { Code = "city", Type = T, IsRequired = true },
-                        new StructureField { Code = "country", Type = T },
+                        new StructureField { Code = "country", Type = T, Lookup = "lookup-countries", LookupColumn = "description" },
                     ],
                 },
                 new StructureField { Code = "groupContacts", Type = StructureFieldType.Group },
@@ -188,7 +188,7 @@ public sealed class ConfiguredContentStructureProvider(IOptions<DmsOptions> opti
                         new StructureField { Code = "street", Type = T, IsRequired = true },
                         new StructureField { Code = "zip", Type = T },
                         new StructureField { Code = "city", Type = T, IsRequired = true },
-                        new StructureField { Code = "country", Type = T },
+                        new StructureField { Code = "country", Type = T, Lookup = "lookup-countries", LookupColumn = "description" },
                     ],
                 },
                 new StructureField { Code = "groupPersons", Type = StructureFieldType.Group },

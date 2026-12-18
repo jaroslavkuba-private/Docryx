@@ -87,6 +87,36 @@ Behaviour that Squidex has no setting for is given by **field tags**:
 The structure is checked when it is loaded (`StructuredData.Check`); a bad name or formula is
 reported as `InvalidContentStructureException`.
 
+### Lookup lists (číselníky)
+
+A lookup list is **any Squidex schema** whose entries are offered in the generic lookup window. A
+field gets one with the tag `lookup:<schema>/<column>`: the value of `<column>` of the picked entry is
+put into the field (`lookup:<schema>` alone means column `code`). Tags `fill:<field>=<column>` copy
+other columns of the same entry into other fields on the same level (top level, or the same item),
+e.g. `fill:countryCode=code`. The list only helps to fill the field: any value can still be typed.
+
+| Starter list | Columns | Used by |
+| --- | --- | --- |
+| [`lookup-currencies`](../squidex/lookups/lookup-currencies.schema.json) | code, description | invoice `currency` |
+| [`lookup-units`](../squidex/lookups/lookup-units.schema.json) | code, description | invoice item `unit` |
+| [`lookup-vat-rates`](../squidex/lookups/lookup-vat-rates.schema.json) | code, description, rate (%) | invoice item `vatRate` (column `rate`) |
+| [`lookup-countries`](../squidex/lookups/lookup-countries.schema.json) | code, description | address `country` of persons and partners (column `description`) |
+
+- **Columns** are the visible String, Number, DateTime and Boolean fields in schema order; fields
+  partitioned by language are localized. Column labels come from `structure-fields` (by field name),
+  falling back to the Squidex field label.
+- Every list has a `code` and a localized `description`, plus any other fields (e.g. `rate`).
+- `sortOrder` orders the entries and `isActive` = false **hides** an entry. Entries are never
+  deleted: documents keep the values they were saved with, and a hidden entry still shows its
+  description next to the value in older documents.
+- `title` is filled by the schema script as **"code - description"** in every language and is set as
+  the field shown in references, so a Squidex reference field to the list shows e.g.
+  *CZK - Česká koruna*. Nobody edits it by hand.
+- Documents store the value (the code), not the description. The form shows *code - description*
+  under the field.
+- `deploy/import-squidex.ps1` imports the starter entries only while a list is empty; afterwards the
+  lists are edited in Squidex or in the lookup window.
+
 ## Stored form
 
 ```json
@@ -139,6 +169,12 @@ version. Invalid data are rejected with `StructuredDataException` (each problem 
   top-level fields, then the items row by row, cell by cell, then *+ Add item* and the fields after
   the collection. Computed values and the remove buttons are skipped. The cursor starts in the first
   field, and a newly added item takes the focus.
+- **Lookup lists**: a field with a list has a **…** button (or press **F4** in the field). The
+  lookup window is the same for every list: type to search in all columns (case and diacritics are
+  ignored), click a column header to sort (again to reverse), arrows move, **Enter** or a double click
+  picks the entry, **Esc** closes. **New**, **Edit** and **Hide** / **Show again** change the list
+  (with *Show hidden entries* the hidden ones appear dimmed); the code must be unique. Changing a
+  list needs a Squidex client allowed to edit its content.
 - Totals are recomputed while typing. Problems are shown after **Save**: the fields are marked red
   and listed under the form.
 
@@ -148,3 +184,12 @@ version. Invalid data are rejected with `StructuredDataException` (each problem 
    and run `deploy/import-squidex.ps1`).
 2. Add labels of new field names to `structure-fields` (English and Czech).
 3. Set `contentStructure` of the document types that use it.
+
+## Adding a lookup list
+
+1. Create a schema (e.g. `lookup-payment-methods`) with fields `code` (String, unique), `description`
+   (String, localized), any other columns, `title` (String, localized), `sortOrder` (Number) and
+   `isActive` (Boolean). Copy the `scripts` and `fieldsInReferences` from a starter list, or add a
+   JSON file to `DocryxDMS/squidex/lookups` and run `deploy/import-squidex.ps1`.
+2. Add labels of new column names to `structure-fields`.
+3. Tag the structure fields that use it: `lookup:lookup-payment-methods`.

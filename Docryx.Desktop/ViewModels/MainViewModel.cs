@@ -119,6 +119,7 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
 {
     private DocumentService? service;
     private StructuredDocumentService? structured;
+    private Docryx.DMS.Lookups.LookupService? lookups;
     private DocryxUser? user;
     private ReferenceCatalog? types;
     private ReferenceCatalog? fieldLabels;
@@ -411,7 +412,7 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
             return;
         }
 
-        var data = await forms.ShowAsync(new StructuredFormViewModel(structure, Text.Format(Strings.Form_Title, type.DisplayName, NewTitle.Trim()), null));
+        var data = await forms.ShowAsync(new StructuredFormViewModel(structure, Text.Format(Strings.Form_Title, type.DisplayName, NewTitle.Trim()), null, lookups));
         if (data is null)
         {
             return;
@@ -444,7 +445,7 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
         }
 
         var title = document.DocumentNumber is { } number ? $"{number} · {document.Title}" : document.Title;
-        var data = await forms.ShowAsync(new StructuredFormViewModel(structure, Text.Format(Strings.Form_Title, typeName, title), current?.Data));
+        var data = await forms.ShowAsync(new StructuredFormViewModel(structure, Text.Format(Strings.Form_Title, typeName, title), current?.Data, lookups));
         if (data is null)
         {
             return;
@@ -778,6 +779,7 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
     {
         service = services.GetRequiredService<DocumentService>();
         structured = services.GetRequiredService<StructuredDocumentService>();
+        lookups = services.GetService<Docryx.DMS.Lookups.LookupService>();
         user = signedIn;
 
         types = await service.GetDocumentTypesAsync();

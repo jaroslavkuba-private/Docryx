@@ -11,7 +11,9 @@ namespace Docryx.DMS.Squidex;
 /// (date), Boolean and Array (collection of items with nested fields). Field tags add behaviour:
 /// <c>formula:&lt;expression&gt;</c> computes a number, <c>metadata:&lt;code&gt;</c> fills a metadata
 /// field of the document, a UI field with the Separator editor starts a group of the form
-/// (tags <c>columns:&lt;n&gt;</c> and <c>collapsed</c>), <c>decimals:&lt;n&gt;</c> and <c>digits:&lt;n&gt;</c> format a number. Hidden fields are ignored. Definitions are cached for
+/// (tags <c>columns:&lt;n&gt;</c> and <c>collapsed</c>), <c>decimals:&lt;n&gt;</c> and <c>digits:&lt;n&gt;</c> format a number,
+/// <c>lookup:&lt;schema&gt;/&lt;column&gt;</c> offers a lookup list and <c>fill:&lt;field&gt;=&lt;column&gt;</c>
+/// fills another field from the picked entry. Hidden fields are ignored. Definitions are cached for
 /// <see cref="SquidexMetadataOptions.ReferenceCacheDuration"/>.
 /// </summary>
 public sealed class SquidexContentStructureProvider(
@@ -36,6 +38,12 @@ public sealed class SquidexContentStructureProvider(
 
     /// <summary>Tag prefix of the largest number of digits of a number.</summary>
     public const string DigitsTag = "digits:";
+
+    /// <summary>Tag prefix of the lookup list: <c>lookup:&lt;schema&gt;</c> or <c>lookup:&lt;schema&gt;/&lt;column&gt;</c>.</summary>
+    public const string LookupTag = "lookup:";
+
+    /// <summary>Tag prefix of a field filled from the picked lookup entry: <c>fill:&lt;field&gt;=&lt;column&gt;</c>.</summary>
+    public const string FillTag = "fill:";
 
     private readonly SquidexMetadataOptions options = options.Value;
     private readonly TimeProvider clock = clock ?? TimeProvider.System;
@@ -108,8 +116,22 @@ public sealed class SquidexContentStructureProvider(
             ? tag[prefix.Length..].Trim()
             : null;
 
+        var lookup = Tag(LookupTag)?.Split('/', 2, StringSplitOptions.TrimEntries);
+        var fill = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var tag in tags.Where(t => t.StartsWith(FillTag, StringComparison.OrdinalIgnoreCase)))
+        {
+            var parts = tag[FillTag.Length..].Split('=', 2, StringSplitOptions.TrimEntries);
+            if (parts is [{ Length: > 0 } target, { Length: > 0 } column])
+            {
+                fill[target] = column;
+            }
+        }
+
         return new StructureField
         {
+            Lookup = lookup is [{ Length: > 0 } schemaName, ..] ? schemaName : null,
+            LookupColumn = lookup is [_, { Length: > 0 } lookupColumn] ? lookupColumn : "code",
+            LookupFill = fill,
             Code = name,
             Type = type.Value,
             IsRequired = properties.IsRequired,

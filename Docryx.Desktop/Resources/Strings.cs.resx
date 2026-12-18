@@ -559,4 +559,73 @@
   <data name="Form_InvalidFormat" xml:space="preserve">
     <value>„{0}“ má chybný formát</value>
   </data>
+  <data name="Lookup_Title" xml:space="preserve">
+    <value>Číselník: {0}</value>
+  </data>
+  <data name="Lookup_Count" xml:space="preserve">
+    <value>{0} z {1} položek</value>
+  </data>
+  <data name="Lookup_Search" xml:space="preserve">
+    <value>Hledat ve všech sloupcích…</value>
+  </data>
+  <data name="Lookup_Choose" xml:space="preserve">
+    <value>Vybrat</value>
+  </data>
+  <data name="Lookup_Cancel" xml:space="preserve">
+    <value>Zrušit</value>
+  </data>
+  <data name="Lookup_Hint" xml:space="preserve">
+    <value>Enter vybere, Esc zavře, kliknutím na záhlaví sloupce třídíte.</value>
+  </data>
+  <data name="Lookup_Pick" xml:space="preserve">
+    <value>Vybrat z číselníku (F4)</value>
+  </data>
+  <data name="Lookup_Unknown" xml:space="preserve">
+    <value>Číselník {0} neexistuje.</value>
+  </data>
+  <data name="Lookup_Failed" xml:space="preserve">
+    <value>Číselník se nepodařilo načíst: {0}</value>
+  </data>
+  <data name="Lookup_New" xml:space="preserve">
+    <value>Nová</value>
+  </data>
+  <data name="Lookup_Edit" xml:space="preserve">
+    <value>Opravit</value>
+  </data>
+  <data name="Lookup_Hide" xml:space="preserve">
+    <value>Skrýt</value>
+  </data>
+  <data name="Lookup_Show" xml:space="preserve">
+    <value>Znovu zobrazit</value>
+  </data>
+  <data name="Lookup_ShowHidden" xml:space="preserve">
+    <value>Zobrazit skryté položky</value>
+  </data>
+  <data name="Lookup_SaveEntry" xml:space="preserve">
+    <value>Uložit položku</value>
+  </data>
+  <data name="Lookup_CancelEdit" xml:space="preserve">
+    <value>Zpět na seznam</value>
+  </data>
+  <data name="Lookup_NewEntry" xml:space="preserve">
+    <value>Nová položka</value>
+  </data>
+  <data name="Lookup_EditEntry" xml:space="preserve">
+    <value>Oprava položky {0}</value>
+  </data>
+  <data name="Lookup_Required" xml:space="preserve">
+    <value>{0}: vyplňte hodnotu.</value>
+  </data>
+  <data name="Lookup_InvalidValue" xml:space="preserve">
+    <value>{0}: „{1}“ není platná hodnota.</value>
+  </data>
+  <data name="Lookup_DuplicateCode" xml:space="preserve">
+    <value>Kód „{0}“ už má jiná položka.</value>
+  </data>
+  <data name="Lookup_SaveFailed" xml:space="preserve">
+    <value>Změnu se nepodařilo uložit: {0}</value>
+  </data>
+  <data name="Lookup_EditHint" xml:space="preserve">
+    <value>Položky se nemažou, jen skrývají: doklady si uložené hodnoty ponechají.</value>
+  </data>
 </root>

@@ -1,0 +1,245 @@
+{
+  "publish": true,
+  "jobs": [
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "CZ"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "CZ"
+        },
+        "description": {
+          "en": "Czechia",
+          "cs": "Česko"
+        },
+        "title": {
+          "en": "CZ - Czechia",
+          "cs": "CZ - Česko"
+        },
+        "sortOrder": {
+          "iv": 10
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "SK"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "SK"
+        },
+        "description": {
+          "en": "Slovakia",
+          "cs": "Slovensko"
+        },
+        "title": {
+          "en": "SK - Slovakia",
+          "cs": "SK - Slovensko"
+        },
+        "sortOrder": {
+          "iv": 20
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "DE"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "DE"
+        },
+        "description": {
+          "en": "Germany",
+          "cs": "Německo"
+        },
+        "title": {
+          "en": "DE - Germany",
+          "cs": "DE - Německo"
+        },
+        "sortOrder": {
+          "iv": 30
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "AT"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "AT"
+        },
+        "description": {
+          "en": "Austria",
+          "cs": "Rakousko"
+        },
+        "title": {
+          "en": "AT - Austria",
+          "cs": "AT - Rakousko"
+        },
+        "sortOrder": {
+          "iv": 40
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "PL"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "PL"
+        },
+        "description": {
+          "en": "Poland",
+          "cs": "Polsko"
+        },
+        "title": {
+          "en": "PL - Poland",
+          "cs": "PL - Polsko"
+        },
+        "sortOrder": {
+          "iv": 50
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "HU"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "HU"
+        },
+        "description": {
+          "en": "Hungary",
+          "cs": "Maďarsko"
+        },
+        "title": {
+          "en": "HU - Hungary",
+          "cs": "HU - Maďarsko"
+        },
+        "sortOrder": {
+          "iv": 60
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "GB"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "GB"
+        },
+        "description": {
+          "en": "United Kingdom",
+          "cs": "Spojené království"
+        },
+        "title": {
+          "en": "GB - United Kingdom",
+          "cs": "GB - Spojené království"
+        },
+        "sortOrder": {
+          "iv": 70
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "US"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "US"
+        },
+        "description": {
+          "en": "United States",
+          "cs": "Spojené státy"
+        },
+        "title": {
+          "en": "US - United States",
+          "cs": "US - Spojené státy"
+        },
+        "sortOrder": {
+          "iv": 80
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    }
+  ]
+}

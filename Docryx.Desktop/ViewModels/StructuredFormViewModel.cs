@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Docryx.Desktop.Resources;
 using Docryx.DMS;
+using Docryx.DMS.Lookups;
 using Docryx.DMS.Structures;
 
 namespace Docryx.Desktop.ViewModels;
@@ -17,12 +18,29 @@ public abstract partial class FormValue(StructureField field, Action changed) : 
 {
     /// <summary>Message of the last validation problem, or null.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasError))]
+    [NotifyPropertyChangedFor(nameof(HasError), nameof(Hint))]
     private string? error;
 
     /// <summary>Set to move the keyboard focus to this value's editor when it appears.</summary>
     [ObservableProperty]
     private bool focusOnLoad;
+
+    /// <summary>"code - description" of the lookup entry matching the value, or null.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasLookupCaption), nameof(Hint))]
+    private string? lookupCaption;
+
+    /// <summary>Opens the lookup window for this value (set by the form).</summary>
+    public Func<FormValue, Task>? LookupRequested { get; set; }
+
+    /// <summary>Whether the value can be picked from a lookup list (číselník).</summary>
+    public bool HasLookup => Field.HasLookup;
+
+    /// <summary>Whether <see cref="LookupCaption"/> is shown.</summary>
+    public bool HasLookupCaption => LookupCaption is not null;
+
+    /// <summary>Tooltip: the validation problem, else the lookup entry.</summary>
+    public string? Hint => Error ?? LookupCaption;
 
     /// <summary>The field definition.</summary>
     public StructureField Field { get; } = field;
@@ -48,18 +66,36 @@ public abstract partial class FormValue(StructureField field, Action changed) : 
     /// <summary>Shows a stored value.</summary>
     public abstract void Load(JsonNode? value);
 
+    /// <summary>Shows a value in canonical text form (as stored in a lookup list).</summary>
+    public void LoadCanonical(string? value) => Load(value is null
+        ? null
+        : Field.Type switch
+        {
+            StructureFieldType.Number when decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var n) => JsonValue.Create(n),
+            StructureFieldType.Boolean => JsonValue.Create(value == "true"),
+            _ => JsonValue.Create(value),
+        });
+
     /// <summary>Reports a change so computed values are refreshed.</summary>
     protected void Changed() => changed();
 
-    /// <summary>Creates the editor value for a field.</summary>
-    public static FormValue Create(StructureField field, Action changed) => field switch
+    [RelayCommand(CanExecute = nameof(HasLookup))]
+    private Task Lookup() => LookupRequested?.Invoke(this) ?? Task.CompletedTask;
+
+    /// <summary>Creates the editor value for a field (<paramref name="lookup"/> opens its lookup window).</summary>
+    public static FormValue Create(StructureField field, Action changed, Func<FormValue, Task>? lookup = null)
     {
-        { Type: StructureFieldType.Boolean } => new FormBoolean(field, changed),
-        { Type: StructureFieldType.Date } => new FormDate(field, changed),
-        { Type: StructureFieldType.Number } => new FormNumber(field, changed),
-        { AllowedValues.Count: > 0 } => new FormChoice(field, changed),
-        _ => new FormText(field, changed),
-    };
+        FormValue value = field switch
+        {
+            { Type: StructureFieldType.Boolean } => new FormBoolean(field, changed),
+            { Type: StructureFieldType.Date } => new FormDate(field, changed),
+            { Type: StructureFieldType.Number } => new FormNumber(field, changed),
+            { AllowedValues.Count: > 0 } => new FormChoice(field, changed),
+            _ => new FormText(field, changed),
+        };
+        value.LookupRequested = lookup;
+        return value;
+    }
 }
 
 /// <summary>Text value (single or multi-line).</summary>
@@ -233,7 +269,7 @@ public sealed partial class FormRow(FormCollection owner, IReadOnlyList<FormValu
 }
 
 /// <summary>A collection of the form (e.g. invoice items) shown as an editable table.</summary>
-public sealed partial class FormCollection(StructureField field, Action changed) : ObservableObject
+public sealed partial class FormCollection(StructureField field, Action changed, Func<FormValue, Task>? lookup = null) : ObservableObject
 {
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
@@ -277,7 +313,7 @@ public sealed partial class FormCollection(StructureField field, Action changed)
     /// <summary>Adds an item with the given stored values (null = defaults).</summary>
     public FormRow AddRowCore(JsonObject? item)
     {
-        var cells = Field.Fields.Select(f => FormValue.Create(f, changed)).ToList();
+        var cells = Field.Fields.Select(f => FormValue.Create(f, changed, lookup)).ToList();
         foreach (var cell in cells)
         {
             cell.Load(item is null ? Default(cell.Field) : item[cell.Field.Code]);
@@ -322,7 +358,10 @@ public sealed partial class FormCollection(StructureField field, Action changed)
 public sealed partial class StructuredFormViewModel : ObservableObject
 {
     private readonly ContentStructure structure;
+    private readonly LookupService? lookups;
+    private readonly Dictionary<string, LookupTable> tables = new(StringComparer.Ordinal);
     private readonly JsonObject extra;
+    private StructuredDataResult? last;
     private readonly List<object> items = [];
     private bool loading = true;
     private bool showErrors;
@@ -330,10 +369,14 @@ public sealed partial class StructuredFormViewModel : ObservableObject
     [ObservableProperty]
     private string? summary;
 
-    /// <summary>Builds the form, filled with <paramref name="data"/> or with default values.</summary>
-    public StructuredFormViewModel(ContentStructure structure, string title, JsonObject? data)
+    /// <summary>
+    /// Builds the form, filled with <paramref name="data"/> or with default values. Fields with a
+    /// lookup list are picked through <paramref name="lookups"/> (none = typed only).
+    /// </summary>
+    public StructuredFormViewModel(ContentStructure structure, string title, JsonObject? data, LookupService? lookups = null)
     {
         this.structure = structure;
+        this.lookups = lookups;
         Title = title;
         data ??= StructuredData.CreateEmpty(structure);
         FormGroup? group = null;
@@ -365,7 +408,7 @@ public sealed partial class StructuredFormViewModel : ObservableObject
             else if (field.Type == StructureFieldType.Collection)
             {
                 Flush();
-                var collection = new FormCollection(field, OnValueChanged);
+                var collection = new FormCollection(field, OnValueChanged, PickAsync);
                 foreach (var item in (data[field.Code] as JsonArray ?? []).OfType<JsonObject>())
                 {
                     collection.AddRowCore(item);
@@ -376,7 +419,7 @@ public sealed partial class StructuredFormViewModel : ObservableObject
             }
             else
             {
-                var value = FormValue.Create(field, OnValueChanged);
+                var value = FormValue.Create(field, OnValueChanged, PickAsync);
                 value.Load(data[field.Code]);
                 items.Add(new FormFieldRow(value));
                 pending.Add(value);
@@ -406,6 +449,77 @@ public sealed partial class StructuredFormViewModel : ObservableObject
         }
 
         loading = false;
+        Recompute();
+    }
+
+    /// <summary>Shows the lookup window (set by the form window); returns true when an entry was picked.</summary>
+    public Func<LookupViewModel, Task<bool>>? ShowLookup { get; set; }
+
+    /// <summary>
+    /// Loads the lookup lists used by the form, so values show their "code - description". A list
+    /// that cannot be loaded is skipped (its window reports the problem when opened).
+    /// </summary>
+    public async Task LoadLookupsAsync(CancellationToken ct = default)
+    {
+        foreach (var name in AllValues().Where(v => v.HasLookup).Select(v => v.Field.Lookup!).Distinct())
+        {
+            try
+            {
+                await TableAsync(name, ct);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // Shown when the user opens the list.
+            }
+        }
+
+        UpdateCaptions();
+    }
+
+    /// <summary>Opens the lookup window for <paramref name="value"/> and copies the picked entry into it and into the fields it fills.</summary>
+    public async Task PickAsync(FormValue value)
+    {
+        if (!value.HasLookup || ShowLookup is null)
+        {
+            return;
+        }
+
+        LookupTable table;
+        try
+        {
+            table = await TableAsync(value.Field.Lookup!, CancellationToken.None);
+        }
+        catch (UnknownLookupException ex)
+        {
+            Summary = Text.Format(Strings.Lookup_Unknown, ex.Name);
+            return;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Summary = Text.Format(Strings.Lookup_Failed, ex.Message);
+            return;
+        }
+
+        var lookup = new LookupViewModel(table, value.Field.LookupColumn, Canonical(value), lookups);
+        var picked = await ShowLookup(lookup);
+        if (lookup.IsChanged)
+        {
+            tables[table.Name] = lookup.Table;
+            UpdateCaptions();
+        }
+
+        if (!picked || lookup.Result is not { } row)
+        {
+            return;
+        }
+
+        var siblings = Siblings(value);
+        value.LoadCanonical(row.Get(value.Field.LookupColumn));
+        foreach (var (target, column) in value.Field.LookupFill)
+        {
+            siblings.FirstOrDefault(s => s.Field.Code == target && !s.IsReadOnly)?.LoadCanonical(row.Get(column));
+        }
+
         Recompute();
     }
 
@@ -480,6 +594,8 @@ public sealed partial class StructuredFormViewModel : ObservableObject
         }
 
         var result = StructuredData.Normalize(structure, input, CultureInfo.CurrentCulture);
+        last = result;
+        UpdateCaptions();
         loading = true;
         try
         {
@@ -511,6 +627,61 @@ public sealed partial class StructuredFormViewModel : ObservableObject
 
         ShowErrors(result);
         return result;
+    }
+
+    private async Task<LookupTable> TableAsync(string name, CancellationToken ct)
+    {
+        if (!tables.TryGetValue(name, out var table))
+        {
+            table = lookups is null ? throw new UnknownLookupException(name) : await lookups.GetAsync(name, ct);
+            tables[name] = table;
+        }
+
+        return table;
+    }
+
+    private IEnumerable<FormValue> AllValues() => items.SelectMany(section => section switch
+    {
+        FormFieldRow row => [row.Value],
+        FormCollection collection => collection.Rows.SelectMany(r => r.Cells),
+        _ => Enumerable.Empty<FormValue>(),
+    });
+
+    /// <summary>Fields on the same level: the top-level fields, or the cells of the same item.</summary>
+    private IReadOnlyList<FormValue> Siblings(FormValue value) =>
+        items.OfType<FormCollection>().SelectMany(c => c.Rows).FirstOrDefault(r => r.Cells.Contains(value))?.Cells
+        ?? items.OfType<FormFieldRow>().Select(r => r.Value).ToList();
+
+    /// <summary>The value in canonical form, as last checked (null when empty or invalid).</summary>
+    private string? Canonical(FormValue value)
+    {
+        if (last is null)
+        {
+            return null;
+        }
+
+        foreach (var collection in items.OfType<FormCollection>())
+        {
+            var index = collection.Rows.IndexOf(collection.Rows.FirstOrDefault(r => r.Cells.Contains(value))!);
+            if (index >= 0)
+            {
+                return (last.Data[collection.Field.Code] as JsonArray)?.ElementAtOrDefault(index)?[value.Field.Code] is { } node
+                    ? StructuredData.ToCanonicalText(value.Field, node)
+                    : null;
+            }
+        }
+
+        return last.Data[value.Field.Code] is { } top ? StructuredData.ToCanonicalText(value.Field, top) : null;
+    }
+
+    private void UpdateCaptions()
+    {
+        foreach (var value in AllValues().Where(v => v.HasLookup))
+        {
+            value.LookupCaption = tables.TryGetValue(value.Field.Lookup!, out var table)
+                ? table.CaptionOf(value.Field.LookupColumn, Canonical(value), CultureInfo.CurrentUICulture)
+                : null;
+        }
     }
 
     private void ShowErrors(StructuredDataResult result)

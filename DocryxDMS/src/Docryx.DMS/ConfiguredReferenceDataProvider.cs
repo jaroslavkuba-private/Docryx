@@ -125,6 +125,8 @@ public sealed class ConfiguredReferenceDataProvider(IOptions<DmsOptions> options
         ReferenceItem.Create("groupCompany", 710, "Company", "Firma"),
         ReferenceItem.Create("groupRegister", 720, "Commercial register", "Obchodní rejstřík"),
         ReferenceItem.Create("groupPersons", 730, "Persons", "Osoby"),
+        ReferenceItem.Create("code", 740, "Code", "Kód"),
+        ReferenceItem.Create("rate", 750, "Rate (%)", "Sazba (%)"),
     ];
 
     /// <summary>

@@ -18,6 +18,6 @@ Document management module of Docryx.
 | [`docs/architecture.md`](docs/architecture.md) | Data model, versioning, immutability, content storage. |
 | [`docs/metadata.md`](docs/metadata.md) | The metadata entry: fields, audit, integrity hash. |
 | [`docs/numbering.md`](docs/numbering.md) | Number series (evidenční řady) and document numbers. |
-| [`docs/structures.md`](docs/structures.md) | Structured content (e.g. invoices with items) stored as JSON and edited in generated forms. |
+| [`docs/structures.md`](docs/structures.md) | Structured content (e.g. invoices with items) stored as JSON and edited in generated forms; lookup lists (číselníky). |
 
 Depends on [DocryxAD](../DocryxAD/README.md) for permissions.

@@ -10,12 +10,15 @@
     - starter document types, metadata fields and structure field labels are upserted by their code, so existing
       entries are updated and nothing is duplicated;
     - the starter number series are imported only while the number-series schema is empty, because
-      series are managed from the app afterwards and must not be overwritten.
+      series are managed from the app afterwards and must not be overwritten;
+    - the starter entries of a lookup list (DocryxDMS/squidex/lookups, lookup-currencies, ...) are
+      imported only while that list is empty, because lookup lists are edited in Squidex afterwards.
 
     Imported schemas: access-roles and access-users (DocryxAD), document-metadata, document-types,
     metadata-fields, folders, number-series, structure-fields, every data dictionary in
     DocryxDMS/squidex/dictionaries (dms-invoices, dms-contracts, ...) and every content structure
-    in DocryxDMS/squidex/structures (struct-invoice, ...).
+    in DocryxDMS/squidex/structures (struct-invoice, ...) and every lookup list in
+    DocryxDMS/squidex/lookups (lookup-currencies, ...).
 
     The client needs the Squidex role Developer or Owner (it changes schemas).
 
@@ -55,7 +58,7 @@ $files = @(
     (Join-Path $root "folders.schema.json"),
     (Join-Path $root "number-series.schema.json"),
     (Join-Path $root "structure-fields.schema.json")
-) + @(Get-ChildItem (Join-Path $root "dictionaries\*.schema.json") | ForEach-Object FullName) + @(Get-ChildItem (Join-Path $root "structures\*.schema.json") | ForEach-Object FullName) + @(Get-ChildItem (Join-Path $PSScriptRoot "..\DocryxAD\squidex\*.schema.json") | ForEach-Object FullName)
+) + @(Get-ChildItem (Join-Path $root "dictionaries\*.schema.json") | ForEach-Object FullName) + @(Get-ChildItem (Join-Path $root "structures\*.schema.json") | ForEach-Object FullName) + @(Get-ChildItem (Join-Path $root "lookups\*.schema.json") | ForEach-Object FullName) + @(Get-ChildItem (Join-Path $PSScriptRoot "..\DocryxAD\squidex\*.schema.json") | ForEach-Object FullName)
 
 $existing = @((Invoke-RestMethod "$Url/api/apps/$App/schemas" -Headers $headers).items | ForEach-Object name)
 
@@ -82,8 +85,17 @@ $series = Invoke-RestMethod "$Url/api/content/$App/number-series?`$top=1" -Heade
 if ($series.total -eq 0) { $lists += "number-series" }
 else { Write-Host "Number series already exist; starter series skipped." }
 
+$seeds = @{}
+foreach ($list in $lists) { $seeds[$list] = Join-Path $root "$list.seed.json" }
+foreach ($file in Get-ChildItem (Join-Path $root "lookups\*.seed.json")) {
+    $list = $file.Name -replace '\.seed\.json$', ''
+    $entries = Invoke-RestMethod "$Url/api/content/$App/$list`?`$top=1" -Headers ($headers + @{ "X-Unpublished" = "1" })
+    if ($entries.total -eq 0) { $lists += $list; $seeds[$list] = $file.FullName }
+    else { Write-Host "Lookup list $list already has entries; starter entries skipped." }
+}
+
 foreach ($list in $lists) {
-    $json = Get-Content (Join-Path $root "$list.seed.json") -Raw -Encoding UTF8
+    $json = Get-Content $seeds[$list] -Raw -Encoding UTF8
     # The bulk API answers 200 even when single jobs fail, so check every result.
     $results = Invoke-RestMethod -Method Post "$Url/api/content/$App/$list/bulk" -Headers $headers `
         -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes($json))

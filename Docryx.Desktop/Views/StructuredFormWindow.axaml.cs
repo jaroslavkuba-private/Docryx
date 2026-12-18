@@ -16,6 +16,7 @@ public partial class StructuredFormWindow : Window
         if (DataContext is StructuredFormViewModel form)
         {
             form.CloseRequested += result => Close(result);
+            form.ShowLookup = lookup => new LookupWindow { DataContext = lookup }.ShowDialog<bool>(this);
         }
     }
 }

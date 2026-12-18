@@ -4,7 +4,7 @@
   "isPublished": true,
   "properties": {
     "label": "Invoice with items",
-    "hints": "DocryxDMS content structure. Defines the JSON data of structured documents (stored as immutable content in MongoDB, not as Squidex content) and the generated form. Tags: 'formula:<expression>' computes a number, 'metadata:<code>' fills a metadata field, 'decimals:<n>'/'digits:<n>' format numbers; UI separator fields start groups ('columns:<n>', 'collapsed'). Labels are translated in the structure-fields list."
+    "hints": "DocryxDMS content structure. Defines the JSON data of structured documents (stored as immutable content in MongoDB, not as Squidex content) and the generated form. Tags: 'formula:<expression>' computes a number, 'metadata:<code>' fills a metadata field, 'decimals:<n>'/'digits:<n>' format numbers, 'lookup:<schema>/<column>' offers a lookup list; UI separator fields start groups ('columns:<n>', 'collapsed'). Labels are translated in the structure-fields list."
   },
   "fields": [
     {
@@ -136,15 +136,10 @@
         "label": "Currency",
         "isRequired": true,
         "tags": [
-          "metadata:currency"
+          "metadata:currency",
+          "lookup:lookup-currencies"
         ],
-        "defaultValue": "CZK",
-        "allowedValues": [
-          "CZK",
-          "EUR",
-          "USD"
-        ],
-        "editor": "Dropdown"
+        "defaultValue": "CZK"
       }
     },
     {
@@ -191,6 +186,9 @@
           "properties": {
             "fieldType": "String",
             "label": "Unit",
+            "tags": [
+              "lookup:lookup-units"
+            ],
             "defaultValue": "ks"
           }
         },
@@ -213,7 +211,8 @@
             "label": "VAT rate %",
             "tags": [
               "decimals:0",
-              "digits:3"
+              "digits:3",
+              "lookup:lookup-vat-rates/rate"
             ],
             "defaultValue": 21,
             "minValue": 0,

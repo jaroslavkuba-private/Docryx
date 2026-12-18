@@ -40,6 +40,9 @@ public sealed class DmsOptions
     /// <summary>Content structures for the offline demo/tests; empty means the built-in starter structures.</summary>
     public List<Structures.ContentStructure> ContentStructures { get; set; } = [];
 
+    /// <summary>Lookup lists (číselníky) for the offline demo/tests; empty means the starter lists.</summary>
+    public List<Lookups.LookupTable> Lookups { get; set; } = [];
+
     /// <summary>Number series for the offline demo/tests; empty means the starter series.</summary>
     public List<NumberSeries> NumberSeries { get; set; } = [];
 

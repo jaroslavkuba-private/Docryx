@@ -88,6 +88,25 @@ public sealed class StructureField
     /// <summary>Groups only: the group starts collapsed.</summary>
     public bool IsCollapsed { get; init; }
 
+    /// <summary>
+    /// Name of a lookup list (číselník, a Squidex schema such as <c>lookup-currencies</c>) the value
+    /// can be picked from in the generic lookup window. The list only helps to fill the field; any
+    /// value can still be typed.
+    /// </summary>
+    public string? Lookup { get; init; }
+
+    /// <summary>Column of <see cref="Lookup"/> whose value is put into the field (default <c>code</c>).</summary>
+    public string LookupColumn { get; init; } = "code";
+
+    /// <summary>
+    /// Other fields filled from the picked entry: field on the same level (top level, or the same
+    /// item of a collection) → column of the lookup list.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> LookupFill { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>Whether the field offers a lookup list.</summary>
+    public bool HasLookup => !string.IsNullOrWhiteSpace(Lookup);
+
     /// <summary>Collections only: largest number of items.</summary>
     public int? MaxItems { get; init; }
 

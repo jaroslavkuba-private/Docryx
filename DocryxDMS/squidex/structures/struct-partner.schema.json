@@ -182,7 +182,10 @@
           "name": "country",
           "properties": {
             "fieldType": "String",
-            "label": "Country"
+            "label": "Country",
+            "tags": [
+              "lookup:lookup-countries/description"
+            ]
           }
         }
       ]

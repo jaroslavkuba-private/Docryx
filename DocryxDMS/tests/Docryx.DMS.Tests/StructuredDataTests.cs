@@ -168,7 +168,6 @@ public class StructuredDataTests
         Assert.Contains(result.Errors, e => e.Path == "partner" && e.Problem == StructuredDataProblem.Required);
         Assert.Contains(result.Errors, e => e.Path == "issueDate" && e.Problem == StructuredDataProblem.InvalidValue);
         Assert.Contains(result.Errors, e => e.Path == "dueDate" && e.Problem == StructuredDataProblem.Required);
-        Assert.Contains(result.Errors, e => e.Path == "currency" && e.Problem == StructuredDataProblem.NotAllowed);
         Assert.Contains(result.Errors, e => e.Path == "items[1].description" && e.Problem == StructuredDataProblem.Required && e.Item == 1);
         Assert.Contains(result.Errors, e => e.Path == "items[1].quantity" && e.Problem == StructuredDataProblem.InvalidValue);
         Assert.Contains(result.Errors, e => e.Path == "items[1].vatRate" && e.Problem == StructuredDataProblem.TooLarge);
@@ -410,6 +409,9 @@ public class StructuredDataTests
                 Assert.Equal(e.Pattern, a.Pattern);
                 Assert.Equal(e.Columns, a.Columns);
                 Assert.Equal(e.IsCollapsed, a.IsCollapsed);
+                Assert.Equal(e.Lookup, a.Lookup);
+                Assert.Equal(e.LookupColumn, a.LookupColumn);
+                Assert.Equal(e.LookupFill, a.LookupFill);
                 AssertSame(e.Fields, a.Fields);
             }
         }

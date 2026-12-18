@@ -108,6 +108,34 @@ public static class StructuredData
         CheckFields(structure, structure.Fields, parent: null);
     }
 
+    private static void CheckLookup(ContentStructure structure, StructureField field, IReadOnlyList<StructureField> siblings, StructureField? parent)
+    {
+        var where = parent is null ? field.Code : $"{parent.Code}.{field.Code}";
+        if (field.Type is StructureFieldType.Collection or StructureFieldType.Group || field.IsComputed)
+        {
+            Fail(structure, $"field '{where}' cannot have a lookup list (only text, number, date or yes/no fields typed by the user).");
+        }
+
+        if (!IsName(field.LookupColumn))
+        {
+            Fail(structure, $"field '{where}': lookup column '{field.LookupColumn}' is not a valid field name.");
+        }
+
+        foreach (var (target, column) in field.LookupFill)
+        {
+            var other = siblings.FirstOrDefault(f => f.Code == target && !f.IsGroup);
+            if (other is null || other == field || other.Type == StructureFieldType.Collection || other.IsComputed)
+            {
+                Fail(structure, $"field '{where}' fills '{target}', which is not another editable field on the same level.");
+            }
+
+            if (!IsName(column))
+            {
+                Fail(structure, $"field '{where}': lookup column '{column}' is not a valid field name.");
+            }
+        }
+    }
+
     private static void CheckFields(ContentStructure structure, IReadOnlyList<StructureField> fields, StructureField? parent)
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -183,6 +211,15 @@ public static class StructuredData
                 {
                     Fail(structure, $"field '{field.Code}': pattern '{pattern}' is not a valid regular expression.");
                 }
+            }
+
+            if (field.HasLookup)
+            {
+                CheckLookup(structure, field, fields, parent);
+            }
+            else if (field.LookupFill.Count > 0)
+            {
+                Fail(structure, $"field '{field.Code}' fills other fields but has no lookup list.");
             }
 
             if (field.Decimals is < 0 or > 10)

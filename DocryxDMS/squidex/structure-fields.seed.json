@@ -1898,6 +1898,58 @@
           "iv": true
         }
       }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "code"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "code"
+        },
+        "name": {
+          "en": "Code",
+          "cs": "Kód"
+        },
+        "sortOrder": {
+          "iv": 740
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "rate"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "rate"
+        },
+        "name": {
+          "en": "Rate (%)",
+          "cs": "Sazba (%)"
+        },
+        "sortOrder": {
+          "iv": 750
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
     }
   ]
 }
