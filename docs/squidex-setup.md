@@ -97,7 +97,6 @@ plus `"noFieldDeletion": true, "noFieldRecreation": true`.
 | --- | --- |
 | `dms-invoices`, `dms-contracts`, … | Data dictionaries: one append-only entry per document version with the base fields (who, when, what, created/edited/deleted, content, hash) and the dictionary's own fields. See [DocryxDMS/docs/metadata.md](../DocryxDMS/docs/metadata.md). |
 | `document-metadata` | Generic dictionary for types without `dataDictionary`; business values in a JSON field. |
-| `tags` | Tag structure: `code`, `name` (**localized**), `parent` (parent tag code), `sortOrder`, `isActive`. |
 | `access-roles`, `access-users` | Docryx roles (rules per document type) and their assignment to users; see [DocryxAD/README.md](../DocryxAD/README.md). |
 | `folders` | Folder tree written by the app: `name`, `parentId`, `sortOrder`. The DMS service client needs create, update and delete on it. |
 | `document-types` | `code` (string, unique), `name` (string, **localized**), `sortOrder` (number), `isActive` (boolean), `dataDictionary` (schema name). |

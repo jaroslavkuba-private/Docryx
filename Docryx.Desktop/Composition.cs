@@ -78,7 +78,7 @@ public sealed class Composition
                 ["currency"] = "CZK",
             },
             FolderId: year.Id,
-            Tags: ["to-approve"]));
+            Keywords: ["Alza", "kancelářské potřeby"]));
     }
 
     /// <summary>The user used in demo mode (all permissions).</summary>

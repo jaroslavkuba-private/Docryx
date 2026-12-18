@@ -360,22 +360,25 @@ public class DocumentServiceTests
     }
 
     [Fact]
-    public async Task Tags_are_validated_against_the_tag_structure()
+    public async Task Keywords_are_free_words_and_searchable()
     {
         var ct = TestContext.Current.CancellationToken;
         var header = await CreateAsync();
 
-        await Assert.ThrowsAsync<UnknownReferenceException>(() =>
-            sut.AddMetadataAsync(Editor, header.Id, new MetadataChange(Tags: ["nope"]), ct: ct));
-
-        await sut.AddMetadataAsync(Editor, header.Id, new MetadataChange(Tags: ["paid", "important", "paid"]), ct: ct);
+        await sut.AddMetadataAsync(Editor, header.Id,
+            new MetadataChange(Keywords: ["  Škoda   Octavia ", "servis", "škoda octavia", " "]), ct: ct);
         var entry = (await sut.GetMetadataAsync(Reader, header.Id, ct: ct))!;
-        Assert.Equal(["important", "paid"], entry.Tags);
+        Assert.Equal(["servis", "Škoda Octavia"], entry.Keywords);
         Assert.Equal(["tags"], entry.ChangedFields);
 
-        Assert.Single(await sut.ListAsync(Reader, new DocumentQuery(Tag: "paid"), ct));
-        Assert.Empty(await sut.ListAsync(Reader, new DocumentQuery(Tag: "approved"), ct));
-        Assert.Equal("status", (await sut.GetTagsAsync(ct)).Find("paid")!.Parent);
+        Assert.Single(await sut.ListAsync(Reader, new DocumentQuery(Search: "octavia"), ct));
+        Assert.Single(await sut.ListAsync(Reader, new DocumentQuery(Search: "SERV"), ct));
+        Assert.Single(await sut.ListAsync(Reader, new DocumentQuery(Search: "skoda  OCTAVIA"), ct));
+        Assert.Single(await sut.ListAsync(Reader, new DocumentQuery(Search: "invoice"), ct));
+        Assert.Empty(await sut.ListAsync(Reader, new DocumentQuery(Search: "pneumatiky"), ct));
+        Assert.Equal(["servis", "Škoda Octavia"], await sut.GetKeywordsAsync(ct));
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            sut.AddMetadataAsync(Editor, header.Id, new MetadataChange(Keywords: [new string('x', 61)]), ct: ct));
         Assert.True((await sut.VerifyAsync(Reader, header.Id, ct: ct)).IsValid);
     }
 

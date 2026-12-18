@@ -63,8 +63,8 @@ public sealed class MetadataEntry
     /// <summary>Folder the document is in (id from the Squidex <c>folders</c> schema), or null for the root.</summary>
     public string? FolderId { get; init; }
 
-    /// <summary>Tag codes (Squidex <c>tags</c> schema), sorted.</summary>
-    public IReadOnlyList<string> Tags { get; init; } = [];
+    /// <summary>Free keywords for finding the document (stored in the Squidex field <c>tags</c>), sorted.</summary>
+    public IReadOnlyList<string> Keywords { get; init; } = [];
 
     /// <summary>Rights granted on this document to users or roles (empty = only role rules apply).</summary>
     public IReadOnlyList<global::Docryx.AD.Access.AccessEntry> Access { get; init; } = [];
