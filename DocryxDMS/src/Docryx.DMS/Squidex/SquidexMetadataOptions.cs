@@ -36,6 +36,9 @@ public sealed class SquidexMetadataOptions
     /// <summary>Schema with localized labels of content structure fields.</summary>
     public string StructureFieldsSchema { get; set; } = "structure-fields";
 
+    /// <summary>Schema with the register of lookup lists (code = schema of the list, localized name).</summary>
+    public string LookupListsSchema { get; set; } = "lookups";
+
     /// <summary>How long reference lists read from Squidex are cached.</summary>
     public TimeSpan ReferenceCacheDuration { get; set; } = TimeSpan.FromMinutes(5);
 

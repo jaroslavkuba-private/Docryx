@@ -629,4 +629,16 @@
   <data name="Lookup_EditHint" xml:space="preserve">
     <value>Entries are never deleted, only hidden: documents keep the values they were saved with.</value>
   </data>
+  <data name="Lookup_ManageHint" xml:space="preserve">
+    <value>Enter or a double click edits the entry, click a column header to sort.</value>
+  </data>
+  <data name="Tabs_Lookups" xml:space="preserve">
+    <value>Lookup lists</value>
+  </data>
+  <data name="Lookups_Header" xml:space="preserve">
+    <value>Lookup lists</value>
+  </data>
+  <data name="Lookups_Schema" xml:space="preserve">
+    <value>Schema: {0}</value>
+  </data>
 </root>

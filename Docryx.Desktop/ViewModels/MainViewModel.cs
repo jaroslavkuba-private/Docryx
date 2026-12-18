@@ -185,6 +185,10 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
     [ObservableProperty]
     private NumberSeriesViewModel? numberSeries;
 
+    /// <summary>The Lookup lists tab (register of číselníky), after sign-in.</summary>
+    [ObservableProperty]
+    private LookupListsViewModel? lookupLists;
+
     [ObservableProperty]
     private FolderNode? selectedFolder;
 
@@ -788,6 +792,7 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
         NewType = DocumentTypes.FirstOrDefault();
 
         NumberSeries = new NumberSeriesViewModel(service, signedIn, types, RunAsync, s => Status = s, LoadNewSeriesAsync);
+        LookupLists = lookups is null ? null : new LookupListsViewModel(lookups, services.GetRequiredService<DMS.Abstractions.IReferenceDataProvider>());
 
         NewAccessKind = PrincipalKinds[0];
         NewAccessLevel = Levels[1];
@@ -802,6 +807,7 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
             await LoadNewSeriesAsync();
             await NumberSeries.LoadAsync();
         });
+        await RunAsync(() => LookupLists?.LoadAsync() ?? Task.CompletedTask);
     }
 
     private async Task LoadFoldersAsync(string? select)

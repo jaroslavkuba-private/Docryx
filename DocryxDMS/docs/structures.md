@@ -40,7 +40,7 @@ Squidex content items are written to it. A document type names its structure in 
 - `defaultValue` fills a value that is missing (new data, new item); a value cleared by the user stays empty.
 - Hidden fields are ignored.
 - Drop-down values are stored as language-neutral codes (`mobile`); their names come from
-  `structure-fields` entries `<field>:<value>` (`kind:mobile` → *Mobil*), falling back to the code.
+  `structure-fields` entries `<field>:<value>` (e.g. `status:open` → *Otevřeno*), falling back to the code.
 - Labels come from the `structure-fields` list (code = field name, **localized** `name`), falling back
   to the Squidex field label and then to the field name.
 
@@ -100,7 +100,14 @@ e.g. `fill:countryCode=code`. The list only helps to fill the field: any value c
 | [`lookup-currencies`](../squidex/lookups/lookup-currencies.schema.json) | code, description | invoice `currency` |
 | [`lookup-units`](../squidex/lookups/lookup-units.schema.json) | code, description | invoice item `unit` |
 | [`lookup-vat-rates`](../squidex/lookups/lookup-vat-rates.schema.json) | code, description, rate (%) | invoice item `vatRate` (column `rate`) |
-| [`lookup-countries`](../squidex/lookups/lookup-countries.schema.json) | code, description | address `country` of persons and partners (column `description`) |
+| [`lookup-countries`](../squidex/lookups/lookup-countries.schema.json) | code, description | address `country` of persons and partners |
+| [`lookup-contact-types`](../squidex/lookups/lookup-contact-types.schema.json) | code, description | `kind` of phones and e-mails of persons and partners |
+| [`lookup-address-types`](../squidex/lookups/lookup-address-types.schema.json) | code, description | address `description` of persons and partners (column `description`: the text is copied, so any other description can still be typed) |
+
+**Register (rozcestník).** Each list is its own schema; the schema
+[`lookups`](../squidex/lookups.schema.json) lists them (code = schema name, localized name, sort
+order, active). The desktop tab **Lookup lists** shows the register and opens the chosen list to add,
+correct and hide entries. A new list appears there once it is added to the register.
 
 - **Columns** are the visible String, Number, DateTime and Boolean fields in schema order; fields
   partitioned by language are localized. Column labels come from `structure-fields` (by field name),
@@ -191,5 +198,6 @@ version. Invalid data are rejected with `StructuredDataException` (each problem 
    (String, localized), any other columns, `title` (String, localized), `sortOrder` (Number) and
    `isActive` (Boolean). Copy the `scripts` and `fieldsInReferences` from a starter list, or add a
    JSON file to `DocryxDMS/squidex/lookups` and run `deploy/import-squidex.ps1`.
-2. Add labels of new column names to `structure-fields`.
-3. Tag the structure fields that use it: `lookup:lookup-payment-methods`.
+2. Add it to the register `lookups` (code = schema name, localized name).
+3. Add labels of new column names to `structure-fields`.
+4. Tag the structure fields that use it: `lookup:lookup-payment-methods`.

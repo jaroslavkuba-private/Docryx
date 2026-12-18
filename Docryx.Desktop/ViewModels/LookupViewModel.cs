@@ -109,9 +109,10 @@ public sealed partial class LookupViewModel : ObservableObject
     /// Creates the window model; <paramref name="current"/> (value of <paramref name="column"/>) is
     /// preselected. Without <paramref name="service"/> the list cannot be changed.
     /// </summary>
-    public LookupViewModel(LookupTable table, string column, string? current, LookupService? service = null)
+    public LookupViewModel(LookupTable table, string column, string? current, LookupService? service = null, bool canPick = true)
     {
         this.service = service;
+        CanPick = canPick;
         Table = table;
         Column = column;
         Headers = table.Columns.Select(c => new LookupHeader(c, Width(c), this)).ToList();
@@ -135,6 +136,25 @@ public sealed partial class LookupViewModel : ObservableObject
 
     /// <summary>Whether the list was changed in the window.</summary>
     public bool IsChanged { get; private set; }
+
+    /// <summary>Whether an entry is picked for a field (false = the list is only managed).</summary>
+    public bool CanPick { get; }
+
+    /// <summary>Keyboard hint under the list.</summary>
+    public string Hint => CanPick ? Strings.Lookup_Hint : Strings.Lookup_ManageHint;
+
+    /// <summary>Enter or double click: picks the entry, or opens it for editing when only managing the list.</summary>
+    public void Activate()
+    {
+        if (CanPick)
+        {
+            ChooseCommand.Execute(null);
+        }
+        else
+        {
+            EditCommand.Execute(null);
+        }
+    }
 
     /// <summary>Whether entries can be added, corrected and hidden.</summary>
     public bool CanManage => service is not null;

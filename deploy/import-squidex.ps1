@@ -7,7 +7,8 @@
     - a schema that does not exist yet is created;
     - an existing schema is synchronized: new fields are added, existing fields and their data
       are kept (nothing is deleted or recreated);
-    - starter document types, metadata fields and structure field labels are upserted by their code, so existing
+    - starter document types, metadata fields, structure field labels and the register of lookup
+      lists are upserted by their code, so existing
       entries are updated and nothing is duplicated;
     - the starter number series are imported only while the number-series schema is empty, because
       series are managed from the app afterwards and must not be overwritten;
@@ -15,7 +16,8 @@
       imported only while that list is empty, because lookup lists are edited in Squidex afterwards.
 
     Imported schemas: access-roles and access-users (DocryxAD), document-metadata, document-types,
-    metadata-fields, folders, number-series, structure-fields, every data dictionary in
+    metadata-fields, folders, number-series, structure-fields, lookups (register of lookup lists),
+    every data dictionary in
     DocryxDMS/squidex/dictionaries (dms-invoices, dms-contracts, ...) and every content structure
     in DocryxDMS/squidex/structures (struct-invoice, ...) and every lookup list in
     DocryxDMS/squidex/lookups (lookup-currencies, ...).
@@ -57,7 +59,8 @@ $files = @(
     (Join-Path $root "metadata-fields.schema.json"),
     (Join-Path $root "folders.schema.json"),
     (Join-Path $root "number-series.schema.json"),
-    (Join-Path $root "structure-fields.schema.json")
+    (Join-Path $root "structure-fields.schema.json"),
+    (Join-Path $root "lookups.schema.json")
 ) + @(Get-ChildItem (Join-Path $root "dictionaries\*.schema.json") | ForEach-Object FullName) + @(Get-ChildItem (Join-Path $root "structures\*.schema.json") | ForEach-Object FullName) + @(Get-ChildItem (Join-Path $root "lookups\*.schema.json") | ForEach-Object FullName) + @(Get-ChildItem (Join-Path $PSScriptRoot "..\DocryxAD\squidex\*.schema.json") | ForEach-Object FullName)
 
 $existing = @((Invoke-RestMethod "$Url/api/apps/$App/schemas" -Headers $headers).items | ForEach-Object name)
@@ -80,7 +83,7 @@ foreach ($file in $files) {
     }
 }
 
-$lists = @("document-types", "metadata-fields", "structure-fields")
+$lists = @("document-types", "metadata-fields", "structure-fields", "lookups")
 $series = Invoke-RestMethod "$Url/api/content/$App/number-series?`$top=1" -Headers ($headers + @{ "X-Unpublished" = "1" })
 if ($series.total -eq 0) { $lists += "number-series" }
 else { Write-Host "Number series already exist; starter series skipped." }

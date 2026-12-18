@@ -17,6 +17,12 @@ public interface IReferenceDataProvider
     /// <summary>Localized labels of fields of content structures, by field name (including inactive ones).</summary>
     Task<IReadOnlyList<ReferenceItem>> GetStructureFieldsAsync(CancellationToken ct = default);
 
+    /// <summary>
+    /// The register of lookup lists (číselníky): code = name of the Squidex schema holding the list,
+    /// localized name (including inactive ones).
+    /// </summary>
+    Task<IReadOnlyList<ReferenceItem>> GetLookupListsAsync(CancellationToken ct = default);
+
 }
 
 /// <summary>

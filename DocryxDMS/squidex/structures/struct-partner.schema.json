@@ -152,7 +152,10 @@
           "name": "description",
           "properties": {
             "fieldType": "String",
-            "label": "Description"
+            "label": "Description",
+            "tags": [
+              "lookup:lookup-address-types/description"
+            ]
           }
         },
         {
@@ -184,7 +187,7 @@
             "fieldType": "String",
             "label": "Country",
             "tags": [
-              "lookup:lookup-countries/description"
+              "lookup:lookup-countries"
             ]
           }
         }
@@ -270,14 +273,10 @@
           "properties": {
             "fieldType": "String",
             "label": "Type",
-            "defaultValue": "work",
-            "allowedValues": [
-              "mobile",
-              "work",
-              "home",
-              "fax"
+            "tags": [
+              "lookup:lookup-contact-types"
             ],
-            "editor": "Dropdown"
+            "defaultValue": "work"
           }
         },
         {
@@ -311,12 +310,10 @@
           "properties": {
             "fieldType": "String",
             "label": "Type",
-            "defaultValue": "work",
-            "allowedValues": [
-              "work",
-              "personal"
+            "tags": [
+              "lookup:lookup-contact-types"
             ],
-            "editor": "Dropdown"
+            "defaultValue": "work"
           }
         },
         {

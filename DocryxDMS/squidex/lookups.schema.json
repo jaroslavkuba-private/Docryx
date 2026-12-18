@@ -1,0 +1,56 @@
+{
+  "name": "lookups",
+  "type": "Default",
+  "isPublished": true,
+  "properties": {
+    "label": "Lookup lists",
+    "hints": "Register of lookup lists (číselníky). Each entry names a Squidex schema (code) that holds one list; the Docryx lookup window opens it."
+  },
+  "fields": [
+    {
+      "name": "code",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Schema",
+        "hints": "Name of the Squidex schema with the list, e.g. lookup-currencies.",
+        "isRequired": true,
+        "isUnique": true
+      }
+    },
+    {
+      "name": "name",
+      "partitioning": "language",
+      "properties": {
+        "fieldType": "String",
+        "label": "Name",
+        "hints": "Localized; translate it for every app language.",
+        "isRequired": true
+      }
+    },
+    {
+      "name": "sortOrder",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Number",
+        "label": "Sort order",
+        "defaultValue": 0
+      }
+    },
+    {
+      "name": "isActive",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Boolean",
+        "label": "Active",
+        "defaultValue": true
+      }
+    }
+  ],
+  "fieldsInLists": [
+    "code",
+    "name",
+    "sortOrder",
+    "isActive"
+  ]
+}

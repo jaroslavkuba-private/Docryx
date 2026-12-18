@@ -28,6 +28,20 @@ public sealed class ConfiguredReferenceDataProvider(IOptions<DmsOptions> options
         ReferenceItem.Create("other", 1000, "Other", "Ostatní", "dms-general"),
     ];
 
+    /// <summary>
+    /// Starter register of lookup lists (code = schema name); also in DocryxDMS/squidex/lookups.seed.json.
+    /// Each list is its own schema in DocryxDMS/squidex/lookups.
+    /// </summary>
+    public static IReadOnlyList<ReferenceItem> DefaultLookupLists { get; } =
+    [
+        ReferenceItem.Create("lookup-currencies", 10, "Currencies", "Měny"),
+        ReferenceItem.Create("lookup-units", 20, "Units", "Jednotky"),
+        ReferenceItem.Create("lookup-vat-rates", 30, "VAT rates", "Sazby DPH"),
+        ReferenceItem.Create("lookup-countries", 40, "Countries", "Státy"),
+        ReferenceItem.Create("lookup-contact-types", 50, "Contact types", "Typy kontaktů"),
+        ReferenceItem.Create("lookup-address-types", 60, "Address types", "Typy adres"),
+    ];
+
     /// <summary>Starter metadata fields; also in DocryxDMS/squidex/metadata-fields.seed.json.</summary>
     public static IReadOnlyList<ReferenceItem> DefaultMetadataFields { get; } =
     [
@@ -89,11 +103,6 @@ public sealed class ConfiguredReferenceDataProvider(IOptions<DmsOptions> options
         ReferenceItem.Create("messengers", 350, "Messengers", "Komunikátory"),
         ReferenceItem.Create("service", 360, "Service", "Služba"),
         ReferenceItem.Create("handle", 370, "User / number", "Uživatel / číslo"),
-        ReferenceItem.Create("kind:mobile", 380, "Mobile", "Mobil"),
-        ReferenceItem.Create("kind:work", 390, "Work", "Práce"),
-        ReferenceItem.Create("kind:home", 400, "Home", "Domů"),
-        ReferenceItem.Create("kind:fax", 410, "Fax", "Fax"),
-        ReferenceItem.Create("kind:personal", 420, "Personal", "Osobní"),
         ReferenceItem.Create("addresses", 430, "Addresses", "Adresy"),
         ReferenceItem.Create("street", 440, "Street", "Ulice"),
         ReferenceItem.Create("zip", 450, "Postal code", "PSČ"),
@@ -159,6 +168,10 @@ public sealed class ConfiguredReferenceDataProvider(IOptions<DmsOptions> options
     /// <inheritdoc />
     public Task<IReadOnlyList<ReferenceItem>> GetStructureFieldsAsync(CancellationToken ct = default) =>
         Task.FromResult(Pick(options.Value.StructureFields, DefaultStructureFields));
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<ReferenceItem>> GetLookupListsAsync(CancellationToken ct = default) =>
+        Task.FromResult(Pick(options.Value.LookupLists, DefaultLookupLists));
 
     private static IReadOnlyList<ReferenceItem> Pick(List<ReferenceItem> configured, IReadOnlyList<ReferenceItem> defaults) =>
         configured.Count > 0 ? configured : defaults;

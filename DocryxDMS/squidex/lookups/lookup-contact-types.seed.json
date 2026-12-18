@@ -1,0 +1,185 @@
+{
+  "publish": true,
+  "jobs": [
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "mobile"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "mobile"
+        },
+        "description": {
+          "en": "Mobile",
+          "cs": "Mobil"
+        },
+        "title": {
+          "en": "mobile - Mobile",
+          "cs": "mobile - Mobil"
+        },
+        "sortOrder": {
+          "iv": 10
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "work"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "work"
+        },
+        "description": {
+          "en": "Work",
+          "cs": "Pracovní"
+        },
+        "title": {
+          "en": "work - Work",
+          "cs": "work - Pracovní"
+        },
+        "sortOrder": {
+          "iv": 20
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "home"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "home"
+        },
+        "description": {
+          "en": "Home",
+          "cs": "Domácí"
+        },
+        "title": {
+          "en": "home - Home",
+          "cs": "home - Domácí"
+        },
+        "sortOrder": {
+          "iv": 30
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "personal"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "personal"
+        },
+        "description": {
+          "en": "Personal",
+          "cs": "Osobní"
+        },
+        "title": {
+          "en": "personal - Personal",
+          "cs": "personal - Osobní"
+        },
+        "sortOrder": {
+          "iv": 40
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "fax"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "fax"
+        },
+        "description": {
+          "en": "Fax",
+          "cs": "Fax"
+        },
+        "title": {
+          "en": "fax - Fax",
+          "cs": "fax - Fax"
+        },
+        "sortOrder": {
+          "iv": 50
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "other"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "other"
+        },
+        "description": {
+          "en": "Other",
+          "cs": "Jiný"
+        },
+        "title": {
+          "en": "other - Other",
+          "cs": "other - Jiný"
+        },
+        "sortOrder": {
+          "iv": 60
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    }
+  ]
+}

@@ -66,6 +66,10 @@ public sealed class SquidexReferenceDataProvider(
     public Task<IReadOnlyList<ReferenceItem>> GetStructureFieldsAsync(CancellationToken ct = default) =>
         GetAsync(options.StructureFieldsSchema, ct);
 
+    /// <inheritdoc />
+    public Task<IReadOnlyList<ReferenceItem>> GetLookupListsAsync(CancellationToken ct = default) =>
+        GetAsync(options.LookupListsSchema, ct);
+
     private async Task<IReadOnlyList<ReferenceItem>> GetAsync(string schema, CancellationToken ct)
     {
         await gate.WaitAsync(ct);

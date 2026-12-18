@@ -123,6 +123,8 @@ public class LookupTests
     [InlineData("lookup-units")]
     [InlineData("lookup-countries")]
     [InlineData("lookup-vat-rates")]
+    [InlineData("lookup-contact-types")]
+    [InlineData("lookup-address-types")]
     public void Squidex_lookup_files_match_the_built_in_lists(string name)
     {
         var builtIn = ConfiguredLookupProvider.DefaultLookups.Single(l => l.Name == name);
@@ -142,6 +144,25 @@ public class LookupTests
 
         var labels = ConfiguredReferenceDataProvider.DefaultStructureFields.Select(f => f.Code).ToHashSet();
         Assert.All(builtIn.Columns, c => Assert.Contains(c.Code, labels));
+    }
+
+    [Fact]
+    public void Register_names_every_starter_list_and_matches_its_seed()
+    {
+        var register = ConfiguredReferenceDataProvider.DefaultLookupLists;
+        Assert.Equal(ConfiguredLookupProvider.DefaultLookups.Select(l => l.Name).Order(), register.Select(i => i.Code).Order());
+
+        var seed = JObject.Parse(File.ReadAllText(Path.Combine(RepoRoot(), "DocryxDMS", "squidex", "lookups.seed.json")));
+        var jobs = seed["jobs"]!.Select(j => j["data"]!).ToList();
+        Assert.Equal(register.Select(i => (i.Code, i.Name["cs"], i.SortOrder)),
+            jobs.Select(d => (d["code"]!["iv"]!.Value<string>()!, d["name"]!["cs"]!.Value<string>()!, d["sortOrder"]!["iv"]!.Value<int>())));
+
+        // Every structure field with a list points to a registered list.
+        var used = ConfiguredContentStructureProvider.DefaultStructures
+            .SelectMany(s => s.Fields.Concat(s.Fields.SelectMany(f => f.Fields)))
+            .Where(f => f.HasLookup)
+            .Select(f => f.Lookup!);
+        Assert.All(used, name => Assert.Contains(name, register.Select(i => i.Code)));
     }
 
     [Fact]

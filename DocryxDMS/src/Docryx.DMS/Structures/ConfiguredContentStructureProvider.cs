@@ -98,11 +98,11 @@ public sealed class ConfiguredContentStructureProvider(IOptions<DmsOptions> opti
                     Type = C,
                     Fields =
                     [
-                        new StructureField { Code = "description", Type = T },
+                        new StructureField { Code = "description", Type = T, Lookup = "lookup-address-types", LookupColumn = "description" },
                         new StructureField { Code = "street", Type = T, IsRequired = true },
                         new StructureField { Code = "zip", Type = T },
                         new StructureField { Code = "city", Type = T, IsRequired = true },
-                        new StructureField { Code = "country", Type = T, Lookup = "lookup-countries", LookupColumn = "description" },
+                        new StructureField { Code = "country", Type = T, Lookup = "lookup-countries" },
                     ],
                 },
                 new StructureField { Code = "groupContacts", Type = StructureFieldType.Group },
@@ -112,7 +112,7 @@ public sealed class ConfiguredContentStructureProvider(IOptions<DmsOptions> opti
                     Type = C,
                     Fields =
                     [
-                        new StructureField { Code = "kind", Type = T, AllowedValues = ["mobile", "work", "home", "fax"], DefaultValue = "mobile" },
+                        new StructureField { Code = "kind", Type = T, DefaultValue = "mobile", Lookup = "lookup-contact-types" },
                         new StructureField { Code = "phone", Type = T, IsRequired = true, Pattern = PhonePattern },
                         new StructureField { Code = "primary", Type = B },
                     ],
@@ -123,7 +123,7 @@ public sealed class ConfiguredContentStructureProvider(IOptions<DmsOptions> opti
                     Type = C,
                     Fields =
                     [
-                        new StructureField { Code = "kind", Type = T, AllowedValues = ["work", "personal"], DefaultValue = "work" },
+                        new StructureField { Code = "kind", Type = T, DefaultValue = "work", Lookup = "lookup-contact-types" },
                         new StructureField { Code = "email", Type = T, IsRequired = true, Pattern = EmailPattern },
                         new StructureField { Code = "primary", Type = B },
                     ],
@@ -184,11 +184,11 @@ public sealed class ConfiguredContentStructureProvider(IOptions<DmsOptions> opti
                     Type = C,
                     Fields =
                     [
-                        new StructureField { Code = "description", Type = T },
+                        new StructureField { Code = "description", Type = T, Lookup = "lookup-address-types", LookupColumn = "description" },
                         new StructureField { Code = "street", Type = T, IsRequired = true },
                         new StructureField { Code = "zip", Type = T },
                         new StructureField { Code = "city", Type = T, IsRequired = true },
-                        new StructureField { Code = "country", Type = T, Lookup = "lookup-countries", LookupColumn = "description" },
+                        new StructureField { Code = "country", Type = T, Lookup = "lookup-countries" },
                     ],
                 },
                 new StructureField { Code = "groupPersons", Type = StructureFieldType.Group },
@@ -212,7 +212,7 @@ public sealed class ConfiguredContentStructureProvider(IOptions<DmsOptions> opti
                     Type = C,
                     Fields =
                     [
-                        new StructureField { Code = "kind", Type = T, AllowedValues = ["mobile", "work", "home", "fax"], DefaultValue = "work" },
+                        new StructureField { Code = "kind", Type = T, DefaultValue = "work", Lookup = "lookup-contact-types" },
                         new StructureField { Code = "phone", Type = T, IsRequired = true, Pattern = PhonePattern },
                         new StructureField { Code = "primary", Type = B },
                     ],
@@ -223,7 +223,7 @@ public sealed class ConfiguredContentStructureProvider(IOptions<DmsOptions> opti
                     Type = C,
                     Fields =
                     [
-                        new StructureField { Code = "kind", Type = T, AllowedValues = ["work", "personal"], DefaultValue = "work" },
+                        new StructureField { Code = "kind", Type = T, DefaultValue = "work", Lookup = "lookup-contact-types" },
                         new StructureField { Code = "email", Type = T, IsRequired = true, Pattern = EmailPattern },
                         new StructureField { Code = "primary", Type = B },
                     ],

@@ -54,10 +54,12 @@ public class StructuredDocumentServiceTests
         Assert.Equal("Cena za jednotku", Docryx.DMS.Localization.Resolve(structure.Find("items")!.Fields.Single(f => f.Code == "unitPrice").Name, cs));
         Assert.Null(await sut.GetStructureAsync("contract", Ct));
 
-        // Values of drop-downs are stored as codes and shown localized.
+        // Lookup lists survive the localization of the structure.
         var person = await sut.GetStructureAsync("person", Ct);
         var kind = person!.Find("phones")!.Fields.Single(f => f.Code == "kind");
-        Assert.Equal("Mobil", Docryx.DMS.Localization.Resolve(kind.AllowedValueNames["mobile"], cs));
+        Assert.Equal("Typ", Docryx.DMS.Localization.Resolve(kind.Name, cs));
+        Assert.Equal("lookup-contact-types", kind.Lookup);
+        Assert.Equal("description", person.Find("addresses")!.Fields.Single(f => f.Code == "description").LookupColumn);
     }
 
     [Fact]

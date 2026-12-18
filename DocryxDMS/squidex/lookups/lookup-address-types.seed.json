@@ -1,0 +1,215 @@
+{
+  "publish": true,
+  "jobs": [
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "permanent"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "permanent"
+        },
+        "description": {
+          "en": "Permanent residence",
+          "cs": "Trvalé bydliště"
+        },
+        "title": {
+          "en": "permanent - Permanent residence",
+          "cs": "permanent - Trvalé bydliště"
+        },
+        "sortOrder": {
+          "iv": 10
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "mailing"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "mailing"
+        },
+        "description": {
+          "en": "Mailing address",
+          "cs": "Korespondenční adresa"
+        },
+        "title": {
+          "en": "mailing - Mailing address",
+          "cs": "mailing - Korespondenční adresa"
+        },
+        "sortOrder": {
+          "iv": 20
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "work"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "work"
+        },
+        "description": {
+          "en": "Work",
+          "cs": "Pracovní"
+        },
+        "title": {
+          "en": "work - Work",
+          "cs": "work - Pracovní"
+        },
+        "sortOrder": {
+          "iv": 30
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "registered"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "registered"
+        },
+        "description": {
+          "en": "Registered office",
+          "cs": "Sídlo"
+        },
+        "title": {
+          "en": "registered - Registered office",
+          "cs": "registered - Sídlo"
+        },
+        "sortOrder": {
+          "iv": 40
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "branch"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "branch"
+        },
+        "description": {
+          "en": "Branch",
+          "cs": "Provozovna"
+        },
+        "title": {
+          "en": "branch - Branch",
+          "cs": "branch - Provozovna"
+        },
+        "sortOrder": {
+          "iv": 50
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "cottage"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "cottage"
+        },
+        "description": {
+          "en": "Cottage",
+          "cs": "Chata"
+        },
+        "title": {
+          "en": "cottage - Cottage",
+          "cs": "cottage - Chata"
+        },
+        "sortOrder": {
+          "iv": 60
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "invoicing"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "invoicing"
+        },
+        "description": {
+          "en": "Invoicing address",
+          "cs": "Fakturační adresa"
+        },
+        "title": {
+          "en": "invoicing - Invoicing address",
+          "cs": "invoicing - Fakturační adresa"
+        },
+        "sortOrder": {
+          "iv": 70
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    }
+  ]
+}

@@ -1,97 +1,9 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Docryx.Desktop.ViewModels"
-        xmlns:res="using:Docryx.Desktop.Resources"
+        xmlns:views="using:Docryx.Desktop.Views"
         x:Class="Docryx.Desktop.Views.LookupWindow"
         x:DataType="vm:LookupViewModel"
         Title="{Binding Title}" Width="800" Height="580" WindowStartupLocation="CenterOwner">
-
-  <!-- Generic lookup window: the columns come from the lookup list's schema. -->
-  <DockPanel Margin="12">
-    <TextBlock DockPanel.Dock="Bottom" Text="{Binding Message}" IsVisible="{Binding HasMessage}" Foreground="#C62828"
-               TextWrapping="Wrap" Margin="0,8,0,0" />
-
-    <Panel>
-    <!-- List of entries. -->
-    <DockPanel IsVisible="{Binding IsBrowsing}">
-      <TextBox x:Name="SearchBox" DockPanel.Dock="Top" Text="{Binding Search}" PlaceholderText="{x:Static res:Strings.Lookup_Search}" Margin="0,0,0,8" />
-
-      <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
-          <Button Content="{x:Static res:Strings.Lookup_Cancel}" Command="{Binding CancelCommand}" />
-          <Button Content="{x:Static res:Strings.Lookup_Choose}" Command="{Binding ChooseCommand}" Classes="accent" />
-        </StackPanel>
-        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding CanManage}">
-          <Button Content="{x:Static res:Strings.Lookup_New}" Command="{Binding NewCommand}" />
-          <Button Content="{x:Static res:Strings.Lookup_Edit}" Command="{Binding EditCommand}" />
-          <Button Content="{Binding ToggleHiddenLabel}" Command="{Binding ToggleHiddenCommand}" />
-          <CheckBox Content="{x:Static res:Strings.Lookup_ShowHidden}" IsChecked="{Binding ShowHidden}" Margin="8,0,0,0" />
-        </StackPanel>
-      </DockPanel>
-      <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="12" Margin="0,6,0,0">
-        <TextBlock Text="{Binding Count}" Opacity="0.7" />
-        <TextBlock Text="{x:Static res:Strings.Lookup_Hint}" Opacity="0.7" />
-      </StackPanel>
-
-      <!-- Column headers: click to sort, again to reverse. -->
-      <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Headers}" Margin="12,0,0,2">
-        <ItemsControl.ItemsPanel>
-          <ItemsPanelTemplate>
-            <StackPanel Orientation="Horizontal" />
-          </ItemsPanelTemplate>
-        </ItemsControl.ItemsPanel>
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="vm:LookupHeader">
-            <Button Command="{Binding SortCommand}" Width="{Binding Width}" IsTabStop="False" Background="Transparent"
-                    HorizontalContentAlignment="Left" Padding="0,2">
-              <TextBlock Text="{Binding Label}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-            </Button>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-
-      <ListBox x:Name="List" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}">
-        <ListBox.ItemTemplate>
-          <DataTemplate x:DataType="vm:LookupItem">
-            <ItemsControl ItemsSource="{Binding Cells}" Opacity="{Binding Opacity}">
-              <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                  <StackPanel Orientation="Horizontal" />
-                </ItemsPanelTemplate>
-              </ItemsControl.ItemsPanel>
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:LookupCell">
-                  <TextBlock Text="{Binding Text}" Width="{Binding Width}" TextTrimming="CharacterEllipsis" Padding="0,0,12,0"
-                             TextAlignment="{Binding IsNumber, Converter={x:Static vm:FormConverters.NumberAlignment}}" />
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </DataTemplate>
-        </ListBox.ItemTemplate>
-      </ListBox>
-    </DockPanel>
-
-    <!-- Editor of one entry (new or corrected). -->
-    <DockPanel IsVisible="{Binding IsEditing}">
-      <TextBlock DockPanel.Dock="Top" Text="{Binding EditTitle}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12" />
-      <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,8,0,0">
-        <Button Content="{x:Static res:Strings.Lookup_CancelEdit}" Command="{Binding CancelEditCommand}" />
-        <Button Content="{x:Static res:Strings.Lookup_SaveEntry}" Command="{Binding SaveEntryCommand}" Classes="accent" />
-      </StackPanel>
-      <TextBlock DockPanel.Dock="Bottom" Text="{x:Static res:Strings.Lookup_EditHint}" Opacity="0.7" TextWrapping="Wrap" />
-      <ItemsControl ItemsSource="{Binding EditFields}">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="vm:LookupEditField">
-            <Grid ColumnDefinitions="180,*" Margin="0,3">
-              <TextBlock Text="{Binding Label}" VerticalAlignment="Center" ToolTip.Tip="{Binding Column.Code}" />
-              <TextBox Grid.Column="1" Text="{Binding Text}" IsVisible="{Binding IsText}" MaxWidth="420" HorizontalAlignment="Stretch"
-                       vm:FormFocus.OnLoad="{Binding FocusOnLoad}" />
-              <CheckBox Grid.Column="1" IsChecked="{Binding IsChecked}" IsVisible="{Binding IsBoolean}" />
-            </Grid>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-    </DockPanel>
-    </Panel>
-  </DockPanel>
+  <views:LookupView x:Name="View" />
 </Window>

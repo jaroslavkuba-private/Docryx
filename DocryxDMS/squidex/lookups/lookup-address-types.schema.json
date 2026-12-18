@@ -1,0 +1,71 @@
+{
+  "name": "lookup-address-types",
+  "type": "Default",
+  "isPublished": true,
+  "properties": {
+    "label": "Address types",
+    "hints": "DocryxDMS lookup list (číselník). Any schema can be a lookup list; its fields are the columns of the lookup window. sortOrder orders the entries, isActive = false hides one."
+  },
+  "fields": [
+    {
+      "name": "code",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Code",
+        "isRequired": true,
+        "isUnique": true,
+        "hints": "Value copied into documents. Never rename a code in use."
+      }
+    },
+    {
+      "name": "description",
+      "partitioning": "language",
+      "properties": {
+        "fieldType": "String",
+        "label": "Description",
+        "isRequired": true,
+        "hints": "Localized; translate it for every app language."
+      }
+    },
+    {
+      "name": "title",
+      "partitioning": "language",
+      "properties": {
+        "fieldType": "String",
+        "label": "Display",
+        "hints": "Filled automatically by the schema script as 'code - description'; shown in reference fields. Do not edit."
+      }
+    },
+    {
+      "name": "sortOrder",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Number",
+        "label": "Sort order",
+        "defaultValue": 0
+      }
+    },
+    {
+      "name": "isActive",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Boolean",
+        "label": "Active",
+        "defaultValue": true
+      }
+    }
+  ],
+  "fieldsInLists": [
+    "code",
+    "description",
+    "isActive"
+  ],
+  "fieldsInReferences": [
+    "title"
+  ],
+  "scripts": {
+    "create": "var code = ctx.data.code && ctx.data.code.iv ? ctx.data.code.iv : ''; var description = ctx.data.description || {}; var title = {}; for (var language in description) { title[language] = code + ' - ' + description[language]; } ctx.data.title = title; replace();",
+    "update": "var code = ctx.data.code && ctx.data.code.iv ? ctx.data.code.iv : ''; var description = ctx.data.description || {}; var title = {}; for (var language in description) { title[language] = code + ' - ' + description[language]; } ctx.data.title = title; replace();"
+  }
+}

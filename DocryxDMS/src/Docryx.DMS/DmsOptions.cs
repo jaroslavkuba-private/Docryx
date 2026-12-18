@@ -57,4 +57,7 @@ public sealed class DmsOptions
 
     /// <summary>Labels of structure fields for <see cref="ConfiguredReferenceDataProvider"/>; empty means the starter list.</summary>
     public List<ReferenceItem> StructureFields { get; set; } = [];
+
+    /// <summary>Register of lookup lists for <see cref="ConfiguredReferenceDataProvider"/>; empty means the starter register.</summary>
+    public List<ReferenceItem> LookupLists { get; set; } = [];
 }

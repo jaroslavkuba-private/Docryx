@@ -628,4 +628,16 @@
   <data name="Lookup_EditHint" xml:space="preserve">
     <value>Položky se nemažou, jen skrývají: doklady si uložené hodnoty ponechají.</value>
   </data>
+  <data name="Lookup_ManageHint" xml:space="preserve">
+    <value>Enter nebo dvojklik otevře položku k opravě, kliknutím na záhlaví sloupce třídíte.</value>
+  </data>
+  <data name="Tabs_Lookups" xml:space="preserve">
+    <value>Číselníky</value>
+  </data>
+  <data name="Lookups_Header" xml:space="preserve">
+    <value>Číselníky</value>
+  </data>
+  <data name="Lookups_Schema" xml:space="preserve">
+    <value>Schéma: {0}</value>
+  </data>
 </root>

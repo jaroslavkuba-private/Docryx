@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Docryx.Desktop.ViewModels"
+        xmlns:views="using:Docryx.Desktop.Views"
         xmlns:model="using:Docryx.DMS.Model"
         xmlns:res="using:Docryx.Desktop.Resources"
         x:Class="Docryx.Desktop.Views.MainWindow"
@@ -310,6 +311,42 @@
           </Grid>
         </Grid>
       </Grid>
+      </TabItem>
+
+      <!-- Lookup lists (číselníky): register on the left, the chosen list on the right. -->
+      <TabItem Header="{x:Static res:Strings.Tabs_Lookups}">
+        <ContentControl Content="{Binding LookupLists}" Margin="0,8,0,0">
+          <ContentControl.ContentTemplate>
+            <DataTemplate x:DataType="vm:LookupListsViewModel">
+              <Grid ColumnDefinitions="300,24,*">
+                <DockPanel>
+                  <TextBlock DockPanel.Dock="Top" Text="{x:Static res:Strings.Lookups_Header}" FontSize="18" Margin="0,0,0,6" />
+                  <ListBox ItemsSource="{Binding Lists}" SelectedItem="{Binding Selected}">
+                    <ListBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:LookupListItem">
+                        <StackPanel>
+                          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                          <TextBlock Text="{Binding Schema, StringFormat={x:Static res:Strings.Lookups_Schema}}" Opacity="0.6" FontSize="12" />
+                        </StackPanel>
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
+                </DockPanel>
+                <DockPanel Grid.Column="2">
+                  <TextBlock DockPanel.Dock="Top" Text="{Binding Message}" Foreground="#C62828" TextWrapping="Wrap"
+                             IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  <ContentControl Content="{Binding Current}">
+                    <ContentControl.ContentTemplate>
+                      <DataTemplate x:DataType="vm:LookupViewModel">
+                        <views:LookupView />
+                      </DataTemplate>
+                    </ContentControl.ContentTemplate>
+                  </ContentControl>
+                </DockPanel>
+              </Grid>
+            </DataTemplate>
+          </ContentControl.ContentTemplate>
+        </ContentControl>
       </TabItem>
 
       <!-- Number series (evidenční řady) -->

@@ -119,8 +119,8 @@ public sealed class Composition
                 ["company"] = "ACME s.r.o.",
                 ["addresses"] = new JsonArray
                 {
-                    new JsonObject { ["description"] = "home", ["street"] = "Dlouhá 12", ["zip"] = "110 00", ["city"] = "Praha", ["country"] = "CZ" },
-                    new JsonObject { ["description"] = "cottage", ["street"] = "Lipno 45", ["zip"] = "382 78", ["city"] = "Lipno nad Vltavou", ["country"] = "CZ" },
+                    new JsonObject { ["description"] = "Trvalé bydliště", ["street"] = "Dlouhá 12", ["zip"] = "110 00", ["city"] = "Praha", ["country"] = "CZ" },
+                    new JsonObject { ["description"] = "Chata", ["street"] = "Lipno 45", ["zip"] = "382 78", ["city"] = "Lipno nad Vltavou", ["country"] = "CZ" },
                 },
                 ["phones"] = new JsonArray { new JsonObject { ["kind"] = "mobile", ["phone"] = "+420 777 123 456", ["primary"] = true } },
                 ["emails"] = new JsonArray { new JsonObject { ["kind"] = "work", ["email"] = "jan.novak@acme.example", ["primary"] = true } },
@@ -143,7 +143,7 @@ public sealed class Composition
                 ["fileNumber"] = "C 123456",
                 ["establishedOn"] = "2015-03-01",
                 ["registeredCapital"] = 200000,
-                ["addresses"] = new JsonArray { new JsonObject { ["description"] = "registered office", ["street"] = "Václavské náměstí 1", ["zip"] = "110 00", ["city"] = "Praha", ["country"] = "CZ" } },
+                ["addresses"] = new JsonArray { new JsonObject { ["description"] = "Sídlo", ["street"] = "Václavské náměstí 1", ["zip"] = "110 00", ["city"] = "Praha", ["country"] = "CZ" } },
                 ["persons"] = new JsonArray { new JsonObject { ["fullName"] = "Ing. Jan Novák", ["position"] = "managing director", ["since"] = "2015-03-01" } },
                 ["emails"] = new JsonArray { new JsonObject { ["email"] = "info@acme.example", ["primary"] = true } },
             }), CultureInfo.InvariantCulture);
