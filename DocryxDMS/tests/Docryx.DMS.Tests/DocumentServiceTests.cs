@@ -314,7 +314,7 @@ public class DocumentServiceTests
         var ct = TestContext.Current.CancellationToken;
         var accounting = await sut.CreateFolderAsync(Editor, "Accounting", ct: ct);
         var year = await sut.CreateFolderAsync(Editor, "2026", accounting.Id, ct);
-        await Assert.ThrowsAsync<ArgumentException>(() => sut.CreateFolderAsync(Editor, "accounting", ct: ct));
+        await Assert.ThrowsAsync<FolderNameTakenException>(() => sut.CreateFolderAsync(Editor, "accounting", ct: ct));
 
         var doc = await sut.CreateAsync(Editor, new NewDocument("Invoice", "invoice-received", Text("x"), FolderId: year.Id), ct);
         Assert.Equal(year.Id, doc.FolderId);
