@@ -32,6 +32,7 @@ Squidex content items are written to it. A document type names its structure in 
 | Number | number (`minValue`, `maxValue`, tags `decimals:`, `digits:`) | right-aligned text box, typed in the user's culture (`1 200,50`) |
 | DateTime | date (stored `yyyy-MM-dd`) | calendar picker |
 | Boolean | yes/no | check box |
+| References (to a lookup list, max 1 item; tags `lookup:`, `default:`) | text picked from the list | text box with **…** (lookup window); in Squidex a drop-down showing "code - description" |
 | Array | collection of items with the nested fields (`maxItems`) | editable table with add/remove |
 
 - Field names must start with a letter and contain only letters and digits (camelCase, e.g.
@@ -94,6 +95,11 @@ field gets one with the tag `lookup:<schema>/<column>`: the value of `<column>` 
 put into the field (`lookup:<schema>` alone means column `code`). Tags `fill:<field>=<column>` copy
 other columns of the same entry into other fields on the same level (top level, or the same item),
 e.g. `fill:countryCode=code`. The list only helps to fill the field: any value can still be typed.
+In the starter structures such fields are Squidex **References** fields pointing to the list schema
+(editor *Dropdown*, *Tags* for postal codes), so the Squidex schema editor also offers the list.
+`deploy/import-squidex.ps1` creates the lookup schemas first and replaces the schema names in
+`schemaIds` with their ids; fields of `struct-*` schemas whose type changed are recreated (those
+schemas hold no content).
 
 | Starter list | Columns | Used by |
 | --- | --- | --- |

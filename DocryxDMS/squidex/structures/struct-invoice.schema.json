@@ -132,14 +132,20 @@
       "name": "currency",
       "partitioning": "invariant",
       "properties": {
-        "fieldType": "String",
+        "fieldType": "References",
         "label": "Currency",
+        "schemaIds": [
+          "lookup-currencies"
+        ],
+        "maxItems": 1,
+        "editor": "Dropdown",
+        "hints": "Lookup list lookup-currencies. Docryx stores the code of the picked entry as text.",
         "isRequired": true,
         "tags": [
           "metadata:currency",
-          "lookup:lookup-currencies"
-        ],
-        "defaultValue": "CZK"
+          "lookup:lookup-currencies",
+          "default:CZK"
+        ]
       }
     },
     {
@@ -184,12 +190,18 @@
         {
           "name": "unit",
           "properties": {
-            "fieldType": "String",
+            "fieldType": "References",
             "label": "Unit",
-            "tags": [
-              "lookup:lookup-units"
+            "schemaIds": [
+              "lookup-units"
             ],
-            "defaultValue": "ks"
+            "maxItems": 1,
+            "editor": "Dropdown",
+            "hints": "Lookup list lookup-units. Docryx stores the code of the picked entry as text.",
+            "tags": [
+              "lookup:lookup-units",
+              "default:ks"
+            ]
           }
         },
         {

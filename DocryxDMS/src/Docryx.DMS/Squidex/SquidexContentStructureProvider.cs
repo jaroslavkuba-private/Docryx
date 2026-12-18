@@ -13,7 +13,9 @@ namespace Docryx.DMS.Squidex;
 /// field of the document, a UI field with the Separator editor starts a group of the form
 /// (tags <c>columns:&lt;n&gt;</c> and <c>collapsed</c>), <c>decimals:&lt;n&gt;</c> and <c>digits:&lt;n&gt;</c> format a number,
 /// <c>lookup:&lt;schema&gt;/&lt;column&gt;</c> offers a lookup list and <c>fill:&lt;field&gt;=&lt;column&gt;</c>
-/// fills another field from the picked entry. Hidden fields are ignored. Definitions are cached for
+/// fills another field from the picked entry. A References field to a lookup list (drop-down in the
+/// Squidex editor) is a text field whose list comes from its <c>lookup:</c> tag and default from
+/// <c>default:&lt;value&gt;</c>. Hidden fields are ignored. Definitions are cached for
 /// <see cref="SquidexMetadataOptions.ReferenceCacheDuration"/>.
 /// </summary>
 public sealed class SquidexContentStructureProvider(
@@ -41,6 +43,9 @@ public sealed class SquidexContentStructureProvider(
 
     /// <summary>Tag prefix of the lookup list: <c>lookup:&lt;schema&gt;</c> or <c>lookup:&lt;schema&gt;/&lt;column&gt;</c>.</summary>
     public const string LookupTag = "lookup:";
+
+    /// <summary>Tag prefix of the default value of a lookup reference field: <c>default:&lt;value&gt;</c>.</summary>
+    public const string DefaultTag = "default:";
 
     /// <summary>Tag prefix of a field filled from the picked lookup entry: <c>fill:&lt;field&gt;=&lt;column&gt;</c>.</summary>
     public const string FillTag = "fill:";
@@ -103,6 +108,9 @@ public sealed class SquidexContentStructureProvider(
             BooleanFieldPropertiesDto => StructureFieldType.Boolean,
             ArrayFieldPropertiesDto => StructureFieldType.Collection,
             UIFieldPropertiesDto => StructureFieldType.Group,
+
+            // A reference to a lookup list (a drop-down in the Squidex editor); the document stores the picked value as text.
+            ReferencesFieldPropertiesDto => StructureFieldType.Text,
             _ => null,
         };
 
@@ -153,6 +161,7 @@ public sealed class SquidexContentStructureProvider(
                 StringFieldPropertiesDto { DefaultValue: { Length: > 0 } s } => s,
                 NumberFieldPropertiesDto { DefaultValue: { } n } => ((decimal)n).ToString(CultureInfo.InvariantCulture),
                 BooleanFieldPropertiesDto { DefaultValue: { } b } => b ? "true" : "false",
+                ReferencesFieldPropertiesDto => Tag(DefaultTag) is { Length: > 0 } d ? d : null,
                 _ => null,
             },
             Fields = nested?.OfType<StructureField>().ToList() ?? [],

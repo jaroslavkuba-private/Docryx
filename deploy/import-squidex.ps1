@@ -63,24 +63,37 @@ $files = @(
     (Join-Path $root "number-series.schema.json"),
     (Join-Path $root "structure-fields.schema.json"),
     (Join-Path $root "lookups.schema.json")
-) + @(Get-ChildItem (Join-Path $root "dictionaries\*.schema.json") | ForEach-Object FullName) + @(Get-ChildItem (Join-Path $root "structures\*.schema.json") | ForEach-Object FullName) + @(Get-ChildItem (Join-Path $root "lookups\*.schema.json") | ForEach-Object FullName) + @(Get-ChildItem (Join-Path $PSScriptRoot "..\DocryxAD\squidex\*.schema.json") | ForEach-Object FullName)
+) + @(Get-ChildItem (Join-Path $root "dictionaries\*.schema.json") | ForEach-Object FullName) + @(Get-ChildItem (Join-Path $root "lookups\*.schema.json") | ForEach-Object FullName) + @(Get-ChildItem (Join-Path $root "structures\*.schema.json") | ForEach-Object FullName) + @(Get-ChildItem (Join-Path $PSScriptRoot "..\DocryxAD\squidex\*.schema.json") | ForEach-Object FullName)
+
+# Reference fields name the schemas they point to (lookup lists); Squidex needs their ids.
+function Resolve-SchemaIds($fields) {
+    $ids = @{}
+    foreach ($s in (Invoke-RestMethod "$Url/api/apps/$App/schemas" -Headers $headers).items) { $ids[$s.name] = $s.id }
+    foreach ($field in @($fields) + @($fields | ForEach-Object { $_.nested } | Where-Object { $_ })) {
+        if ($field.properties.schemaIds) {
+            $field.properties.schemaIds = @($field.properties.schemaIds | ForEach-Object {
+                    if ($ids.ContainsKey($_)) { $ids[$_] } else { throw "Schema $_ (referenced by field $($field.name)) does not exist." } })
+        }
+    }
+}
 
 $existing = @((Invoke-RestMethod "$Url/api/apps/$App/schemas" -Headers $headers).items | ForEach-Object name)
 
 foreach ($file in $files) {
-    $json = Get-Content $file -Raw -Encoding UTF8
-    $schema = $json | ConvertFrom-Json
+    $schema = Get-Content $file -Raw -Encoding UTF8 | ConvertFrom-Json
     $name = $schema.name
+    Resolve-SchemaIds $schema.fields
 
     if ($existing -contains $name) {
-        # Add missing fields only; keep existing fields and data.
+        # Add missing fields only; keep existing fields and data. Content structures (struct-*) hold
+        # no content, so a field whose type changed (e.g. text -> lookup reference) is recreated.
         $schema | Add-Member -NotePropertyName noFieldDeletion -NotePropertyValue $true
-        $schema | Add-Member -NotePropertyName noFieldRecreation -NotePropertyValue $true
+        $schema | Add-Member -NotePropertyName noFieldRecreation -NotePropertyValue (-not $name.StartsWith("struct-"))
         Send-Json Put "$Url/api/apps/$App/schemas/$name/sync" ($schema | ConvertTo-Json -Depth 32)
         Write-Host "Schema $name updated."
     }
     else {
-        Send-Json Post "$Url/api/apps/$App/schemas" $json
+        Send-Json Post "$Url/api/apps/$App/schemas" ($schema | ConvertTo-Json -Depth 32)
         Write-Host "Schema $name created."
     }
 }

@@ -151,8 +151,14 @@
         {
           "name": "description",
           "properties": {
-            "fieldType": "String",
+            "fieldType": "References",
             "label": "Description",
+            "schemaIds": [
+              "lookup-address-types"
+            ],
+            "maxItems": 1,
+            "editor": "Dropdown",
+            "hints": "Lookup list lookup-address-types. Docryx stores the description of the picked entry as text.",
             "tags": [
               "lookup:lookup-address-types/description"
             ]
@@ -169,8 +175,14 @@
         {
           "name": "zip",
           "properties": {
-            "fieldType": "String",
+            "fieldType": "References",
             "label": "Postal code",
+            "schemaIds": [
+              "lookup-postal-codes"
+            ],
+            "maxItems": 1,
+            "editor": "Tags",
+            "hints": "Lookup list lookup-postal-codes. Docryx stores the code of the picked entry as text.",
             "tags": [
               "lookup:lookup-postal-codes",
               "fill:city=description"
@@ -188,8 +200,14 @@
         {
           "name": "country",
           "properties": {
-            "fieldType": "String",
+            "fieldType": "References",
             "label": "Country",
+            "schemaIds": [
+              "lookup-countries"
+            ],
+            "maxItems": 1,
+            "editor": "Dropdown",
+            "hints": "Lookup list lookup-countries. Docryx stores the code of the picked entry as text.",
             "tags": [
               "lookup:lookup-countries"
             ]
@@ -275,12 +293,18 @@
         {
           "name": "kind",
           "properties": {
-            "fieldType": "String",
+            "fieldType": "References",
             "label": "Type",
-            "tags": [
-              "lookup:lookup-contact-types"
+            "schemaIds": [
+              "lookup-contact-types"
             ],
-            "defaultValue": "work"
+            "maxItems": 1,
+            "editor": "Dropdown",
+            "hints": "Lookup list lookup-contact-types. Docryx stores the code of the picked entry as text.",
+            "tags": [
+              "lookup:lookup-contact-types",
+              "default:work"
+            ]
           }
         },
         {
@@ -312,12 +336,18 @@
         {
           "name": "kind",
           "properties": {
-            "fieldType": "String",
+            "fieldType": "References",
             "label": "Type",
-            "tags": [
-              "lookup:lookup-contact-types"
+            "schemaIds": [
+              "lookup-contact-types"
             ],
-            "defaultValue": "work"
+            "maxItems": 1,
+            "editor": "Dropdown",
+            "hints": "Lookup list lookup-contact-types. Docryx stores the code of the picked entry as text.",
+            "tags": [
+              "lookup:lookup-contact-types",
+              "default:work"
+            ]
           }
         },
         {
