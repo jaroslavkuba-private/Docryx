@@ -74,7 +74,7 @@ public sealed class DocumentService(
 
         var dictionary = await LoadDictionaryAsync(DictionaryName(documentType.DataDictionary), ct);
         var folderId = await RequireFolderAsync(request.FolderId, ct);
-        var tags = await NormalizeTagsAsync(request.Tags, [], ct);
+        var tags = NormalizeKeywords(request.Keywords);
         var values = new Dictionary<string, string>(StringComparer.Ordinal);
         ApplyValues(dictionary, values, request.Metadata, changed: null);
 
@@ -136,7 +136,7 @@ public sealed class DocumentService(
         var stored = await StoreContentAsync(user, documentId, content, ct);
 
         return await CommitAsync(user, documentId, dictionaryName, current, DocumentAction.ContentAdded, comment, ["content"],
-            current.Title, current.DocumentType, stored, current.Values, current.FolderId, current.Tags, current.Access, isDeleted: false, ct);
+            current.Title, current.DocumentType, stored, current.Values, current.FolderId, current.Keywords, current.Access, isDeleted: false, ct);
     }
 
     /// <summary>
@@ -196,11 +196,11 @@ public sealed class DocumentService(
             }
         }
 
-        var tags = current.Tags;
-        if (change.Tags is not null)
+        var tags = current.Keywords;
+        if (change.Keywords is not null)
         {
-            var newTags = await NormalizeTagsAsync(change.Tags, current.Tags, ct);
-            if (!newTags.SequenceEqual(current.Tags, StringComparer.Ordinal))
+            var newTags = NormalizeKeywords(change.Keywords);
+            if (!newTags.SequenceEqual(current.Keywords, StringComparer.Ordinal))
             {
                 tags = newTags;
                 changed.Add("tags");
@@ -239,7 +239,7 @@ public sealed class DocumentService(
         var (dictionaryName, current) = await RequireCurrentAsync(documentId, mustBeActive: true, ct);
 
         return await CommitAsync(user, documentId, dictionaryName, current, DocumentAction.Deleted, reason, ["isDeleted"],
-            current.Title, current.DocumentType, current.Content, current.Values, current.FolderId, current.Tags, current.Access, isDeleted: true, ct);
+            current.Title, current.DocumentType, current.Content, current.Values, current.FolderId, current.Keywords, current.Access, isDeleted: true, ct);
     }
 
     /// <summary>Restores a deleted document (again recorded as a new metadata entry).</summary>
@@ -254,7 +254,7 @@ public sealed class DocumentService(
         }
 
         return await CommitAsync(user, documentId, dictionaryName, current, DocumentAction.Restored, reason, ["isDeleted"],
-            current.Title, current.DocumentType, current.Content, current.Values, current.FolderId, current.Tags, current.Access, isDeleted: false, ct);
+            current.Title, current.DocumentType, current.Content, current.Values, current.FolderId, current.Keywords, current.Access, isDeleted: false, ct);
     }
 
     /// <summary>
@@ -322,7 +322,7 @@ public sealed class DocumentService(
     /// <summary>All Docryx roles (for choosing a role in document rights).</summary>
     public Task<IReadOnlyList<AccessRole>> GetAccessRolesAsync(CancellationToken ct = default) => policy.GetRolesAsync(ct);
 
-    /// <summary>Lists documents, most recently modified first, filtered by folder, tag and deleted state.</summary>
+    /// <summary>Lists documents, most recently modified first, filtered by folder, search text (title or keyword) and deleted state.</summary>
     public async Task<IReadOnlyList<DocumentHeader>> ListAsync(DocryxUser user, DocumentQuery? query = null, CancellationToken ct = default)
     {
         // Documents the user may not read are left out (a page can therefore hold fewer items than requested).
@@ -434,7 +434,7 @@ public sealed class DocumentService(
         var issued = await IssueNumberAsync(series, ct);
 
         return await CommitAsync(user, documentId, dictionaryName, current, DocumentAction.MetadataChanged, comment, ["documentNumber"],
-            current.Title, current.DocumentType, current.Content, current.Values, current.FolderId, current.Tags, current.Access, isDeleted: false, ct, issued);
+            current.Title, current.DocumentType, current.Content, current.Values, current.FolderId, current.Keywords, current.Access, isDeleted: false, ct, issued);
     }
 
     private static List<NumberSeries> Ordered(IEnumerable<NumberSeries> series) =>
@@ -554,7 +554,7 @@ public sealed class DocumentService(
         return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone).DateTime);
     }
 
-    // --- folders and tags -----------------------------------------------------------------
+    // --- folders and keywords -----------------------------------------------------------------
 
     /// <summary>The folder tree.</summary>
     public async Task<FolderTree> GetFoldersAsync(DocryxUser user, CancellationToken ct = default)
@@ -605,9 +605,8 @@ public sealed class DocumentService(
         await folders.DeleteAsync(folderId, ct);
     }
 
-    /// <summary>The tag structure (maintained in Squidex): codes, localized names and parent tags.</summary>
-    public async Task<ReferenceCatalog> GetTagsAsync(CancellationToken ct = default) =>
-        new("tags", await referenceData.GetTagsAsync(ct));
+    /// <summary>Keywords already used on documents (for suggestions), sorted.</summary>
+    public Task<IReadOnlyList<string>> GetKeywordsAsync(CancellationToken ct = default) => documents.GetKeywordsAsync(ct);
 
     private static void RequireUniqueName(IEnumerable<Folder> siblings, string name, string? exceptId)
     {
@@ -628,33 +627,38 @@ public sealed class DocumentService(
         return new FolderTree(await folders.ListAsync(ct)).Find(folderId.Trim())?.Id ?? throw new FolderNotFoundException(folderId);
     }
 
+    /// <summary>Longest allowed keyword.</summary>
+    public const int MaxKeywordLength = 60;
+
     /// <summary>
-    /// Validates tag codes: tags added now must be active entries of the tag list; tags the document
-    /// already has are kept even if they were deactivated meanwhile. Returns distinct codes, sorted.
+    /// Normalizes free keywords: trims them, collapses inner whitespace, drops empty ones and
+    /// duplicates (case-insensitive, the first spelling wins). Returns them sorted.
     /// </summary>
-    private async Task<IReadOnlyList<string>> NormalizeTagsAsync(IEnumerable<string>? input, IReadOnlyList<string> existing, CancellationToken ct)
+    public static IReadOnlyList<string> NormalizeKeywords(IEnumerable<string>? input)
     {
-        var result = new SortedSet<string>(StringComparer.Ordinal);
-        ReferenceCatalog? catalog = null;
+        var seen = new HashSet<string>(StringComparer.CurrentCultureIgnoreCase);
+        var result = new List<string>();
         foreach (var raw in input ?? [])
         {
-            if (string.IsNullOrWhiteSpace(raw))
+            var word = string.Join(' ', (raw ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+            if (word.Length == 0)
             {
                 continue;
             }
 
-            var code = raw.Trim();
-            if (existing.Contains(code, StringComparer.Ordinal))
+            if (word.Length > MaxKeywordLength)
             {
-                result.Add(code);
-                continue;
+                throw new ArgumentException($"Keyword '{word}' is longer than {MaxKeywordLength} characters.", nameof(input));
             }
 
-            catalog ??= await GetTagsAsync(ct);
-            result.Add(catalog.RequireActive(code).Code);
+            if (seen.Add(word))
+            {
+                result.Add(word);
+            }
         }
 
-        return result.ToList();
+        result.Sort(StringComparer.CurrentCultureIgnoreCase);
+        return result;
     }
 
     /// <summary>Returns the full version series of a document in ascending order.</summary>
@@ -830,7 +834,7 @@ public sealed class DocumentService(
             Values = new Dictionary<string, string>(values, StringComparer.Ordinal),
             IsDeleted = isDeleted,
             FolderId = folderId,
-            Tags = tags,
+            Keywords = tags,
             // A document number never changes once issued: every later entry carries it over.
             DocumentNumber = issued?.Number ?? previous?.DocumentNumber,
             NumberSeries = issued?.Series ?? previous?.NumberSeries,
@@ -861,7 +865,7 @@ public sealed class DocumentService(
             DocumentType = documentType,
             IsDeleted = isDeleted,
             FolderId = folderId,
-            Tags = tags,
+            Keywords = tags,
             DocumentNumber = entry.DocumentNumber,
             NumberSeries = entry.NumberSeries,
             Access = rights,
@@ -892,7 +896,7 @@ public sealed class DocumentService(
         Values = e.Values,
         IsDeleted = e.IsDeleted,
         FolderId = e.FolderId,
-        Tags = e.Tags,
+        Keywords = e.Keywords,
         DocumentNumber = e.DocumentNumber,
         NumberSeries = e.NumberSeries,
         Access = e.Access,

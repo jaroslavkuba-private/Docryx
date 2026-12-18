@@ -72,7 +72,7 @@ public sealed class MongoContext
                     Builders<DocumentHeader>.IndexKeys.Ascending(d => d.FolderId).Descending(d => d.ModifiedAt),
                     new CreateIndexOptions { Name = "folder" }),
                 new CreateIndexModel<DocumentHeader>(
-                    Builders<DocumentHeader>.IndexKeys.Ascending(d => d.Tags),
+                    Builders<DocumentHeader>.IndexKeys.Ascending(d => d.Keywords),
                     new CreateIndexOptions { Name = "tags" }),
 
                 // A document number is unique; documents without a number are not indexed.
@@ -86,6 +86,20 @@ public sealed class MongoContext
                     }),
             ],
             ct);
+
+        // Documents written before the search key existed get one now (search ignores case and diacritics).
+        var missing = Builders<DocumentHeader>.Filter.Exists(d => d.SearchKey, false);
+        using var cursor = await Documents.Find(missing).ToCursorAsync(ct);
+        while (await cursor.MoveNextAsync(ct))
+        {
+            foreach (var header in cursor.Current)
+            {
+                await Documents.UpdateOneAsync(
+                    Builders<DocumentHeader>.Filter.Eq(d => d.Id, header.Id),
+                    Builders<DocumentHeader>.Update.Set(d => d.SearchKey, SearchFolding.Key(header.Title, header.Keywords)),
+                    cancellationToken: ct);
+            }
+        }
     }
 
     private static void RegisterClassMaps()
@@ -106,6 +120,7 @@ public sealed class MongoContext
                 m.MapIdMember(x => x.Id);
                 m.MapMember(x => x.CreatedAt).SetSerializer(dateSerializer);
                 m.MapMember(x => x.ModifiedAt).SetSerializer(dateSerializer);
+                m.MapMember(x => x.Keywords).SetElementName("Tags"); // stored name kept from the first data
                 m.SetIgnoreExtraElements(true);
             });
 
@@ -115,6 +130,7 @@ public sealed class MongoContext
                 m.MapIdMember(x => x.Id);
                 m.MapMember(x => x.Action).SetSerializer(new EnumSerializer<DocumentAction>(BsonType.String));
                 m.MapMember(x => x.CreatedAt).SetSerializer(dateSerializer);
+                m.MapMember(x => x.Keywords).SetElementName("Tags");
                 m.SetIgnoreExtraElements(true);
             });
 

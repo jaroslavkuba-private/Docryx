@@ -37,6 +37,9 @@ public interface IDocumentRepository
     /// <summary>Counts documents (including deleted ones) directly in a folder.</summary>
     Task<long> CountInFolderAsync(string folderId, CancellationToken ct = default);
 
+    /// <summary>Distinct keywords of documents that are not deleted, sorted.</summary>
+    Task<IReadOnlyList<string>> GetKeywordsAsync(CancellationToken ct = default);
+
     /// <summary>Loads one row of the version series or returns null.</summary>
     Task<DocumentVersion?> GetVersionAsync(string documentId, long number, CancellationToken ct = default);
 

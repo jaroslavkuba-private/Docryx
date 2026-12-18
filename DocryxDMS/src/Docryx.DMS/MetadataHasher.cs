@@ -62,10 +62,10 @@ public static class MetadataHasher
                 w.WriteString("folderId", entry.FolderId);
             }
 
-            if (entry.Tags.Count > 0)
+            if (entry.Keywords.Count > 0)
             {
                 w.WriteStartArray("tags");
-                foreach (var tag in entry.Tags)
+                foreach (var tag in entry.Keywords)
                 {
                     w.WriteStringValue(tag);
                 }

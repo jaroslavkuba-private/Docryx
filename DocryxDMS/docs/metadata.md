@@ -57,15 +57,15 @@ All fields are invariant (language-neutral).
 | `deletedAt` | date-time | Smazáno | When the document was deleted; empty while it is not deleted. |
 | `deletedBy` | string | Smazal | Who deleted it; empty while it is not deleted. |
 
-Together with `versionNumber`, `contentId` (the content in MongoDB), `folderId`, `tags` and the
+Together with `versionNumber`, `contentId` (the content in MongoDB), `folderId`, `tags` (keywords) and the
 document number these are the only fields every document type has.
 
-### Folder and tags
+### Folder and keywords
 
 | Field | Type | Description |
 | --- | --- | --- |
 | `folderId` | string | Folder the document is in (content id from the `folders` schema); empty = no folder. Moving a document is a metadata change (`changedFields` = `folderId`). |
-| `tags` | tags | Tag codes from the `tags` schema, sorted. Tags added in a change must be active; tags a document already has stay even if deactivated later. |
+| `tags` | tags | **Keywords**: free words or phrases for finding the document (multi-word allowed, at most 60 characters each). Trimmed, inner spaces collapsed, duplicates removed ignoring case, sorted. There is no list to choose from and no hierarchy; the app suggests keywords already used on other documents. |
 
 ### Rights
 
@@ -73,7 +73,7 @@ document number these are the only fields every document type has.
 | --- | --- | --- |
 | `access` | JSON | Rights on this document: `[{ "kind": "user" \| "role", "principal": "...", "level": "none" \| "read" \| "edit" \| "delete" }]`. Changing it needs the level *delete* and is recorded like any other change. |
 
-Folder, tags and rights are part of the hash only when set, so entries written before folders and tags existed keep
+Folder, tags and rights are part of the hash only when set, so entries written before folders and keywords existed keep
 their hash.
 
 ### Document number
@@ -135,3 +135,10 @@ appends a new entry; the previous value stays in the earlier entry.
 | 3 | `ContentAdded` | bob | `content` | better scan |
 | 4 | `Deleted` | owner | `isDeleted` | duplicate |
 | 5 | `Restored` | owner | `isDeleted` | deleted by mistake |
+
+### Search
+
+The document list can be filtered by a search text that matches the title or any keyword as a
+"contains", ignoring case and diacritics (`potreby` finds `kancelářské potřeby`). MongoDB keeps a
+folded `SearchKey` (title + keywords) on each document header for this; headers written before it
+existed get one when the app starts.

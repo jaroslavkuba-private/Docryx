@@ -13,7 +13,7 @@
       series are managed from the app afterwards and must not be overwritten.
 
     Imported schemas: access-roles and access-users (DocryxAD), document-metadata, document-types,
-    metadata-fields, tags, folders, number-series and every data
+    metadata-fields, folders, number-series and every data
     dictionary in DocryxDMS/squidex/dictionaries (dms-invoices, dms-contracts, ...).
 
     The client needs the Squidex role Developer or Owner (it changes schemas).
@@ -51,7 +51,6 @@ $files = @(
     (Join-Path $root "document-metadata.schema.json"),
     (Join-Path $root "document-types.schema.json"),
     (Join-Path $root "metadata-fields.schema.json"),
-    (Join-Path $root "tags.schema.json"),
     (Join-Path $root "folders.schema.json"),
     (Join-Path $root "number-series.schema.json")
 ) + @(Get-ChildItem (Join-Path $root "dictionaries\*.schema.json") | ForEach-Object FullName) + @(Get-ChildItem (Join-Path $PSScriptRoot "..\DocryxAD\squidex\*.schema.json") | ForEach-Object FullName)
@@ -76,7 +75,7 @@ foreach ($file in $files) {
     }
 }
 
-$lists = @("document-types", "metadata-fields", "tags")
+$lists = @("document-types", "metadata-fields")
 $series = Invoke-RestMethod "$Url/api/content/$App/number-series?`$top=1" -Headers ($headers + @{ "X-Unpublished" = "1" })
 if ($series.total -eq 0) { $lists += "number-series" }
 else { Write-Host "Number series already exist; starter series skipped." }

@@ -104,9 +104,9 @@ public sealed class SquidexMetadataStore(SquidexClientFactory factory, IDataDict
         Set("contentSha256", e.Content.Sha256);
         Set("isDeleted", e.IsDeleted);
         Set("folderId", e.FolderId);
-        if (e.Tags.Count > 0)
+        if (e.Keywords.Count > 0)
         {
-            Set("tags", new JArray(e.Tags));
+            Set("tags", new JArray(e.Keywords));
         }
 
         Set("documentNumber", e.DocumentNumber);
@@ -200,7 +200,7 @@ public sealed class SquidexMetadataStore(SquidexClientFactory factory, IDataDict
             Values = values,
             IsDeleted = Get("isDeleted")?.Value<bool>() ?? false,
             FolderId = string.IsNullOrEmpty(OptStr("folderId")) ? null : OptStr("folderId"),
-            Tags = Get("tags") is JArray tags ? tags.Values<string>().OfType<string>().ToList() : [],
+            Keywords = Get("tags") is JArray tags ? tags.Values<string>().OfType<string>().ToList() : [],
             DocumentNumber = string.IsNullOrEmpty(OptStr("documentNumber")) ? null : OptStr("documentNumber"),
             NumberSeries = string.IsNullOrEmpty(OptStr("numberSeries")) ? null : OptStr("numberSeries"),
             Access = Get("access") is JArray access

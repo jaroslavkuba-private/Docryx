@@ -78,7 +78,7 @@ public sealed class Composition
                 ["currency"] = "CZK",
             },
             FolderId: year.Id,
-            Tags: ["to-approve"]));
+            Keywords: ["Alza", "kancelářské potřeby"]));
 
         // Issued invoices get their number from the default series FAV (e.g. FAV2026_00001).
         await service.CreateAsync(DemoUser, new NewDocument(

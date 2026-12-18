@@ -36,8 +36,6 @@ public sealed class DmsOptions
     /// <summary>Data dictionaries for the offline demo/tests; empty means the built-in starter dictionaries.</summary>
     public List<DataDictionary> DataDictionaries { get; set; } = [];
 
-    /// <summary>Tags for the offline demo/tests; empty means the starter tags.</summary>
-    public List<ReferenceItem> Tags { get; set; } = [];
 
     /// <summary>Number series for the offline demo/tests; empty means the starter series.</summary>
     public List<NumberSeries> NumberSeries { get; set; } = [];

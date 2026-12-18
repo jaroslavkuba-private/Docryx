@@ -27,9 +27,6 @@ public sealed class ReferenceItem
     /// </summary>
     public string? DataDictionary { get; set; }
 
-    /// <summary>Tags only: code of the parent tag (tag groups and sub-tags), or null for a top-level tag.</summary>
-    public string? Parent { get; set; }
-
     /// <summary>Display name in the current UI culture.</summary>
     public string DisplayName => GetName();
 

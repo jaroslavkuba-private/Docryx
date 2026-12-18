@@ -71,8 +71,8 @@ public sealed class DocumentVersion
     /// <summary>Code of the number series the document number comes from, or null.</summary>
     public string? NumberSeries { get; init; }
 
-    /// <summary>Tag codes (denormalized from the metadata entry).</summary>
-    public IReadOnlyList<string> Tags { get; init; } = [];
+    /// <summary>Keywords (denormalized from the metadata entry).</summary>
+    public IReadOnlyList<string> Keywords { get; init; } = [];
 
     /// <summary>Rights on the document (denormalized from the metadata entry), used to filter lists.</summary>
     public IReadOnlyList<global::Docryx.AD.Access.AccessEntry> Access { get; init; } = [];
