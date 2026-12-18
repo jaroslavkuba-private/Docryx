@@ -1,0 +1,48 @@
+{
+  "publish": true,
+  "jobs": [
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "FAV"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "FAV"
+        },
+        "name": {
+          "en": "Issued invoices",
+          "cs": "Vydané faktury"
+        },
+        "format": {
+          "iv": "FAV{YYYY}_{N:5}"
+        },
+        "reset": {
+          "iv": "Yearly"
+        },
+        "startNumber": {
+          "iv": 1
+        },
+        "documentTypes": {
+          "iv": [
+            "invoice-issued"
+          ]
+        },
+        "isDefault": {
+          "iv": true
+        },
+        "isActive": {
+          "iv": true
+        },
+        "sortOrder": {
+          "iv": 10
+        }
+      }
+    }
+  ]
+}

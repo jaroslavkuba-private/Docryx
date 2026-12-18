@@ -28,6 +28,12 @@ public sealed class DocumentHeader
     /// <summary>Folder of the document (denormalized from the metadata entry), or null for the root.</summary>
     public string? FolderId { get; init; }
 
+    /// <summary>Document number issued from a number series (e.g. <c>FAV2026_00005</c>), or null (denormalized).</summary>
+    public string? DocumentNumber { get; init; }
+
+    /// <summary>Code of the number series the document number comes from, or null.</summary>
+    public string? NumberSeries { get; init; }
+
     /// <summary>Tag codes (denormalized from the metadata entry).</summary>
     public IReadOnlyList<string> Tags { get; init; } = [];
 

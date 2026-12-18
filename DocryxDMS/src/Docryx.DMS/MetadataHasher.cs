@@ -72,6 +72,14 @@ public static class MetadataHasher
 
                 w.WriteEndArray();
             }
+
+            // Likewise written only when a number was issued.
+            if (!string.IsNullOrEmpty(entry.DocumentNumber))
+            {
+                w.WriteString("documentNumber", entry.DocumentNumber);
+                w.WriteString("numberSeries", entry.NumberSeries ?? string.Empty);
+            }
+
             w.WriteEndObject();
         }
 

@@ -74,6 +74,10 @@ public sealed class InMemoryDocumentRepository : IDocumentRepository
             .OrderByDescending(h => h.ModifiedAt).Skip(query.Skip).Take(query.Take).ToList());
 
     /// <inheritdoc />
+    public Task<string?> FindByNumberAsync(string documentNumber, CancellationToken ct = default) =>
+        Task.FromResult(headers.Values.FirstOrDefault(h => h.DocumentNumber == documentNumber)?.Id);
+
+    /// <inheritdoc />
     public Task<long> CountInFolderAsync(string folderId, CancellationToken ct = default) =>
         Task.FromResult((long)headers.Values.Count(h => h.FolderId == folderId));
 
@@ -94,6 +98,8 @@ public sealed class InMemoryDocumentRepository : IDocumentRepository
         DataDictionary = h.DataDictionary,
         FolderId = current is null ? h.FolderId : current.FolderId,
         Tags = current?.Tags ?? h.Tags,
+        DocumentNumber = current is null ? h.DocumentNumber : current.DocumentNumber,
+        NumberSeries = current is null ? h.NumberSeries : current.NumberSeries,
         IsDeleted = current?.IsDeleted ?? h.IsDeleted,
         LastVersion = lastVersion ?? h.LastVersion,
         CurrentVersion = current?.Number ?? h.CurrentVersion,
@@ -194,6 +200,8 @@ public sealed class InMemoryMetadataStore : IMetadataStore
         IsDeleted = e.IsDeleted,
         FolderId = e.FolderId,
         Tags = e.Tags.ToList(),
+        DocumentNumber = e.DocumentNumber,
+        NumberSeries = e.NumberSeries,
         CreatedAt = e.CreatedAt,
         CreatedBy = e.CreatedBy,
         ModifiedAt = e.ModifiedAt,
@@ -234,5 +242,78 @@ public sealed class InMemoryFolderStore : IFolderStore
     {
         items.TryRemove(folderId, out _);
         return Task.CompletedTask;
+    }
+}
+
+/// <summary>Process-local <see cref="INumberSeriesStore"/>, optionally pre-filled.</summary>
+public sealed class InMemoryNumberSeriesStore(IEnumerable<NumberSeries>? initial = null) : INumberSeriesStore
+{
+    private readonly ConcurrentDictionary<string, NumberSeries> items =
+        new((initial ?? []).Select(s => KeyValuePair.Create(s.Id.Length > 0 ? s.Id : s.Code, WithId(s, s.Id.Length > 0 ? s.Id : s.Code))));
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<NumberSeries>> ListAsync(CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<NumberSeries>>(items.Values.OrderBy(s => s.SortOrder).ThenBy(s => s.Code, StringComparer.Ordinal).ToList());
+
+    /// <inheritdoc />
+    public Task<NumberSeries> CreateAsync(NumberSeries series, CancellationToken ct = default)
+    {
+        var created = WithId(series, IdGenerator.NewId());
+        items[created.Id] = created;
+        return Task.FromResult(created);
+    }
+
+    /// <inheritdoc />
+    public Task UpdateAsync(NumberSeries series, CancellationToken ct = default)
+    {
+        if (!items.ContainsKey(series.Id))
+        {
+            throw new InvalidOperationException($"Number series '{series.Id}' does not exist.");
+        }
+
+        items[series.Id] = series;
+        return Task.CompletedTask;
+    }
+
+    internal static NumberSeries WithId(NumberSeries s, string id) => new()
+    {
+        Id = id,
+        Code = s.Code,
+        Name = s.Name,
+        Format = s.Format,
+        Reset = s.Reset,
+        StartNumber = s.StartNumber,
+        DocumentTypes = s.DocumentTypes,
+        IsDefault = s.IsDefault,
+        IsActive = s.IsActive,
+        SortOrder = s.SortOrder,
+    };
+}
+
+/// <summary>Process-local <see cref="INumberCounterStore"/>.</summary>
+public sealed class InMemoryNumberCounterStore : INumberCounterStore
+{
+    private readonly Dictionary<(string Series, string Period), long> counters = [];
+    private readonly Lock gate = new();
+
+    /// <inheritdoc />
+    public Task<long> NextAsync(string series, string period, long startNumber, CancellationToken ct = default)
+    {
+        lock (gate)
+        {
+            var last = counters.GetValueOrDefault((series, period));
+            var next = Math.Max(last, startNumber - 1) + 1;
+            counters[(series, period)] = next;
+            return Task.FromResult(next);
+        }
+    }
+
+    /// <inheritdoc />
+    public Task<long?> GetLastAsync(string series, string period, CancellationToken ct = default)
+    {
+        lock (gate)
+        {
+            return Task.FromResult(counters.TryGetValue((series, period), out var last) ? (long?)last : null);
+        }
     }
 }

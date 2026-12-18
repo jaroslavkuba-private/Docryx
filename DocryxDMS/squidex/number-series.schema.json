@@ -1,0 +1,108 @@
+{
+  "name": "number-series",
+  "type": "Default",
+  "isPublished": true,
+  "properties": {
+    "label": "Number series",
+    "hints": "Number series (evidenční řady) of DocryxDMS: how document numbers are generated. Created and changed from the app; deactivate instead of deleting. Counters are kept in MongoDB."
+  },
+  "fields": [
+    {
+      "name": "code",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Code",
+        "hints": "Language-neutral code stored with documents, e.g. FAV. Never rename a code in use.",
+        "isRequired": true,
+        "isUnique": true
+      }
+    },
+    {
+      "name": "name",
+      "partitioning": "language",
+      "properties": {
+        "fieldType": "String",
+        "label": "Name",
+        "hints": "Localized; translate it for every app language.",
+        "isRequired": true
+      }
+    },
+    {
+      "name": "format",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Number format",
+        "hints": "Literal text with {YYYY}, {YY}, {MM} and the counter {N} or {N:5} (zero-padded), e.g. FAV{YYYY}_{N:5}.",
+        "isRequired": true
+      }
+    },
+    {
+      "name": "reset",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Counter restarts",
+        "isRequired": true,
+        "allowedValues": [
+          "Never",
+          "Yearly",
+          "Monthly"
+        ],
+        "editor": "Dropdown"
+      }
+    },
+    {
+      "name": "startNumber",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Number",
+        "label": "Start number",
+        "hints": "First number of every counter period; raising it makes the counter jump to it.",
+        "minValue": 1
+      }
+    },
+    {
+      "name": "documentTypes",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Tags",
+        "label": "Document types",
+        "hints": "Codes of the document types (document-types schema) the series is for.",
+        "isRequired": true
+      }
+    },
+    {
+      "name": "isDefault",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Boolean",
+        "label": "Default for its document types"
+      }
+    },
+    {
+      "name": "isActive",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Boolean",
+        "label": "Active"
+      }
+    },
+    {
+      "name": "sortOrder",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Number",
+        "label": "Sort order"
+      }
+    }
+  ],
+  "fieldsInLists": [
+    "code",
+    "name",
+    "format",
+    "reset",
+    "isActive"
+  ]
+}

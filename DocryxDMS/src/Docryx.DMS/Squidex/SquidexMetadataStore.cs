@@ -109,6 +109,8 @@ public sealed class SquidexMetadataStore(SquidexClientFactory factory, IDataDict
             Set("tags", new JArray(e.Tags));
         }
 
+        Set("documentNumber", e.DocumentNumber);
+        Set("numberSeries", e.NumberSeries);
         Set("createdAt", FormatTime(e.CreatedAt));
         Set("createdBy", e.CreatedBy);
         Set("modifiedAt", FormatTime(e.ModifiedAt));
@@ -189,6 +191,8 @@ public sealed class SquidexMetadataStore(SquidexClientFactory factory, IDataDict
             IsDeleted = Get("isDeleted")?.Value<bool>() ?? false,
             FolderId = string.IsNullOrEmpty(OptStr("folderId")) ? null : OptStr("folderId"),
             Tags = Get("tags") is JArray tags ? tags.Values<string>().OfType<string>().ToList() : [],
+            DocumentNumber = string.IsNullOrEmpty(OptStr("documentNumber")) ? null : OptStr("documentNumber"),
+            NumberSeries = string.IsNullOrEmpty(OptStr("numberSeries")) ? null : OptStr("numberSeries"),
             // Entries written before the base audit fields existed fall back to the entry's own facts.
             CreatedAt = ReadTime(Get("createdAt")) ?? occurredAt,
             CreatedBy = OptStr("createdBy") ?? actorName,

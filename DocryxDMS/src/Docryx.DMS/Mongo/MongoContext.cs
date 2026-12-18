@@ -26,6 +26,7 @@ public sealed class MongoContext
         Documents = database.GetCollection<DocumentHeader>(o.DocumentsCollection);
         Versions = database.GetCollection<DocumentVersion>(o.VersionsCollection);
         Contents = database.GetCollection<ContentInfo>(o.ContentsCollection);
+        NumberCounters = database.GetCollection<BsonDocument>(o.NumberCountersCollection);
         ContentBucket = new GridFSBucket<string>(database, new GridFSBucketOptions { BucketName = o.ContentBucket });
     }
 
@@ -37,6 +38,9 @@ public sealed class MongoContext
 
     /// <summary>Content description rows.</summary>
     public IMongoCollection<ContentInfo> Contents { get; }
+
+    /// <summary>Counters of number series: <c>_id</c> = "series|period", <c>last</c> = last issued value.</summary>
+    public IMongoCollection<BsonDocument> NumberCounters { get; }
 
     /// <summary>GridFS bucket with the content bytes; file id = content id.</summary>
     public IGridFSBucket<string> ContentBucket { get; }
@@ -70,6 +74,16 @@ public sealed class MongoContext
                 new CreateIndexModel<DocumentHeader>(
                     Builders<DocumentHeader>.IndexKeys.Ascending(d => d.Tags),
                     new CreateIndexOptions { Name = "tags" }),
+
+                // A document number is unique; documents without a number are not indexed.
+                new CreateIndexModel<DocumentHeader>(
+                    Builders<DocumentHeader>.IndexKeys.Ascending(d => d.DocumentNumber),
+                    new CreateIndexOptions<DocumentHeader>
+                    {
+                        Name = "documentNumber",
+                        Unique = true,
+                        PartialFilterExpression = Builders<DocumentHeader>.Filter.Type(d => d.DocumentNumber, BsonType.String),
+                    }),
             ],
             ct);
     }

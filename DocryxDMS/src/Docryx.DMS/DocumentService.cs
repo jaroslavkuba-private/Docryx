@@ -21,6 +21,8 @@ public sealed class DocumentService(
     IReferenceDataProvider referenceData,
     IDataDictionaryProvider dictionaries,
     IFolderStore folders,
+    INumberSeriesStore numberSeries,
+    INumberCounterStore numberCounters,
     IAccessControl access,
     IOptions<DmsOptions> options,
     TimeProvider? clock = null)
@@ -81,10 +83,20 @@ public sealed class DocumentService(
             ModifiedBy = user.Id,
         };
 
+        var series = await ResolveSeriesAsync(request.NumberSeries, documentType.Code, ct);
+
         await documents.InsertAsync(header, ct);
         var content = await StoreContentAsync(user, header.Id, request.Content, ct);
 
+        // The number is issued as late as possible, so a failed upload does not leave a gap in the series.
+        var issued = series is null ? null : await IssueNumberAsync(series, ct);
+
         var changed = new List<string> { "title", "documentType", "content" };
+        if (issued is not null)
+        {
+            changed.Add("documentNumber");
+        }
+
         if (folderId is not null)
         {
             changed.Add("folderId");
@@ -98,7 +110,7 @@ public sealed class DocumentService(
         changed.AddRange(values.Keys.Order(StringComparer.Ordinal).Select(k => ValuePrefix + k));
 
         await CommitAsync(user, header.Id, dictionary.Name, previous: null, DocumentAction.Created, request.Comment, changed,
-            header.Title, header.DocumentType, content, values, folderId, tags, isDeleted: false, ct);
+            header.Title, header.DocumentType, content, values, folderId, tags, isDeleted: false, ct, issued);
         return await RequireAsync(header.Id, ct);
     }
 
@@ -274,6 +286,222 @@ public sealed class DocumentService(
     {
         access.Demand(user, DocryxPermissions.DocumentsRead);
         return documents.ListAsync(query ?? new DocumentQuery(), ct);
+    }
+
+    // --- number series (evidenční řady) -----------------------------------------------------
+
+    /// <summary>All number series, including inactive ones, ordered.</summary>
+    public async Task<IReadOnlyList<NumberSeries>> GetNumberSeriesAsync(DocryxUser user, CancellationToken ct = default)
+    {
+        access.Demand(user, DocryxPermissions.DocumentsRead);
+        return Ordered(await numberSeries.ListAsync(ct));
+    }
+
+    /// <summary>
+    /// Active number series that documents of <paramref name="documentType"/> can be numbered from;
+    /// the default series (if any) comes first.
+    /// </summary>
+    public async Task<IReadOnlyList<NumberSeries>> GetNumberSeriesForTypeAsync(DocryxUser user, string documentType, CancellationToken ct = default)
+    {
+        access.Demand(user, DocryxPermissions.DocumentsRead);
+        return Ordered(await numberSeries.ListAsync(ct))
+            .Where(s => s.IsActive && s.AppliesTo(documentType))
+            .OrderBy(s => s.IsDefault ? 0 : 1)
+            .ToList();
+    }
+
+    /// <summary>Creates a number series.</summary>
+    public async Task<NumberSeries> CreateNumberSeriesAsync(DocryxUser user, NumberSeriesDefinition definition, CancellationToken ct = default)
+    {
+        access.Demand(user, DocryxPermissions.NumberSeriesManage);
+        ArgumentNullException.ThrowIfNull(definition);
+        var code = definition.Code?.Trim() ?? string.Empty;
+        if (!IsValidSeriesCode(code))
+        {
+            throw new InvalidNumberSeriesException(InvalidNumberSeriesReason.Code, code);
+        }
+
+        var all = await numberSeries.ListAsync(ct);
+        if (all.Any(s => string.Equals(s.Code, code, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new InvalidNumberSeriesException(InvalidNumberSeriesReason.CodeTaken, code);
+        }
+
+        var series = await ValidateSeriesAsync(code, string.Empty, definition, all, all.Count == 0 ? 10 : all.Max(s => s.SortOrder) + 10, ct);
+        return await numberSeries.CreateAsync(series, ct);
+    }
+
+    /// <summary>
+    /// Changes a number series. The code stays; a new format or start number applies to numbers
+    /// issued from now on. Numbers already issued never change.
+    /// </summary>
+    public async Task<NumberSeries> UpdateNumberSeriesAsync(DocryxUser user, string code, NumberSeriesDefinition definition, CancellationToken ct = default)
+    {
+        access.Demand(user, DocryxPermissions.NumberSeriesManage);
+        ArgumentNullException.ThrowIfNull(definition);
+        var all = await numberSeries.ListAsync(ct);
+        var existing = all.FirstOrDefault(s => string.Equals(s.Code, code?.Trim(), StringComparison.OrdinalIgnoreCase))
+            ?? throw new UnknownReferenceException("number-series", code, all.Select(s => s.Code));
+
+        var series = await ValidateSeriesAsync(existing.Code, existing.Id, definition, all, existing.SortOrder, ct);
+        await numberSeries.UpdateAsync(series, ct);
+        return series;
+    }
+
+    /// <summary>The number the series would issue now (nothing is reserved; another user may take it first).</summary>
+    public async Task<string> PreviewNextNumberAsync(DocryxUser user, string code, CancellationToken ct = default)
+    {
+        access.Demand(user, DocryxPermissions.DocumentsRead);
+        var series = await RequireSeriesAsync(code, ct);
+        var date = Today();
+        var last = await numberCounters.GetLastAsync(series.Code, NumberFormat.Period(series.Reset, date), ct) ?? 0;
+        return NumberFormat.Format(series.Format, date, Math.Max(last, series.StartNumber - 1) + 1);
+    }
+
+    /// <summary>Formats a sample number without a stored series (e.g. to preview a format while editing it).</summary>
+    public string PreviewFormat(string format, NumberingReset reset, long sequence = 1)
+    {
+        NumberFormat.Validate(format, reset);
+        return NumberFormat.Format(format, Today(), Math.Max(1, sequence));
+    }
+
+    /// <summary>
+    /// Gives a document that has no number yet a number from a series (null = the default series of
+    /// its type). Recorded as a new metadata entry; the number can never be changed afterwards.
+    /// </summary>
+    public async Task<DocumentVersion> AssignNumberAsync(
+        DocryxUser user, string documentId, string? seriesCode = null, string? comment = null, CancellationToken ct = default)
+    {
+        access.Demand(user, DocryxPermissions.MetadataWrite);
+        var (dictionaryName, current) = await RequireCurrentAsync(documentId, mustBeActive: true, ct);
+        if (current.DocumentNumber is not null)
+        {
+            throw new DocumentAlreadyNumberedException(documentId, current.DocumentNumber);
+        }
+
+        var series = await ResolveSeriesAsync(seriesCode, current.DocumentType, ct)
+            ?? throw new UnknownReferenceException("number-series", seriesCode, []);
+        var issued = await IssueNumberAsync(series, ct);
+
+        return await CommitAsync(user, documentId, dictionaryName, current, DocumentAction.MetadataChanged, comment, ["documentNumber"],
+            current.Title, current.DocumentType, current.Content, current.Values, current.FolderId, current.Tags, isDeleted: false, ct, issued);
+    }
+
+    private static List<NumberSeries> Ordered(IEnumerable<NumberSeries> series) =>
+        series.OrderBy(s => s.SortOrder).ThenBy(s => s.Code, StringComparer.Ordinal).ToList();
+
+    private static bool IsValidSeriesCode(string code) =>
+        code.Length is >= 1 and <= 32 && code.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
+
+    private async Task<NumberSeries> ValidateSeriesAsync(
+        string code, string id, NumberSeriesDefinition d, IReadOnlyList<NumberSeries> all, int sortOrder, CancellationToken ct)
+    {
+        var names = (d.Name ?? new Dictionary<string, string>())
+            .Where(p => !string.IsNullOrWhiteSpace(p.Key) && !string.IsNullOrWhiteSpace(p.Value))
+            .ToDictionary(p => p.Key.Trim(), p => p.Value.Trim(), StringComparer.OrdinalIgnoreCase);
+        if (names.Count == 0)
+        {
+            throw new InvalidNumberSeriesException(InvalidNumberSeriesReason.Name, code);
+        }
+
+        var format = d.Format?.Trim() ?? string.Empty;
+        NumberFormat.Validate(format, d.Reset);
+        if (d.StartNumber < 1)
+        {
+            throw new InvalidNumberSeriesException(InvalidNumberSeriesReason.StartNumber, code);
+        }
+
+        // Every type must exist in the document type list (inactive types are allowed: old documents).
+        var catalog = await GetDocumentTypesAsync(ct);
+        var types = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (var raw in d.DocumentTypes ?? [])
+        {
+            if (!string.IsNullOrWhiteSpace(raw))
+            {
+                types.Add((catalog.Find(raw.Trim()) ?? throw new UnknownReferenceException("document-types", raw, catalog.Active.Select(t => t.Code))).Code);
+            }
+        }
+
+        if (types.Count == 0)
+        {
+            throw new InvalidNumberSeriesException(InvalidNumberSeriesReason.DocumentTypes, code);
+        }
+
+        // A document type can have only one active default series, otherwise the automatic choice is ambiguous.
+        if (d.IsDefault && d.IsActive && all.FirstOrDefault(s =>
+                s.IsDefault && s.IsActive && !string.Equals(s.Code, code, StringComparison.OrdinalIgnoreCase)
+                && s.DocumentTypes.Any(types.Contains)) is { } other)
+        {
+            throw new NumberSeriesDefaultConflictException(code, other.Code, other.DocumentTypes.First(types.Contains));
+        }
+
+        return new NumberSeries
+        {
+            Id = id,
+            Code = code,
+            Name = names,
+            Format = format,
+            Reset = d.Reset,
+            StartNumber = d.StartNumber,
+            DocumentTypes = types.ToList(),
+            IsDefault = d.IsDefault,
+            IsActive = d.IsActive,
+            SortOrder = sortOrder,
+        };
+    }
+
+    private async Task<NumberSeries> RequireSeriesAsync(string code, CancellationToken ct)
+    {
+        var all = await numberSeries.ListAsync(ct);
+        return all.FirstOrDefault(s => string.Equals(s.Code, code?.Trim(), StringComparison.OrdinalIgnoreCase))
+            ?? throw new UnknownReferenceException("number-series", code, all.Select(s => s.Code));
+    }
+
+    /// <summary>
+    /// The series a new number comes from: <paramref name="requested"/> empty = none; null = the
+    /// default series of the type (or none); otherwise that series, which must be active and allowed for the type.
+    /// </summary>
+    private async Task<NumberSeries?> ResolveSeriesAsync(string? requested, string documentType, CancellationToken ct)
+    {
+        if (requested is not null && string.IsNullOrWhiteSpace(requested))
+        {
+            return null;
+        }
+
+        var usable = Ordered(await numberSeries.ListAsync(ct)).Where(s => s.IsActive && s.AppliesTo(documentType)).ToList();
+        if (requested is null)
+        {
+            return usable.FirstOrDefault(s => s.IsDefault);
+        }
+
+        return usable.FirstOrDefault(s => string.Equals(s.Code, requested.Trim(), StringComparison.OrdinalIgnoreCase))
+            ?? throw new UnknownReferenceException("number-series", requested, usable.Select(s => s.Code));
+    }
+
+    /// <summary>Allocates the next counter value of the series and formats the document number.</summary>
+    private async Task<IssuedNumber> IssueNumberAsync(NumberSeries series, CancellationToken ct)
+    {
+        var date = Today();
+        var period = NumberFormat.Period(series.Reset, date);
+        var sequence = await numberCounters.NextAsync(series.Code, period, series.StartNumber, ct);
+        var number = NumberFormat.Format(series.Format, date, sequence);
+
+        // Can only happen after the format or start number was changed so that it repeats an old number.
+        if (await documents.FindByNumberAsync(number, ct) is { } holder)
+        {
+            throw new DocumentNumberTakenException(number, holder);
+        }
+
+        return new IssuedNumber(series.Code, period, sequence, number);
+    }
+
+    /// <summary>Today's date in <see cref="DmsOptions.NumberingTimeZone"/>.</summary>
+    private DateOnly Today()
+    {
+        var zone = string.IsNullOrWhiteSpace(options.NumberingTimeZone)
+            ? TimeZoneInfo.Local
+            : TimeZoneInfo.FindSystemTimeZoneById(options.NumberingTimeZone);
+        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone).DateTime);
     }
 
     // --- folders and tags -----------------------------------------------------------------
@@ -527,7 +755,8 @@ public sealed class DocumentService(
         string? folderId,
         IReadOnlyList<string> tags,
         bool isDeleted,
-        CancellationToken ct)
+        CancellationToken ct,
+        IssuedNumber? issued = null)
     {
         var number = await documents.AllocateVersionAsync(documentId, ct);
         var occurredAt = MetadataHasher.Normalize(clock.GetUtcNow());
@@ -559,6 +788,9 @@ public sealed class DocumentService(
             IsDeleted = isDeleted,
             FolderId = folderId,
             Tags = tags,
+            // A document number never changes once issued: every later entry carries it over.
+            DocumentNumber = issued?.Number ?? previous?.DocumentNumber,
+            NumberSeries = issued?.Series ?? previous?.NumberSeries,
             CreatedAt = previous?.CreatedAt ?? occurredAt,
             CreatedBy = previous?.CreatedBy ?? user.DisplayName,
             ModifiedAt = edits || previous is null ? occurredAt : previous.ModifiedAt,
@@ -586,6 +818,8 @@ public sealed class DocumentService(
             IsDeleted = isDeleted,
             FolderId = folderId,
             Tags = tags,
+            DocumentNumber = entry.DocumentNumber,
+            NumberSeries = entry.NumberSeries,
             Comment = entry.Reason,
             CreatedAt = occurredAt,
             CreatedBy = user.Id,
@@ -614,6 +848,8 @@ public sealed class DocumentService(
         IsDeleted = e.IsDeleted,
         FolderId = e.FolderId,
         Tags = e.Tags,
+        DocumentNumber = e.DocumentNumber,
+        NumberSeries = e.NumberSeries,
         CreatedAt = e.CreatedAt,
         CreatedBy = e.CreatedBy,
         ModifiedAt = e.ModifiedAt,

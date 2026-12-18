@@ -20,6 +20,12 @@ public sealed record ContentUpload(string FileName, string MediaType, Stream Con
 /// <param name="Content">Initial content (version 1).</param>
 /// <param name="Metadata">Initial metadata values.</param>
 /// <param name="Comment">Optional comment for version 1.</param>
+/// <param name="FolderId">Folder of the document, or null for the root.</param>
+/// <param name="Tags">Tag codes.</param>
+/// <param name="NumberSeries">
+/// Code of the number series that issues the document number. Null uses the default series of
+/// the document type (if it has one); <see cref="string.Empty"/> creates the document without a number.
+/// </param>
 public sealed record NewDocument(
     string Title,
     string DocumentType,
@@ -27,7 +33,8 @@ public sealed record NewDocument(
     IReadOnlyDictionary<string, string>? Metadata = null,
     string? Comment = null,
     string? FolderId = null,
-    IReadOnlyList<string>? Tags = null);
+    IReadOnlyList<string>? Tags = null,
+    string? NumberSeries = null);
 
 /// <summary>
 /// A change of the document's metadata. Only the given parts change; everything else is

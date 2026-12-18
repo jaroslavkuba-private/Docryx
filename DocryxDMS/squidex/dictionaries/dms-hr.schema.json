@@ -185,6 +185,24 @@
       }
     },
     {
+      "name": "documentNumber",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Document number",
+        "hints": "Issued from a number series (number-series schema); never changes once set."
+      }
+    },
+    {
+      "name": "numberSeries",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Number series",
+        "hints": "Code of the number series the document number comes from."
+      }
+    },
+    {
       "name": "createdAt",
       "partitioning": "invariant",
       "properties": {

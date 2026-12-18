@@ -39,6 +39,15 @@ public sealed class DmsOptions
     /// <summary>Tags for the offline demo/tests; empty means the starter tags.</summary>
     public List<ReferenceItem> Tags { get; set; } = [];
 
+    /// <summary>Number series for the offline demo/tests; empty means the starter series.</summary>
+    public List<NumberSeries> NumberSeries { get; set; } = [];
+
+    /// <summary>
+    /// Time zone (IANA or Windows id) whose calendar decides the year and month of a document
+    /// number. Default <c>Europe/Prague</c>; empty means the computer's local time zone.
+    /// </summary>
+    public string NumberingTimeZone { get; set; } = "Europe/Prague";
+
     /// <summary>Metadata fields for <see cref="ConfiguredReferenceDataProvider"/>; empty means the starter list.</summary>
     public List<ReferenceItem> MetadataFields { get; set; } = [];
 }

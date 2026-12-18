@@ -57,6 +57,25 @@ public sealed class ConfiguredReferenceDataProvider(IOptions<DmsOptions> options
         ReferenceItem.Create("important", 100, "Important", "Důležité"),
     ];
 
+    /// <summary>
+    /// Starter number series (issued invoices <c>FAV2026_00001</c>, one counter per year);
+    /// also in DocryxDMS/squidex/number-series.seed.json.
+    /// </summary>
+    public static IReadOnlyList<NumberSeries> DefaultNumberSeries { get; } =
+    [
+        new()
+        {
+            Code = "FAV",
+            Name = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "Issued invoices", ["cs"] = "Vydané faktury" },
+            Format = "FAV{YYYY}_{N:5}",
+            Reset = NumberingReset.Yearly,
+            StartNumber = 1,
+            DocumentTypes = ["invoice-issued"],
+            IsDefault = true,
+            SortOrder = 10,
+        },
+    ];
+
     /// <inheritdoc />
     public Task<IReadOnlyList<ReferenceItem>> GetTagsAsync(CancellationToken ct = default) =>
         Task.FromResult(Pick(options.Value.Tags, DefaultTags));

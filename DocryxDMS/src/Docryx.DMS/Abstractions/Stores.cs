@@ -31,6 +31,9 @@ public interface IDocumentRepository
     /// <summary>Lists headers, newest modification first; deleted documents only when asked.</summary>
     Task<IReadOnlyList<DocumentHeader>> ListAsync(DocumentQuery query, CancellationToken ct = default);
 
+    /// <summary>Returns the id of the document with the given document number, or null.</summary>
+    Task<string?> FindByNumberAsync(string documentNumber, CancellationToken ct = default);
+
     /// <summary>Counts documents (including deleted ones) directly in a folder.</summary>
     Task<long> CountInFolderAsync(string folderId, CancellationToken ct = default);
 
@@ -115,4 +118,96 @@ public interface IFolderStore
 
     /// <summary>Deletes an empty folder.</summary>
     Task DeleteAsync(string folderId, CancellationToken ct = default);
+}
+
+/// <summary>
+/// Stores the definitions of number series (Squidex schema <c>number-series</c>). Series are
+/// created and changed from the app; they are never deleted, only deactivated.
+/// </summary>
+public interface INumberSeriesStore
+{
+    /// <summary>All series, including inactive ones.</summary>
+    Task<IReadOnlyList<NumberSeries>> ListAsync(CancellationToken ct = default);
+
+    /// <summary>Creates a series and returns it with its id.</summary>
+    Task<NumberSeries> CreateAsync(NumberSeries series, CancellationToken ct = default);
+
+    /// <summary>Replaces the definition of the series with <see cref="NumberSeries.Id"/>.</summary>
+    Task UpdateAsync(NumberSeries series, CancellationToken ct = default);
+}
+
+/// <summary>
+/// Counters of number series. Allocation must be atomic: two concurrent callers never get the
+/// same value for the same series and period.
+/// </summary>
+public interface INumberCounterStore
+{
+    /// <summary>
+    /// Allocates the next value of the counter (<paramref name="series"/>, <paramref name="period"/>):
+    /// <c>max(last, startNumber - 1) + 1</c>. A new counter starts at <paramref name="startNumber"/>.
+    /// </summary>
+    Task<long> NextAsync(string series, string period, long startNumber, CancellationToken ct = default);
+
+    /// <summary>The last allocated value of the counter, or null if it has not been used yet.</summary>
+    Task<long?> GetLastAsync(string series, string period, CancellationToken ct = default);
+}
+
+/// <summary>Raised when a document that already has a number is to be numbered again.</summary>
+public sealed class DocumentAlreadyNumberedException(string documentId, string number)
+    : InvalidOperationException($"Document '{documentId}' already has the number '{number}'.")
+{
+    /// <summary>The existing number.</summary>
+    public string Number { get; } = number;
+}
+
+/// <summary>Raised when a newly formatted number is already used by another document.</summary>
+public sealed class DocumentNumberTakenException(string number, string documentId)
+    : InvalidOperationException($"Document number '{number}' is already used by document '{documentId}'.")
+{
+    /// <summary>The duplicate number.</summary>
+    public string Number { get; } = number;
+}
+
+/// <summary>What is wrong with a number series definition.</summary>
+public enum InvalidNumberSeriesReason
+{
+    /// <summary>The code is empty, too long or has other characters than letters, digits, '-' and '_'.</summary>
+    Code,
+
+    /// <summary>Another series has the code.</summary>
+    CodeTaken,
+
+    /// <summary>No name was given.</summary>
+    Name,
+
+    /// <summary>The start number is below 1.</summary>
+    StartNumber,
+
+    /// <summary>No document type was given.</summary>
+    DocumentTypes,
+}
+
+/// <summary>Raised when a number series definition is not valid.</summary>
+public sealed class InvalidNumberSeriesException(InvalidNumberSeriesReason reason, string code)
+    : ArgumentException($"Number series '{code}' is not valid: {reason}.")
+{
+    /// <summary>What is wrong.</summary>
+    public InvalidNumberSeriesReason Reason { get; } = reason;
+
+    /// <summary>Code of the series.</summary>
+    public string Code { get; } = code;
+}
+
+/// <summary>Raised when a document type would get two active default series.</summary>
+public sealed class NumberSeriesDefaultConflictException(string code, string otherCode, string documentType)
+    : InvalidOperationException($"Document type '{documentType}' already has the default number series '{otherCode}'.")
+{
+    /// <summary>The series being saved.</summary>
+    public string Code { get; } = code;
+
+    /// <summary>The series that already is the default.</summary>
+    public string OtherCode { get; } = otherCode;
+
+    /// <summary>The shared document type.</summary>
+    public string DocumentType { get; } = documentType;
 }

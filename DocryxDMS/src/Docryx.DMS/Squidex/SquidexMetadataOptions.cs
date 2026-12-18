@@ -27,6 +27,9 @@ public sealed class SquidexMetadataOptions
     /// <summary>Schema with the folder tree.</summary>
     public string FoldersSchema { get; set; } = "folders";
 
+    /// <summary>Schema with the number series (evidenční řady).</summary>
+    public string NumberSeriesSchema { get; set; } = "number-series";
+
     /// <summary>Schema with the fixed list of document types (localized names).</summary>
     public string DocumentTypesSchema { get; set; } = "document-types";
 

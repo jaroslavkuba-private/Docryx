@@ -87,6 +87,30 @@ public class LocalizationTests
     }
 
     [Fact]
+    public void Squidex_number_series_seed_matches_the_built_in_starter_series()
+    {
+        using var seed = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoRoot(), "DocryxDMS", "squidex", "number-series.seed.json")));
+        var jobs = seed.RootElement.GetProperty("jobs").EnumerateArray().Select(j => j.GetProperty("data")).ToList();
+
+        Assert.Equal(ConfiguredReferenceDataProvider.DefaultNumberSeries.Count, jobs.Count);
+        foreach (var (series, data) in ConfiguredReferenceDataProvider.DefaultNumberSeries.Zip(jobs))
+        {
+            string Iv(string name) => data.GetProperty(name).GetProperty("iv").ToString();
+            Assert.Equal(series.Code, Iv("code"));
+            Assert.Equal(series.Name["en"], data.GetProperty("name").GetProperty("en").GetString());
+            Assert.Equal(series.Name["cs"], data.GetProperty("name").GetProperty("cs").GetString());
+            Assert.Equal(series.Format, Iv("format"));
+            Assert.Equal(series.Reset.ToString(), Iv("reset"));
+            Assert.Equal(series.StartNumber, data.GetProperty("startNumber").GetProperty("iv").GetInt64());
+            Assert.Equal(series.DocumentTypes, data.GetProperty("documentTypes").GetProperty("iv").EnumerateArray().Select(e => e.GetString()));
+            Assert.Equal(series.IsDefault, data.GetProperty("isDefault").GetProperty("iv").GetBoolean());
+            Assert.Equal(series.SortOrder, data.GetProperty("sortOrder").GetProperty("iv").GetInt32());
+            NumberFormat.Validate(series.Format, series.Reset);
+            Assert.All(series.DocumentTypes, t => Assert.Contains(ConfiguredReferenceDataProvider.DefaultDocumentTypes, d => d.Code == t));
+        }
+    }
+
+    [Fact]
     public void Squidex_dictionary_schemas_match_the_built_in_dictionaries()
     {
         var types = new Dictionary<string, MetadataFieldType>

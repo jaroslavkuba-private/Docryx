@@ -47,6 +47,8 @@ public sealed class MongoDocumentRepository(MongoContext context) : IDocumentRep
             .Set(d => d.IsDeleted, version.IsDeleted)
             .Set(d => d.FolderId, version.FolderId)
             .Set(d => d.Tags, version.Tags)
+            .Set(d => d.DocumentNumber, version.DocumentNumber)
+            .Set(d => d.NumberSeries, version.NumberSeries)
             .Set(d => d.ModifiedAt, version.CreatedAt)
             .Set(d => d.ModifiedBy, version.CreatedBy);
 
@@ -84,6 +86,10 @@ public sealed class MongoDocumentRepository(MongoContext context) : IDocumentRep
             .Limit(query.Take)
             .ToListAsync(ct);
     }
+
+    /// <inheritdoc />
+    public async Task<string?> FindByNumberAsync(string documentNumber, CancellationToken ct = default) =>
+        await context.Documents.Find(d => d.DocumentNumber == documentNumber).Project(d => d.Id).FirstOrDefaultAsync(ct);
 
     /// <inheritdoc />
     public async Task<long> CountInFolderAsync(string folderId, CancellationToken ct = default) =>

@@ -23,7 +23,7 @@ public class DocumentServiceTests
     public DocumentServiceTests()
     {
         var options = Options.Create(new DmsOptions { MaxContentBytes = 1024 });
-        sut = new DocumentService(documents, contents, metadata, new ConfiguredReferenceDataProvider(options), new ConfiguredDataDictionaryProvider(options), folders, new AccessControl(), options);
+        sut = new DocumentService(documents, contents, metadata, new ConfiguredReferenceDataProvider(options), new ConfiguredDataDictionaryProvider(options), folders, new InMemoryNumberSeriesStore(), new InMemoryNumberCounterStore(), new AccessControl(), options);
     }
 
     private static ContentUpload Text(string text) => ContentUpload.FromBytes("note.txt", "text/plain", Encoding.UTF8.GetBytes(text));
@@ -141,7 +141,7 @@ public class DocumentServiceTests
         var inactive = ReferenceItem.Create("old", 1, "Old", "Starý");
         inactive.IsActive = false;
         var options = Options.Create(new DmsOptions { DocumentTypes = [inactive, ReferenceItem.Create("new", 2, "New", "Nový")] });
-        var service = new DocumentService(documents, contents, metadata, new ConfiguredReferenceDataProvider(options), new ConfiguredDataDictionaryProvider(options), folders, new AccessControl(), options);
+        var service = new DocumentService(documents, contents, metadata, new ConfiguredReferenceDataProvider(options), new ConfiguredDataDictionaryProvider(options), folders, new InMemoryNumberSeriesStore(), new InMemoryNumberCounterStore(), new AccessControl(), options);
 
         var types = await service.GetDocumentTypesAsync(ct);
         Assert.Equal(["new"], types.Active.Select(t => t.Code));

@@ -8,9 +8,11 @@
     - an existing schema is synchronized: new fields are added, existing fields and their data
       are kept (nothing is deleted or recreated);
     - starter document types and metadata fields are upserted by their code, so existing
-      entries are updated and nothing is duplicated.
+      entries are updated and nothing is duplicated;
+    - the starter number series are imported only while the number-series schema is empty, because
+      series are managed from the app afterwards and must not be overwritten.
 
-    Imported schemas: document-metadata, document-types, metadata-fields, tags, folders and every data
+    Imported schemas: document-metadata, document-types, metadata-fields, tags, folders, number-series and every data
     dictionary in DocryxDMS/squidex/dictionaries (dms-invoices, dms-contracts, ...).
 
     The client needs the Squidex role Developer or Owner (it changes schemas).
@@ -49,7 +51,8 @@ $files = @(
     (Join-Path $root "document-types.schema.json"),
     (Join-Path $root "metadata-fields.schema.json"),
     (Join-Path $root "tags.schema.json"),
-    (Join-Path $root "folders.schema.json")
+    (Join-Path $root "folders.schema.json"),
+    (Join-Path $root "number-series.schema.json")
 ) + @(Get-ChildItem (Join-Path $root "dictionaries\*.schema.json") | ForEach-Object FullName)
 
 $existing = @((Invoke-RestMethod "$Url/api/apps/$App/schemas" -Headers $headers).items | ForEach-Object name)
@@ -72,7 +75,12 @@ foreach ($file in $files) {
     }
 }
 
-foreach ($list in "document-types", "metadata-fields", "tags") {
+$lists = @("document-types", "metadata-fields", "tags")
+$series = Invoke-RestMethod "$Url/api/content/$App/number-series?`$top=1" -Headers ($headers + @{ "X-Unpublished" = "1" })
+if ($series.total -eq 0) { $lists += "number-series" }
+else { Write-Host "Number series already exist; starter series skipped." }
+
+foreach ($list in $lists) {
     $json = Get-Content (Join-Path $root "$list.seed.json") -Raw -Encoding UTF8
     # The bulk API answers 200 even when single jobs fail, so check every result.
     $results = Invoke-RestMethod -Method Post "$Url/api/content/$App/$list/bulk" -Headers $headers `

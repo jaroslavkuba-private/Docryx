@@ -39,7 +39,7 @@ public sealed class MetadataEntry
 
     /// <summary>
     /// Names of the fields changed compared to the previous entry: <c>title</c>, <c>documentType</c>,
-    /// <c>content</c>, <c>isDeleted</c> and <c>values.&lt;key&gt;</c> for metadata values.
+    /// <c>content</c>, <c>isDeleted</c>, <c>documentNumber</c> and <c>values.&lt;key&gt;</c> for metadata values.
     /// </summary>
     public required IReadOnlyList<string> ChangedFields { get; init; }
 
@@ -65,6 +65,15 @@ public sealed class MetadataEntry
 
     /// <summary>Tag codes (Squidex <c>tags</c> schema), sorted.</summary>
     public IReadOnlyList<string> Tags { get; init; } = [];
+
+    /// <summary>
+    /// Document number issued from a number series, or null. Once issued it never changes and is
+    /// copied into every later entry.
+    /// </summary>
+    public string? DocumentNumber { get; init; }
+
+    /// <summary>Code of the number series (Squidex <c>number-series</c>) the number comes from.</summary>
+    public string? NumberSeries { get; init; }
 
     // --- base audit fields, common to all document types ------------------------------
 

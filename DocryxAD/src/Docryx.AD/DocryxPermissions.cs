@@ -20,7 +20,10 @@ public static class DocryxPermissions
     /// <summary>Read raw document content (direct content access).</summary>
     public const string ContentRead = "content.read";
 
+    /// <summary>Create and change number series (evidenční řady) and their numbering rules.</summary>
+    public const string NumberSeriesManage = "number-series.manage";
+
     /// <summary>All permissions known to Docryx.</summary>
     public static IReadOnlySet<string> All { get; } =
-        new HashSet<string>([DocumentsRead, DocumentsWrite, DocumentsDelete, MetadataWrite, ContentRead], StringComparer.Ordinal);
+        new HashSet<string>([DocumentsRead, DocumentsWrite, DocumentsDelete, MetadataWrite, ContentRead, NumberSeriesManage], StringComparer.Ordinal);
 }
