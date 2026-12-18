@@ -49,6 +49,7 @@ public sealed class MongoDocumentRepository(MongoContext context) : IDocumentRep
             .Set(d => d.Tags, version.Tags)
             .Set(d => d.DocumentNumber, version.DocumentNumber)
             .Set(d => d.NumberSeries, version.NumberSeries)
+            .Set(d => d.Access, version.Access)
             .Set(d => d.ModifiedAt, version.CreatedAt)
             .Set(d => d.ModifiedBy, version.CreatedBy);
 

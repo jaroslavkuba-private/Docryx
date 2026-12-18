@@ -407,4 +407,40 @@
   <data name="Error_NumberTaken" xml:space="preserve">
     <value>The number {0} is already used by another document. Check the format and start number of the series.</value>
   </data>
+  <data name="Access_Header" xml:space="preserve">
+    <value>Rights</value>
+  </data>
+  <data name="Access_User" xml:space="preserve">
+    <value>User</value>
+  </data>
+  <data name="Access_Role" xml:space="preserve">
+    <value>Role</value>
+  </data>
+  <data name="Access_Principal" xml:space="preserve">
+    <value>User (client) or role code</value>
+  </data>
+  <data name="Access_Add" xml:space="preserve">
+    <value>Add right</value>
+  </data>
+  <data name="Access_Remove" xml:space="preserve">
+    <value>✕</value>
+  </data>
+  <data name="Level_None" xml:space="preserve">
+    <value>none</value>
+  </data>
+  <data name="Level_Read" xml:space="preserve">
+    <value>read</value>
+  </data>
+  <data name="Level_Edit" xml:space="preserve">
+    <value>edit</value>
+  </data>
+  <data name="Level_Delete" xml:space="preserve">
+    <value>delete</value>
+  </data>
+  <data name="Base_YourAccess" xml:space="preserve">
+    <value>Your rights</value>
+  </data>
+  <data name="Error_UnknownRole" xml:space="preserve">
+    <value>Role {0} does not exist (Squidex schema access-roles).</value>
+  </data>
 </root>

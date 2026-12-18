@@ -406,4 +406,40 @@
   <data name="Error_NumberTaken" xml:space="preserve">
     <value>Číslo {0} už má jiný dokument. Zkontrolujte formát a počáteční číslo řady.</value>
   </data>
+  <data name="Access_Header" xml:space="preserve">
+    <value>Oprávnění</value>
+  </data>
+  <data name="Access_User" xml:space="preserve">
+    <value>Uživatel</value>
+  </data>
+  <data name="Access_Role" xml:space="preserve">
+    <value>Role</value>
+  </data>
+  <data name="Access_Principal" xml:space="preserve">
+    <value>Uživatel (klient) nebo kód role</value>
+  </data>
+  <data name="Access_Add" xml:space="preserve">
+    <value>Přidat oprávnění</value>
+  </data>
+  <data name="Access_Remove" xml:space="preserve">
+    <value>✕</value>
+  </data>
+  <data name="Level_None" xml:space="preserve">
+    <value>žádné</value>
+  </data>
+  <data name="Level_Read" xml:space="preserve">
+    <value>číst</value>
+  </data>
+  <data name="Level_Edit" xml:space="preserve">
+    <value>upravit</value>
+  </data>
+  <data name="Level_Delete" xml:space="preserve">
+    <value>smazat</value>
+  </data>
+  <data name="Base_YourAccess" xml:space="preserve">
+    <value>Vaše oprávnění</value>
+  </data>
+  <data name="Error_UnknownRole" xml:space="preserve">
+    <value>Role {0} neexistuje (schéma access-roles ve Squidexu).</value>
+  </data>
 </root>

@@ -1,0 +1,79 @@
+{
+  "name": "access-roles",
+  "type": "Default",
+  "isPublished": true,
+  "properties": {
+    "label": "Access roles",
+    "hints": "Docryx roles: rights per document type. Level: none, read, edit, delete. Document type * = all types without their own rule."
+  },
+  "fields": [
+    {
+      "name": "code",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Code",
+        "isRequired": true,
+        "isUnique": true
+      }
+    },
+    {
+      "name": "name",
+      "partitioning": "language",
+      "properties": {
+        "fieldType": "String",
+        "label": "Name",
+        "hints": "Localized."
+      }
+    },
+    {
+      "name": "isActive",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Boolean",
+        "label": "Active",
+        "defaultValue": true,
+        "editor": "Toggle"
+      }
+    },
+    {
+      "name": "rules",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Array",
+        "label": "Rules"
+      },
+      "nested": [
+        {
+          "name": "documentType",
+          "properties": {
+            "fieldType": "String",
+            "label": "Document type",
+            "hints": "Code from document-types, or *.",
+            "isRequired": true
+          }
+        },
+        {
+          "name": "level",
+          "properties": {
+            "fieldType": "String",
+            "label": "Level",
+            "isRequired": true,
+            "allowedValues": [
+              "none",
+              "read",
+              "edit",
+              "delete"
+            ],
+            "editor": "Dropdown"
+          }
+        }
+      ]
+    }
+  ],
+  "fieldsInLists": [
+    "code",
+    "name",
+    "isActive"
+  ]
+}

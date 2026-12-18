@@ -1,4 +1,5 @@
 using Docryx.AD;
+using Docryx.AD.Access;
 using Docryx.DMS.Abstractions;
 using Docryx.DMS.Model;
 using Microsoft.Extensions.Options;
@@ -24,6 +25,7 @@ public sealed class DocumentService(
     INumberSeriesStore numberSeries,
     INumberCounterStore numberCounters,
     IAccessControl access,
+    IAccessPolicyProvider policy,
     IOptions<DmsOptions> options,
     TimeProvider? clock = null)
 {
@@ -59,10 +61,16 @@ public sealed class DocumentService(
     /// <summary>Creates a document together with version 1.</summary>
     public async Task<DocumentHeader> CreateAsync(DocryxUser user, NewDocument request, CancellationToken ct = default)
     {
-        access.Demand(user, DocryxPermissions.DocumentsWrite);
         ArgumentNullException.ThrowIfNull(request);
         ArgumentException.ThrowIfNullOrWhiteSpace(request.Title);
         var documentType = (await GetDocumentTypesAsync(ct)).RequireActive(request.DocumentType);
+        var typeLevel = await LevelAsync(user, documentType.Code, [], ct);
+        DocumentAccess.Demand(user, typeLevel, AccessLevel.Edit, $"document type '{documentType.Code}'");
+        var rights = await NormalizeAccessAsync(request.Access, ct);
+        if (rights.Count > 0)
+        {
+            DocumentAccess.Demand(user, typeLevel, AccessLevel.Delete, $"rights of document type '{documentType.Code}'");
+        }
 
         var dictionary = await LoadDictionaryAsync(DictionaryName(documentType.DataDictionary), ct);
         var folderId = await RequireFolderAsync(request.FolderId, ct);
@@ -107,10 +115,15 @@ public sealed class DocumentService(
             changed.Add("tags");
         }
 
+        if (rights.Count > 0)
+        {
+            changed.Add("access");
+        }
+
         changed.AddRange(values.Keys.Order(StringComparer.Ordinal).Select(k => ValuePrefix + k));
 
         await CommitAsync(user, header.Id, dictionary.Name, previous: null, DocumentAction.Created, request.Comment, changed,
-            header.Title, header.DocumentType, content, values, folderId, tags, isDeleted: false, ct, issued);
+            header.Title, header.DocumentType, content, values, folderId, tags, rights, isDeleted: false, ct, issued);
         return await RequireAsync(header.Id, ct);
     }
 
@@ -118,12 +131,12 @@ public sealed class DocumentService(
     public async Task<DocumentVersion> AddContentAsync(
         DocryxUser user, string documentId, ContentUpload content, string? comment = null, CancellationToken ct = default)
     {
-        access.Demand(user, DocryxPermissions.DocumentsWrite);
+        await RequireLevelAsync(user, documentId, AccessLevel.Edit, ct);
         var (dictionaryName, current) = await RequireCurrentAsync(documentId, mustBeActive: true, ct);
         var stored = await StoreContentAsync(user, documentId, content, ct);
 
         return await CommitAsync(user, documentId, dictionaryName, current, DocumentAction.ContentAdded, comment, ["content"],
-            current.Title, current.DocumentType, stored, current.Values, current.FolderId, current.Tags, isDeleted: false, ct);
+            current.Title, current.DocumentType, stored, current.Values, current.FolderId, current.Tags, current.Access, isDeleted: false, ct);
     }
 
     /// <summary>
@@ -133,8 +146,8 @@ public sealed class DocumentService(
     public async Task<DocumentVersion> AddMetadataAsync(
         DocryxUser user, string documentId, MetadataChange change, string? comment = null, CancellationToken ct = default)
     {
-        access.Demand(user, DocryxPermissions.MetadataWrite);
         ArgumentNullException.ThrowIfNull(change);
+        var level = (await RequireLevelAsync(user, documentId, AccessLevel.Edit, ct)).Level;
         var (dictionaryName, current) = await RequireCurrentAsync(documentId, mustBeActive: true, ct);
 
         var changed = new List<string>();
@@ -159,6 +172,8 @@ public sealed class DocumentService(
                         $"but the document is stored in '{dictionaryName}'.", nameof(change));
                 }
 
+                // The user must be allowed to edit documents of the new type as well.
+                DocumentAccess.Demand(user, await LevelAsync(user, type.Code, current.Access, ct), AccessLevel.Edit, $"document type '{type.Code}'");
                 documentType = type.Code;
                 changed.Add("documentType");
             }
@@ -192,13 +207,25 @@ public sealed class DocumentService(
             }
         }
 
+        var rights = current.Access;
+        if (change.Access is not null)
+        {
+            var newRights = await NormalizeAccessAsync(change.Access, ct);
+            if (!newRights.SequenceEqual(current.Access))
+            {
+                DocumentAccess.Demand(user, level, AccessLevel.Delete, $"rights of document '{documentId}'");
+                rights = newRights;
+                changed.Add("access");
+            }
+        }
+
         if (changed.Count == 0)
         {
             throw new ArgumentException("The change does not modify anything.", nameof(change));
         }
 
         return await CommitAsync(user, documentId, dictionaryName, current, DocumentAction.MetadataChanged, comment, changed,
-            title, documentType, current.Content, values, folderId, tags, isDeleted: false, ct);
+            title, documentType, current.Content, values, folderId, tags, rights, isDeleted: false, ct);
     }
 
     /// <summary>
@@ -207,19 +234,19 @@ public sealed class DocumentService(
     /// </summary>
     public async Task<DocumentVersion> DeleteAsync(DocryxUser user, string documentId, string reason, CancellationToken ct = default)
     {
-        access.Demand(user, DocryxPermissions.DocumentsDelete);
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        await RequireLevelAsync(user, documentId, AccessLevel.Delete, ct);
         var (dictionaryName, current) = await RequireCurrentAsync(documentId, mustBeActive: true, ct);
 
         return await CommitAsync(user, documentId, dictionaryName, current, DocumentAction.Deleted, reason, ["isDeleted"],
-            current.Title, current.DocumentType, current.Content, current.Values, current.FolderId, current.Tags, isDeleted: true, ct);
+            current.Title, current.DocumentType, current.Content, current.Values, current.FolderId, current.Tags, current.Access, isDeleted: true, ct);
     }
 
     /// <summary>Restores a deleted document (again recorded as a new metadata entry).</summary>
     public async Task<DocumentVersion> RestoreAsync(DocryxUser user, string documentId, string reason, CancellationToken ct = default)
     {
-        access.Demand(user, DocryxPermissions.DocumentsDelete);
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        await RequireLevelAsync(user, documentId, AccessLevel.Delete, ct);
         var (dictionaryName, current) = await RequireCurrentAsync(documentId, mustBeActive: false, ct);
         if (!current.IsDeleted)
         {
@@ -227,7 +254,7 @@ public sealed class DocumentService(
         }
 
         return await CommitAsync(user, documentId, dictionaryName, current, DocumentAction.Restored, reason, ["isDeleted"],
-            current.Title, current.DocumentType, current.Content, current.Values, current.FolderId, current.Tags, isDeleted: false, ct);
+            current.Title, current.DocumentType, current.Content, current.Values, current.FolderId, current.Tags, current.Access, isDeleted: false, ct);
     }
 
     /// <summary>
@@ -236,10 +263,9 @@ public sealed class DocumentService(
     /// </summary>
     public async Task<VerificationResult> VerifyAsync(DocryxUser user, string documentId, bool verifyContent = true, CancellationToken ct = default)
     {
-        access.Demand(user, DocryxPermissions.DocumentsRead);
+        var (header, _) = await RequireLevelAsync(user, documentId, AccessLevel.Read, ct);
         var problems = new List<string>();
         var checkedContent = new HashSet<string>(StringComparer.Ordinal);
-        var header = await RequireAsync(documentId, ct);
 
         foreach (var version in await documents.GetVersionsAsync(documentId, ct))
         {
@@ -275,17 +301,41 @@ public sealed class DocumentService(
     }
 
     /// <summary>Loads a document header or returns null.</summary>
-    public Task<DocumentHeader?> GetAsync(DocryxUser user, string documentId, CancellationToken ct = default)
+    public async Task<DocumentHeader?> GetAsync(DocryxUser user, string documentId, CancellationToken ct = default)
     {
-        access.Demand(user, DocryxPermissions.DocumentsRead);
-        return documents.GetAsync(documentId, ct);
+        if (await documents.GetAsync(documentId, ct) is not { } header)
+        {
+            return null;
+        }
+
+        DocumentAccess.Demand(user, await LevelAsync(user, header.DocumentType, header.Access, ct), AccessLevel.Read, $"document '{documentId}'");
+        return header;
     }
 
-    /// <summary>Lists documents, most recently modified first, filtered by folder, tag and deleted state.</summary>
-    public Task<IReadOnlyList<DocumentHeader>> ListAsync(DocryxUser user, DocumentQuery? query = null, CancellationToken ct = default)
+    /// <summary>The access level of the user to a document (for enabling actions in a UI).</summary>
+    public async Task<AccessLevel> GetAccessLevelAsync(DocryxUser user, string documentId, CancellationToken ct = default)
     {
-        access.Demand(user, DocryxPermissions.DocumentsRead);
-        return documents.ListAsync(query ?? new DocumentQuery(), ct);
+        var header = await RequireAsync(documentId, ct);
+        return await LevelAsync(user, header.DocumentType, header.Access, ct);
+    }
+
+    /// <summary>All Docryx roles (for choosing a role in document rights).</summary>
+    public Task<IReadOnlyList<AccessRole>> GetAccessRolesAsync(CancellationToken ct = default) => policy.GetRolesAsync(ct);
+
+    /// <summary>Lists documents, most recently modified first, filtered by folder, tag and deleted state.</summary>
+    public async Task<IReadOnlyList<DocumentHeader>> ListAsync(DocryxUser user, DocumentQuery? query = null, CancellationToken ct = default)
+    {
+        // Documents the user may not read are left out (a page can therefore hold fewer items than requested).
+        var result = new List<DocumentHeader>();
+        foreach (var header in await documents.ListAsync(query ?? new DocumentQuery(), ct))
+        {
+            if (await LevelAsync(user, header.DocumentType, header.Access, ct) >= AccessLevel.Read)
+            {
+                result.Add(header);
+            }
+        }
+
+        return result;
     }
 
     // --- number series (evidenční řady) -----------------------------------------------------
@@ -372,7 +422,7 @@ public sealed class DocumentService(
     public async Task<DocumentVersion> AssignNumberAsync(
         DocryxUser user, string documentId, string? seriesCode = null, string? comment = null, CancellationToken ct = default)
     {
-        access.Demand(user, DocryxPermissions.MetadataWrite);
+        await RequireLevelAsync(user, documentId, AccessLevel.Edit, ct);
         var (dictionaryName, current) = await RequireCurrentAsync(documentId, mustBeActive: true, ct);
         if (current.DocumentNumber is not null)
         {
@@ -384,7 +434,7 @@ public sealed class DocumentService(
         var issued = await IssueNumberAsync(series, ct);
 
         return await CommitAsync(user, documentId, dictionaryName, current, DocumentAction.MetadataChanged, comment, ["documentNumber"],
-            current.Title, current.DocumentType, current.Content, current.Values, current.FolderId, current.Tags, isDeleted: false, ct, issued);
+            current.Title, current.DocumentType, current.Content, current.Values, current.FolderId, current.Tags, current.Access, isDeleted: false, ct, issued);
     }
 
     private static List<NumberSeries> Ordered(IEnumerable<NumberSeries> series) =>
@@ -608,17 +658,16 @@ public sealed class DocumentService(
     }
 
     /// <summary>Returns the full version series of a document in ascending order.</summary>
-    public Task<IReadOnlyList<DocumentVersion>> GetVersionsAsync(DocryxUser user, string documentId, CancellationToken ct = default)
+    public async Task<IReadOnlyList<DocumentVersion>> GetVersionsAsync(DocryxUser user, string documentId, CancellationToken ct = default)
     {
-        access.Demand(user, DocryxPermissions.DocumentsRead);
-        return documents.GetVersionsAsync(documentId, ct);
+        await RequireLevelAsync(user, documentId, AccessLevel.Read, ct);
+        return await documents.GetVersionsAsync(documentId, ct);
     }
 
     /// <summary>Returns a metadata entry of a document: the current one, or the one with <paramref name="metadataId"/>.</summary>
     public async Task<MetadataEntry?> GetMetadataAsync(DocryxUser user, string documentId, string? metadataId = null, CancellationToken ct = default)
     {
-        access.Demand(user, DocryxPermissions.DocumentsRead);
-        var header = await RequireAsync(documentId, ct);
+        var (header, _) = await RequireLevelAsync(user, documentId, AccessLevel.Read, ct);
         var id = metadataId ?? header.CurrentMetadataId;
         return id is null ? null : await metadata.GetAsync(DictionaryName(header.DataDictionary), id, ct);
     }
@@ -626,8 +675,7 @@ public sealed class DocumentService(
     /// <summary>Returns all metadata entries of a document, oldest first.</summary>
     public async Task<IReadOnlyList<MetadataEntry>> GetMetadataHistoryAsync(DocryxUser user, string documentId, CancellationToken ct = default)
     {
-        access.Demand(user, DocryxPermissions.DocumentsRead);
-        var header = await RequireAsync(documentId, ct);
+        var (header, _) = await RequireLevelAsync(user, documentId, AccessLevel.Read, ct);
         return await metadata.GetHistoryAsync(DictionaryName(header.DataDictionary), documentId, ct);
     }
 
@@ -635,40 +683,34 @@ public sealed class DocumentService(
     /// Direct content access by content id, without going through the document header.
     /// </summary>
     /// <remarks>Loads all bytes into memory; prefer <see cref="OpenContentAsync"/> for large files.</remarks>
-    public Task<DocumentContent?> GetContentAsync(DocryxUser user, string contentId, CancellationToken ct = default)
+    public async Task<DocumentContent?> GetContentAsync(DocryxUser user, string contentId, CancellationToken ct = default)
     {
-        access.Demand(user, DocryxPermissions.ContentRead);
-        return LoadContentAsync(contentId, ct);
+        return await RequireContentAccessAsync(user, contentId, ct) is null ? null : await LoadContentAsync(contentId, ct);
     }
 
     /// <summary>
     /// Direct streaming access by content id. The caller must dispose the returned value.
     /// </summary>
-    public Task<ContentStream?> OpenContentAsync(DocryxUser user, string contentId, CancellationToken ct = default)
+    public async Task<ContentStream?> OpenContentAsync(DocryxUser user, string contentId, CancellationToken ct = default)
     {
-        access.Demand(user, DocryxPermissions.ContentRead);
-        return OpenAsync(contentId, ct);
+        return await RequireContentAccessAsync(user, contentId, ct) is null ? null : await OpenAsync(contentId, ct);
     }
 
     /// <summary>Returns the description of a content (name, type, size, hash) without its bytes.</summary>
-    public Task<ContentInfo?> GetContentInfoAsync(DocryxUser user, string contentId, CancellationToken ct = default)
-    {
-        access.Demand(user, DocryxPermissions.ContentRead);
-        return contents.GetInfoAsync(contentId, ct);
-    }
+    public Task<ContentInfo?> GetContentInfoAsync(DocryxUser user, string contentId, CancellationToken ct = default) =>
+        RequireContentAccessAsync(user, contentId, ct);
 
     /// <summary>Returns the content of the current version of a document.</summary>
     public async Task<DocumentContent?> GetCurrentContentAsync(DocryxUser user, string documentId, CancellationToken ct = default)
     {
-        access.Demand(user, DocryxPermissions.ContentRead);
-        var header = await RequireAsync(documentId, ct);
+        var (header, _) = await RequireLevelAsync(user, documentId, AccessLevel.Read, ct);
         return header.CurrentContentId is null ? null : await LoadContentAsync(header.CurrentContentId, ct);
     }
 
     /// <summary>Returns the content of a specific version of a document.</summary>
     public async Task<DocumentContent?> GetVersionContentAsync(DocryxUser user, string documentId, long number, CancellationToken ct = default)
     {
-        access.Demand(user, DocryxPermissions.ContentRead);
+        await RequireLevelAsync(user, documentId, AccessLevel.Read, ct);
         var version = await documents.GetVersionAsync(documentId, number, ct);
         return version is null ? null : await LoadContentAsync(version.ContentId, ct);
     }
@@ -754,6 +796,7 @@ public sealed class DocumentService(
         IReadOnlyDictionary<string, string> values,
         string? folderId,
         IReadOnlyList<string> tags,
+        IReadOnlyList<AccessEntry> rights,
         bool isDeleted,
         CancellationToken ct,
         IssuedNumber? issued = null)
@@ -791,6 +834,7 @@ public sealed class DocumentService(
             // A document number never changes once issued: every later entry carries it over.
             DocumentNumber = issued?.Number ?? previous?.DocumentNumber,
             NumberSeries = issued?.Series ?? previous?.NumberSeries,
+            Access = rights,
             CreatedAt = previous?.CreatedAt ?? occurredAt,
             CreatedBy = previous?.CreatedBy ?? user.DisplayName,
             ModifiedAt = edits || previous is null ? occurredAt : previous.ModifiedAt,
@@ -820,6 +864,7 @@ public sealed class DocumentService(
             Tags = tags,
             DocumentNumber = entry.DocumentNumber,
             NumberSeries = entry.NumberSeries,
+            Access = rights,
             Comment = entry.Reason,
             CreatedAt = occurredAt,
             CreatedBy = user.Id,
@@ -850,6 +895,7 @@ public sealed class DocumentService(
         Tags = e.Tags,
         DocumentNumber = e.DocumentNumber,
         NumberSeries = e.NumberSeries,
+        Access = e.Access,
         CreatedAt = e.CreatedAt,
         CreatedBy = e.CreatedBy,
         ModifiedAt = e.ModifiedAt,
@@ -931,6 +977,64 @@ public sealed class DocumentService(
                 changed?.Add(ValuePrefix + key);
             }
         }
+    }
+
+    /// <summary>Content is readable when its document is readable; returns the content info or null.</summary>
+    private async Task<ContentInfo?> RequireContentAccessAsync(DocryxUser user, string contentId, CancellationToken ct)
+    {
+        if (await contents.GetInfoAsync(contentId, ct) is not { } info)
+        {
+            return null;
+        }
+
+        await RequireLevelAsync(user, info.DocumentId, AccessLevel.Read, ct);
+        return info;
+    }
+
+    private async Task<AccessLevel> LevelAsync(DocryxUser user, string documentType, IReadOnlyList<AccessEntry> rights, CancellationToken ct)
+    {
+        if (user.Has(DocryxPermissions.AccessManage))
+        {
+            return AccessLevel.Delete;
+        }
+
+        var userRoles = await policy.GetUserRolesAsync(user.Id, ct);
+        var roles = userRoles.Count == 0 ? [] : await policy.GetRolesAsync(ct);
+        return DocumentAccess.Evaluate(user, userRoles, roles, documentType, rights);
+    }
+
+    private async Task<(DocumentHeader Header, AccessLevel Level)> RequireLevelAsync(
+        DocryxUser user, string documentId, AccessLevel required, CancellationToken ct)
+    {
+        var header = await RequireAsync(documentId, ct);
+        var level = await LevelAsync(user, header.DocumentType, header.Access, ct);
+        DocumentAccess.Demand(user, level, required, $"document '{documentId}'");
+        return (header, level);
+    }
+
+    /// <summary>
+    /// Validates document rights: principals must be set, roles must exist. Returns them deduplicated
+    /// (last entry for the same principal wins) and sorted, so equal sets compare equal.
+    /// </summary>
+    private async Task<IReadOnlyList<AccessEntry>> NormalizeAccessAsync(IEnumerable<AccessEntry>? input, CancellationToken ct)
+    {
+        var result = new Dictionary<(PrincipalKind, string), AccessEntry>();
+        IReadOnlyList<AccessRole>? roles = null;
+        foreach (var entry in input ?? [])
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(entry.Principal);
+            var principal = entry.Principal.Trim();
+            if (entry.Kind == PrincipalKind.Role)
+            {
+                roles ??= await policy.GetRolesAsync(ct);
+                principal = roles.FirstOrDefault(r => string.Equals(r.Code, principal, StringComparison.OrdinalIgnoreCase))?.Code
+                    ?? throw new UnknownReferenceException("access-roles", principal, roles.Select(r => r.Code));
+            }
+
+            result[(entry.Kind, principal.ToLowerInvariant())] = entry with { Principal = principal };
+        }
+
+        return result.Values.OrderBy(e => e.Kind).ThenBy(e => e.Principal, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     private async Task<DocumentHeader> RequireAsync(string documentId, CancellationToken ct) =>

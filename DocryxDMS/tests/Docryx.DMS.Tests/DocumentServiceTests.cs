@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Docryx.AD;
+using Docryx.AD.Access;
 using Docryx.DMS.Abstractions;
 using Docryx.DMS.InMemory;
 using Docryx.DMS.Model;
@@ -14,6 +15,22 @@ public class DocumentServiceTests
     private static readonly DocryxUser Owner = new("docryx:owner", "owner", "Owner", RoleMapping.SquidexDefaults().Resolve("Owner"));
     private static readonly DocryxUser Reader = new("docryx:reader", "reader", "Reader", RoleMapping.SquidexDefaults().Resolve("Reader"));
 
+    // Docryx roles: "accounting" edits invoices and reads everything else; "hr" deletes HR documents only.
+    private static readonly StaticAccessPolicyProvider Policy = new(
+        [
+            new AccessRole
+            {
+                Code = "accounting",
+                Rules = [new AccessRule("invoice-received", AccessLevel.Edit), new AccessRule(AccessRule.AnyType, AccessLevel.Read)],
+            },
+            new AccessRole { Code = "hr", Rules = [new AccessRule("hr", AccessLevel.Delete)] },
+        ],
+        [new UserRoles("docryx:clerk", ["accounting"]), new UserRoles("docryx:hrman", ["hr"])]);
+
+    // Squidex role Reader, but Docryx roles decide once assigned.
+    private static readonly DocryxUser Clerk = new("docryx:clerk", "clerk", "Reader", RoleMapping.SquidexDefaults().Resolve("Reader"));
+    private static readonly DocryxUser HrMan = new("docryx:hrman", "hrman", "Reader", RoleMapping.SquidexDefaults().Resolve("Reader"));
+
     private readonly InMemoryDocumentRepository documents = new();
     private readonly InMemoryContentStore contents = new();
     private readonly InMemoryMetadataStore metadata = new();
@@ -23,7 +40,7 @@ public class DocumentServiceTests
     public DocumentServiceTests()
     {
         var options = Options.Create(new DmsOptions { MaxContentBytes = 1024 });
-        sut = new DocumentService(documents, contents, metadata, new ConfiguredReferenceDataProvider(options), new ConfiguredDataDictionaryProvider(options), folders, new InMemoryNumberSeriesStore(), new InMemoryNumberCounterStore(), new AccessControl(), options);
+        sut = new DocumentService(documents, contents, metadata, new ConfiguredReferenceDataProvider(options), new ConfiguredDataDictionaryProvider(options), folders, new InMemoryNumberSeriesStore(), new InMemoryNumberCounterStore(), new AccessControl(), Policy, options);
     }
 
     private static ContentUpload Text(string text) => ContentUpload.FromBytes("note.txt", "text/plain", Encoding.UTF8.GetBytes(text));
@@ -141,7 +158,7 @@ public class DocumentServiceTests
         var inactive = ReferenceItem.Create("old", 1, "Old", "Starý");
         inactive.IsActive = false;
         var options = Options.Create(new DmsOptions { DocumentTypes = [inactive, ReferenceItem.Create("new", 2, "New", "Nový")] });
-        var service = new DocumentService(documents, contents, metadata, new ConfiguredReferenceDataProvider(options), new ConfiguredDataDictionaryProvider(options), folders, new InMemoryNumberSeriesStore(), new InMemoryNumberCounterStore(), new AccessControl(), options);
+        var service = new DocumentService(documents, contents, metadata, new ConfiguredReferenceDataProvider(options), new ConfiguredDataDictionaryProvider(options), folders, new InMemoryNumberSeriesStore(), new InMemoryNumberCounterStore(), new AccessControl(), Policy, options);
 
         var types = await service.GetDocumentTypesAsync(ct);
         Assert.Equal(["new"], types.Active.Select(t => t.Code));
@@ -360,6 +377,57 @@ public class DocumentServiceTests
         Assert.Empty(await sut.ListAsync(Reader, new DocumentQuery(Tag: "approved"), ct));
         Assert.Equal("status", (await sut.GetTagsAsync(ct)).Find("paid")!.Parent);
         Assert.True((await sut.VerifyAsync(Reader, header.Id, ct: ct)).IsValid);
+    }
+
+    [Fact]
+    public async Task Roles_grant_levels_per_document_type()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var invoice = await sut.CreateAsync(Clerk, new NewDocument("Invoice", "invoice-received", Text("x")), ct);
+        await Assert.ThrowsAsync<DocryxAccessDeniedException>(() =>
+            sut.CreateAsync(Clerk, new NewDocument("Lease", "contract", Text("x")), ct));
+        var hr = await sut.CreateAsync(Owner, new NewDocument("Payslip", "hr", Text("x")), ct);
+        var contract = await sut.CreateAsync(Owner, new NewDocument("Lease", "contract", Text("x")), ct);
+
+        // Clerk: edit invoices, read the rest, never delete.
+        Assert.Equal(AccessLevel.Edit, await sut.GetAccessLevelAsync(Clerk, invoice.Id, ct));
+        Assert.Equal(AccessLevel.Read, await sut.GetAccessLevelAsync(Clerk, contract.Id, ct));
+        await Assert.ThrowsAsync<DocryxAccessDeniedException>(() => sut.AddContentAsync(Clerk, contract.Id, Text("y"), ct: ct));
+        await Assert.ThrowsAsync<DocryxAccessDeniedException>(() => sut.DeleteAsync(Clerk, invoice.Id, "x", ct));
+
+        // HR manager sees only HR documents.
+        Assert.Equal([hr.Id], (await sut.ListAsync(HrMan, ct: ct)).Select(d => d.Id));
+        await Assert.ThrowsAsync<DocryxAccessDeniedException>(() => sut.GetMetadataAsync(HrMan, invoice.Id, ct: ct));
+        await sut.DeleteAsync(HrMan, hr.Id, "duplicate", ct);
+    }
+
+    [Fact]
+    public async Task Rights_on_a_document_override_roles_and_are_audited()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var contract = await sut.CreateAsync(Owner, new NewDocument("Lease", "contract", Text("x")), ct);
+
+        // Only users with level Delete may change rights.
+        await Assert.ThrowsAsync<DocryxAccessDeniedException>(() => sut.AddMetadataAsync(Editor, contract.Id,
+            new MetadataChange(Access: [new AccessEntry(PrincipalKind.User, "clerk", AccessLevel.Delete)]), ct: ct));
+
+        await sut.AddMetadataAsync(Owner, contract.Id, new MetadataChange(Access:
+        [
+            new AccessEntry(PrincipalKind.User, "clerk", AccessLevel.Edit),     // user by client name
+            new AccessEntry(PrincipalKind.Role, "HR", AccessLevel.None),        // role, explicit deny
+        ]), ct: ct);
+
+        Assert.Equal(AccessLevel.Edit, await sut.GetAccessLevelAsync(Clerk, contract.Id, ct));
+        await sut.AddContentAsync(Clerk, contract.Id, Text("v2"), ct: ct);
+        Assert.Equal(AccessLevel.None, await sut.GetAccessLevelAsync(HrMan, contract.Id, ct));
+
+        var entry = (await sut.GetMetadataHistoryAsync(Owner, contract.Id, ct))[1];
+        Assert.Equal(["access"], entry.ChangedFields);
+        Assert.Equal("hr", entry.Access.Single(a => a.Kind == PrincipalKind.Role).Principal);
+        Assert.True((await sut.VerifyAsync(Owner, contract.Id, ct: ct)).IsValid);
+
+        await Assert.ThrowsAsync<UnknownReferenceException>(() => sut.AddMetadataAsync(Owner, contract.Id,
+            new MetadataChange(Access: [new AccessEntry(PrincipalKind.Role, "nope", AccessLevel.Read)]), ct: ct));
     }
 
     [Fact]

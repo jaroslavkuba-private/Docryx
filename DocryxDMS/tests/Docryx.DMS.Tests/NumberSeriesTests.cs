@@ -1,5 +1,6 @@
 using System.Text;
 using Docryx.AD;
+using Docryx.AD.Access;
 using Docryx.DMS.Abstractions;
 using Docryx.DMS.InMemory;
 using Docryx.DMS.Model;
@@ -23,7 +24,7 @@ public class NumberSeriesTests
         var options = Options.Create(new DmsOptions());
         sut = new DocumentService(documents, new InMemoryContentStore(), metadata, new ConfiguredReferenceDataProvider(options),
             new ConfiguredDataDictionaryProvider(options), new InMemoryFolderStore(),
-            new InMemoryNumberSeriesStore(ConfiguredReferenceDataProvider.DefaultNumberSeries), counters, new AccessControl(), options, clock);
+            new InMemoryNumberSeriesStore(ConfiguredReferenceDataProvider.DefaultNumberSeries), counters, new AccessControl(), new StaticAccessPolicyProvider(), options, clock);
     }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

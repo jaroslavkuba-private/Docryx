@@ -80,6 +80,16 @@ public static class MetadataHasher
                 w.WriteString("numberSeries", entry.NumberSeries ?? string.Empty);
             }
 
+            if (entry.Access.Count > 0)
+            {
+                w.WriteStartArray("access");
+                foreach (var a in entry.Access)
+                {
+                    w.WriteStringValue($"{a.Kind}:{a.Principal}:{a.Level}");
+                }
+
+                w.WriteEndArray();
+            }
             w.WriteEndObject();
         }
 

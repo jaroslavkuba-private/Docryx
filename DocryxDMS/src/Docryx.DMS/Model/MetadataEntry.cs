@@ -74,6 +74,8 @@ public sealed class MetadataEntry
 
     /// <summary>Code of the number series (Squidex <c>number-series</c>) the number comes from.</summary>
     public string? NumberSeries { get; init; }
+    /// <summary>Rights granted on this document to users or roles (empty = only role rules apply).</summary>
+    public IReadOnlyList<global::Docryx.AD.Access.AccessEntry> Access { get; init; } = [];
 
     // --- base audit fields, common to all document types ------------------------------
 

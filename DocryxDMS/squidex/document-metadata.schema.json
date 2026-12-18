@@ -185,6 +185,15 @@
       }
     },
     {
+      "name": "access",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Json",
+        "label": "Document rights",
+        "hints": "Rights on this document: [{kind: user|role, principal, level: none|read|edit|delete}]."
+      }
+    },
+    {
       "name": "documentNumber",
       "partitioning": "invariant",
       "properties": {

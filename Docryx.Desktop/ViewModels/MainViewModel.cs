@@ -3,6 +3,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Docryx.AD;
+using Docryx.AD.Access;
 using Docryx.Desktop.Resources;
 using Docryx.DMS;
 using Docryx.DMS.Model;
@@ -68,6 +69,25 @@ public sealed partial class TagChoice(string code, string label, bool isChecked)
 
     /// <summary>Localized label including the parent tag, e.g. "Stav / Uhrazeno".</summary>
     public string Label { get; } = label;
+}
+
+/// <summary>Editable right on the selected document.</summary>
+public sealed partial class AccessRow(PrincipalKind kind, string principal, Choice level) : ObservableObject
+{
+    [ObservableProperty]
+    private Choice level = level;
+
+    /// <summary>User or role.</summary>
+    public PrincipalKind Kind { get; } = kind;
+
+    /// <summary>User id or role code.</summary>
+    public string Principal { get; } = principal;
+
+    /// <summary>Localized kind and principal, e.g. "Role: accounting".</summary>
+    public string Label => $"{(Kind == PrincipalKind.Role ? Strings.Access_Role : Strings.Access_User)}: {Principal}";
+
+    /// <summary>The right as stored.</summary>
+    public AccessEntry ToEntry() => new(Kind, Principal, Enum.Parse<AccessLevel>(Level.Id!));
 }
 
 /// <summary>Read-only row of the document record (base fields common to all document types).</summary>
@@ -162,6 +182,17 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
     private ReferenceItem? fieldToAdd;
 
     [ObservableProperty]
+    private Choice? newAccessKind;
+
+    [ObservableProperty]
+    private string newAccessPrincipal = string.Empty;
+
+    [ObservableProperty]
+    private Choice? newAccessLevel;
+
+    private IReadOnlyList<AccessEntry> loadedAccess = [];
+
+    [ObservableProperty]
     private DocumentRow? selected;
 
     [ObservableProperty]
@@ -197,6 +228,25 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
 
     /// <summary>Known metadata fields (Squidex <c>metadata-fields</c>) that can be added to the selected document.</summary>
     public ObservableCollection<ReferenceItem> MoreFields { get; } = [];
+
+    /// <summary>Access levels offered for document rights.</summary>
+    public IReadOnlyList<Choice> Levels { get; } =
+    [
+        new(nameof(AccessLevel.None), Strings.Level_None),
+        new(nameof(AccessLevel.Read), Strings.Level_Read),
+        new(nameof(AccessLevel.Edit), Strings.Level_Edit),
+        new(nameof(AccessLevel.Delete), Strings.Level_Delete),
+    ];
+
+    /// <summary>Kinds of principals for a new right.</summary>
+    public IReadOnlyList<Choice> PrincipalKinds { get; } =
+    [
+        new(nameof(PrincipalKind.User), Strings.Access_User),
+        new(nameof(PrincipalKind.Role), Strings.Access_Role),
+    ];
+
+    /// <summary>Rights on the selected document.</summary>
+    public ObservableCollection<AccessRow> AccessRows { get; } = [];
 
     /// <summary>Documents visible to the user.</summary>
     public ObservableCollection<DocumentRow> Documents { get; } = [];
@@ -311,7 +361,10 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
         var folderChanged = folder != (loadedFolderId ?? string.Empty);
         var newTags = TagChoices.Where(t => t.IsChecked).Select(t => t.Code).Order(StringComparer.Ordinal).ToList();
         var tagsChanged = !newTags.SequenceEqual(document.Tags.Order(StringComparer.Ordinal), StringComparer.Ordinal);
-        if (changes.Count == 0 && !folderChanged && !tagsChanged)
+        var newAccess = AccessRows.Select(r => r.ToEntry()).ToList();
+        var accessChanged = !newAccess.OrderBy(e => e.Kind).ThenBy(e => e.Principal, StringComparer.OrdinalIgnoreCase)
+            .SequenceEqual(loadedAccess.OrderBy(e => e.Kind).ThenBy(e => e.Principal, StringComparer.OrdinalIgnoreCase));
+        if (changes.Count == 0 && !folderChanged && !tagsChanged && !accessChanged)
         {
             Status = Strings.Metadata_NothingChanged;
             return;
@@ -322,7 +375,8 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
             var version = await Service.AddMetadataAsync(User, document.Id, new MetadataChange(
                 Values: changes.Count > 0 ? changes : null,
                 FolderId: folderChanged ? folder : null,
-                Tags: tagsChanged ? newTags : null), TakeReason());
+                Tags: tagsChanged ? newTags : null,
+                Access: accessChanged ? newAccess : null), TakeReason());
             await RefreshCoreAsync(document.Id);
             Status = Text.Format(Strings.Metadata_Appended, version.Number);
         });
@@ -340,6 +394,34 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
         MoreFields.Remove(field);
         FieldToAdd = null;
         HasNoFields = false;
+    }
+
+    [RelayCommand]
+    private void AddAccess()
+    {
+        if (string.IsNullOrWhiteSpace(NewAccessPrincipal) || NewAccessKind?.Id is not { } kind || NewAccessLevel is null)
+        {
+            return;
+        }
+
+        var principalKind = Enum.Parse<PrincipalKind>(kind);
+        var principal = NewAccessPrincipal.Trim();
+        if (AccessRows.FirstOrDefault(r => r.Kind == principalKind && string.Equals(r.Principal, principal, StringComparison.OrdinalIgnoreCase)) is { } existing)
+        {
+            AccessRows.Remove(existing);
+        }
+
+        AccessRows.Add(new AccessRow(principalKind, principal, NewAccessLevel));
+        NewAccessPrincipal = string.Empty;
+    }
+
+    [RelayCommand]
+    private void RemoveAccess(AccessRow? row)
+    {
+        if (row is not null)
+        {
+            AccessRows.Remove(row);
+        }
     }
 
     [RelayCommand]
@@ -509,6 +591,8 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
 
         NumberSeries = new NumberSeriesViewModel(service, signedIn, types, RunAsync, s => Status = s, LoadNewSeriesAsync);
 
+        NewAccessKind = PrincipalKinds[0];
+        NewAccessLevel = Levels[1];
         IsSignedIn = true;
         Status = Text.Format(Strings.SignIn_Success, signedIn.DisplayName, signedIn.Role);
         await LoadFoldersAsync(null);
@@ -579,6 +663,8 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
         BaseInfo.Clear();
         TagChoices.Clear();
         MoreFields.Clear();
+        AccessRows.Clear();
+        loadedAccess = [];
         DocumentFolder = null;
         loadedFolderId = null;
         HasNoFields = false;
@@ -649,6 +735,15 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
             BaseInfo.Insert(0, new BaseInfoRow(Strings.Metadata_Folder, folderTree.PathOf(folder.Id)));
         }
 
+        loadedAccess = entry.Access;
+        foreach (var right in entry.Access)
+        {
+            AccessRows.Add(new AccessRow(right.Kind, right.Principal, Levels.First(l => l.Id == right.Level.ToString())));
+        }
+
+        var level = await Service.GetAccessLevelAsync(User, document.Id);
+        BaseInfo.Add(new BaseInfoRow(Strings.Base_YourAccess, Levels.First(l => l.Id == level.ToString()).Label));
+
         // Active tags plus any (meanwhile deactivated) tag the document still has.
         foreach (var tag in tags?.All.Where(t => t.IsActive || entry.Tags.Contains(t.Code)) ?? [])
         {
@@ -698,6 +793,7 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
                 ServiceConnectionException s => Text.Format(Strings.Error_ServiceConnection, s.InnerException?.Message),
                 DocryxAccessDeniedException => Text.Format(Strings.Error_AccessDenied, string.IsNullOrEmpty(user?.Role) ? "?" : user.Role),
                 UnknownReferenceException { ListName: "number-series" } u => Text.Format(Strings.Error_UnknownSeries, u.Code),
+                UnknownReferenceException { ListName: "access-roles" } r => Text.Format(Strings.Error_UnknownRole, r.Code),
                 UnknownReferenceException u => Text.Format(Strings.Error_UnknownType, u.Code),
                 InvalidNumberFormatException { Reason: InvalidNumberFormatReason.CounterCount } => Strings.Error_FormatCounter,
                 InvalidNumberFormatException { Reason: InvalidNumberFormatReason.PeriodMissing } => Strings.Error_FormatPeriod,

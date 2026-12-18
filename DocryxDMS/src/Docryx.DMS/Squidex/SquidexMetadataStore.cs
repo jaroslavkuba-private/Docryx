@@ -111,6 +111,16 @@ public sealed class SquidexMetadataStore(SquidexClientFactory factory, IDataDict
 
         Set("documentNumber", e.DocumentNumber);
         Set("numberSeries", e.NumberSeries);
+        if (e.Access.Count > 0)
+        {
+            Set("access", new JArray(e.Access.Select(a => new JObject
+            {
+                ["kind"] = a.Kind.ToString().ToLowerInvariant(),
+                ["principal"] = a.Principal,
+                ["level"] = a.Level.ToString().ToLowerInvariant(),
+            })));
+        }
+
         Set("createdAt", FormatTime(e.CreatedAt));
         Set("createdBy", e.CreatedBy);
         Set("modifiedAt", FormatTime(e.ModifiedAt));
@@ -193,6 +203,12 @@ public sealed class SquidexMetadataStore(SquidexClientFactory factory, IDataDict
             Tags = Get("tags") is JArray tags ? tags.Values<string>().OfType<string>().ToList() : [],
             DocumentNumber = string.IsNullOrEmpty(OptStr("documentNumber")) ? null : OptStr("documentNumber"),
             NumberSeries = string.IsNullOrEmpty(OptStr("numberSeries")) ? null : OptStr("numberSeries"),
+            Access = Get("access") is JArray access
+                ? access.OfType<JObject>().Select(a => new global::Docryx.AD.Access.AccessEntry(
+                    Enum.Parse<global::Docryx.AD.Access.PrincipalKind>(a.Value<string>("kind") ?? "user", ignoreCase: true),
+                    a.Value<string>("principal") ?? string.Empty,
+                    global::Docryx.AD.Squidex.SquidexAccessPolicyProvider.ParseLevel(a.Value<string>("level")))).ToList()
+                : [],
             // Entries written before the base audit fields existed fall back to the entry's own facts.
             CreatedAt = ReadTime(Get("createdAt")) ?? occurredAt,
             CreatedBy = OptStr("createdBy") ?? actorName,

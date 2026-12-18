@@ -23,7 +23,10 @@ public static class DocryxPermissions
     /// <summary>Create and change number series (evidenční řady) and their numbering rules.</summary>
     public const string NumberSeriesManage = "number-series.manage";
 
+    /// <summary>Administer access: full rights to every document regardless of roles and document rights.</summary>
+    public const string AccessManage = "access.manage";
+
     /// <summary>All permissions known to Docryx.</summary>
     public static IReadOnlySet<string> All { get; } =
-        new HashSet<string>([DocumentsRead, DocumentsWrite, DocumentsDelete, MetadataWrite, ContentRead, NumberSeriesManage], StringComparer.Ordinal);
+        new HashSet<string>([DocumentsRead, DocumentsWrite, DocumentsDelete, MetadataWrite, ContentRead, AccessManage, NumberSeriesManage], StringComparer.Ordinal);
 }

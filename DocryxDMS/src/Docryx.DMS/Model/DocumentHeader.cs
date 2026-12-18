@@ -37,6 +37,9 @@ public sealed class DocumentHeader
     /// <summary>Tag codes (denormalized from the metadata entry).</summary>
     public IReadOnlyList<string> Tags { get; init; } = [];
 
+    /// <summary>Rights on the document (denormalized from the metadata entry), used to filter lists.</summary>
+    public IReadOnlyList<global::Docryx.AD.Access.AccessEntry> Access { get; init; } = [];
+
     /// <summary>Highest version number allocated so far (used to generate the ascending series).</summary>
     public long LastVersion { get; init; }
 

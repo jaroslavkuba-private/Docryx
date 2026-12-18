@@ -74,6 +74,9 @@ public sealed class DocumentVersion
     /// <summary>Tag codes (denormalized from the metadata entry).</summary>
     public IReadOnlyList<string> Tags { get; init; } = [];
 
+    /// <summary>Rights on the document (denormalized from the metadata entry), used to filter lists.</summary>
+    public IReadOnlyList<global::Docryx.AD.Access.AccessEntry> Access { get; init; } = [];
+
     /// <summary>Reason or comment entered by the actor.</summary>
     public string? Comment { get; init; }
 

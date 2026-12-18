@@ -12,7 +12,8 @@
     - the starter number series are imported only while the number-series schema is empty, because
       series are managed from the app afterwards and must not be overwritten.
 
-    Imported schemas: document-metadata, document-types, metadata-fields, tags, folders, number-series and every data
+    Imported schemas: access-roles and access-users (DocryxAD), document-metadata, document-types,
+    metadata-fields, tags, folders, number-series and every data
     dictionary in DocryxDMS/squidex/dictionaries (dms-invoices, dms-contracts, ...).
 
     The client needs the Squidex role Developer or Owner (it changes schemas).
@@ -53,7 +54,7 @@ $files = @(
     (Join-Path $root "tags.schema.json"),
     (Join-Path $root "folders.schema.json"),
     (Join-Path $root "number-series.schema.json")
-) + @(Get-ChildItem (Join-Path $root "dictionaries\*.schema.json") | ForEach-Object FullName)
+) + @(Get-ChildItem (Join-Path $root "dictionaries\*.schema.json") | ForEach-Object FullName) + @(Get-ChildItem (Join-Path $PSScriptRoot "..\DocryxAD\squidex\*.schema.json") | ForEach-Object FullName)
 
 $existing = @((Invoke-RestMethod "$Url/api/apps/$App/schemas" -Headers $headers).items | ForEach-Object name)
 
