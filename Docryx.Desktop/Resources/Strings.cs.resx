@@ -7,24 +7,6 @@
   <data name="AppTitle" xml:space="preserve">
     <value>Docryx</value>
   </data>
-  <data name="SignIn_Hint" xml:space="preserve">
-    <value>Přihlaste se klientem Squidex aplikace, nebo spusťte offline demo.</value>
-  </data>
-  <data name="SignIn_ClientId" xml:space="preserve">
-    <value>ID klienta Squidex (např. docryx:alice)</value>
-  </data>
-  <data name="SignIn_ClientSecret" xml:space="preserve">
-    <value>Tajný klíč klienta</value>
-  </data>
-  <data name="SignIn_Button" xml:space="preserve">
-    <value>Přihlásit</value>
-  </data>
-  <data name="SignIn_Demo" xml:space="preserve">
-    <value>Offline demo (v paměti)</value>
-  </data>
-  <data name="SignIn_Success" xml:space="preserve">
-    <value>Přihlášen jako {0} ({1}).</value>
-  </data>
   <data name="Document_Title" xml:space="preserve">
     <value>Název</value>
   </data>
@@ -84,12 +66,6 @@
   </data>
   <data name="Metadata_Appended" xml:space="preserve">
     <value>Metadata byla přidána jako verze {0}.</value>
-  </data>
-  <data name="Error_SignInFailed" xml:space="preserve">
-    <value>Přihlášení se nezdařilo. Zkontrolujte ID klienta, tajný klíč a adresu Squidexu ({0}).</value>
-  </data>
-  <data name="Error_AccessDenied" xml:space="preserve">
-    <value>K této akci nemáte oprávnění. Vaše role ve Squidexu: {0}. Zakládání a úpravy dokumentů a složek vyžadují roli Editor, Developer nebo Owner.</value>
   </data>
   <data name="Error_UnknownType" xml:space="preserve">
     <value>Neznámý nebo neaktivní typ dokumentu: {0}.</value>
@@ -400,68 +376,8 @@
   <data name="Error_NumberTaken" xml:space="preserve">
     <value>Číslo {0} už má jiný dokument. Zkontrolujte formát a počáteční číslo řady.</value>
   </data>
-  <data name="Access_Header" xml:space="preserve">
-    <value>Oprávnění</value>
-  </data>
-  <data name="Access_User" xml:space="preserve">
-    <value>Uživatel</value>
-  </data>
-  <data name="Access_Role" xml:space="preserve">
-    <value>Role</value>
-  </data>
-  <data name="Access_Principal" xml:space="preserve">
-    <value>Uživatel (klient) nebo kód role</value>
-  </data>
-  <data name="Access_Add" xml:space="preserve">
-    <value>Přidat oprávnění</value>
-  </data>
-  <data name="Access_Remove" xml:space="preserve">
-    <value>✕</value>
-  </data>
-  <data name="Level_None" xml:space="preserve">
-    <value>žádné</value>
-  </data>
-  <data name="Level_Read" xml:space="preserve">
-    <value>číst</value>
-  </data>
-  <data name="Level_Edit" xml:space="preserve">
-    <value>upravit</value>
-  </data>
-  <data name="Level_Delete" xml:space="preserve">
-    <value>smazat</value>
-  </data>
   <data name="Base_YourAccess" xml:space="preserve">
     <value>Vaše oprávnění</value>
-  </data>
-  <data name="Error_UnknownRole" xml:space="preserve">
-    <value>Role {0} neexistuje (schéma access-roles ve Squidexu).</value>
-  </data>
-  <data name="Pin_Pin" xml:space="preserve">
-    <value>PIN</value>
-  </data>
-  <data name="Pin_SignIn" xml:space="preserve">
-    <value>Přihlásit PINem</value>
-  </data>
-  <data name="Pin_Forget" xml:space="preserve">
-    <value>Zapomenout PIN</value>
-  </data>
-  <data name="Pin_New" xml:space="preserve">
-    <value>PIN pro příští přihlášení (nepovinné, 4–12 číslic)</value>
-  </data>
-  <data name="Pin_Invalid" xml:space="preserve">
-    <value>PIN musí mít 4 až 12 číslic.</value>
-  </data>
-  <data name="Pin_Wrong" xml:space="preserve">
-    <value>Špatný PIN. Zbývající pokusy: {0}.</value>
-  </data>
-  <data name="Pin_Removed" xml:space="preserve">
-    <value>Příliš mnoho špatných PINů. PIN byl smazán, přihlas se tajným klíčem.</value>
-  </data>
-  <data name="Pin_Forgotten" xml:space="preserve">
-    <value>PIN byl z tohoto počítače odstraněn.</value>
-  </data>
-  <data name="SignIn_OrSecret" xml:space="preserve">
-    <value>nebo se přihlas tajným klíčem:</value>
   </data>
   <data name="Metadata_Keywords" xml:space="preserve">
     <value>Klíčová slova</value>

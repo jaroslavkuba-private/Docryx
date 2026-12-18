@@ -2,6 +2,7 @@
   <Project Path="Docryx.Desktop/Docryx.Desktop.csproj" />
   <Folder Name="/DocryxAD/">
     <Project Path="DocryxAD/src/Docryx.AD/Docryx.AD.csproj" />
+    <Project Path="DocryxAD/src/Docryx.AD.Desktop/Docryx.AD.Desktop.csproj" />
     <Project Path="DocryxAD/tests/Docryx.AD.Tests/Docryx.AD.Tests.csproj" />
   </Folder>
   <Folder Name="/DocryxDMS/">

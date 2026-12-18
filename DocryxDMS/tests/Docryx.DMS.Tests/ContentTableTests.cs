@@ -88,7 +88,7 @@ public class ContentTableTests
         var metadata = new InMemoryMetadataStore();
         var documents = new DocumentService(new InMemoryDocumentRepository(), contents, metadata, references,
             new ConfiguredDataDictionaryProvider(options), new InMemoryFolderStore(), new InMemoryNumberSeriesStore(),
-            new InMemoryNumberCounterStore(), new AccessControl(), new StaticAccessPolicyProvider(), options);
+            new InMemoryNumberCounterStore(), new AccessControl(), new DocumentAuthorizer(new StaticAccessPolicyProvider()), options);
 
         var header = await documents.CreateAsync(Editor, new NewDocument("Faktura", "invoice-received",
             ContentUpload.FromBytes("faktura.md", "text/markdown", Encoding.UTF8.GetBytes("# Faktura 1"))), Ct);

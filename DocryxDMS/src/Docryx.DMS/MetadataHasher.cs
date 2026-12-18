@@ -95,7 +95,7 @@ public static class MetadataHasher
                 w.WriteStartArray("access");
                 foreach (var a in entry.Access)
                 {
-                    w.WriteStringValue($"{a.Kind}:{a.Principal}:{a.Level}");
+                    w.WriteStringValue(global::Docryx.AD.Access.AccessEntries.ToCanonical(a));
                 }
 
                 w.WriteEndArray();

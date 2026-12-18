@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\DocryxAD\src\Docryx.AD\Docryx.AD.csproj" />
+    <ProjectReference Include="..\DocryxAD\src\Docryx.AD.Desktop\Docryx.AD.Desktop.csproj" />
     <ProjectReference Include="..\DocryxDMS\src\Docryx.DMS\Docryx.DMS.csproj" />
   </ItemGroup>
   <ItemGroup>

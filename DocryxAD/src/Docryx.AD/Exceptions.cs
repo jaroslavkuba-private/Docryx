@@ -14,3 +14,11 @@ public sealed class DocryxAccessDeniedException(string userId, string permission
     /// <summary>The permission that was missing.</summary>
     public string Permission { get; } = permission;
 }
+
+/// <summary>Raised when document rights name a Docryx role that does not exist.</summary>
+public sealed class UnknownAccessRoleException(string code, IEnumerable<string> known)
+    : ArgumentException($"'{code}' is not a Docryx role. Known roles: {string.Join(", ", known)}.")
+{
+    /// <summary>The rejected role code.</summary>
+    public string Code { get; } = code;
+}

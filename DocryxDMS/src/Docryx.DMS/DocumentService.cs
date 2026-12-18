@@ -25,7 +25,7 @@ public sealed class DocumentService(
     INumberSeriesStore numberSeries,
     INumberCounterStore numberCounters,
     IAccessControl access,
-    IAccessPolicyProvider policy,
+    IDocumentAuthorizer authorizer,
     IOptions<DmsOptions> options,
     TimeProvider? clock = null)
 {
@@ -64,9 +64,8 @@ public sealed class DocumentService(
         ArgumentNullException.ThrowIfNull(request);
         ArgumentException.ThrowIfNullOrWhiteSpace(request.Title);
         var documentType = (await GetDocumentTypesAsync(ct)).RequireActive(request.DocumentType);
-        var typeLevel = await LevelAsync(user, documentType.Code, [], ct);
-        DocumentAccess.Demand(user, typeLevel, AccessLevel.Edit, $"document type '{documentType.Code}'");
-        var rights = await NormalizeAccessAsync(request.Access, ct);
+        var typeLevel = await authorizer.DemandAsync(user, documentType.Code, [], AccessLevel.Edit, $"document type '{documentType.Code}'", ct);
+        var rights = await authorizer.NormalizeAsync(request.Access, ct);
         if (rights.Count > 0)
         {
             DocumentAccess.Demand(user, typeLevel, AccessLevel.Delete, $"rights of document type '{documentType.Code}'");
@@ -193,7 +192,7 @@ public sealed class DocumentService(
                 }
 
                 // The user must be allowed to edit documents of the new type as well.
-                DocumentAccess.Demand(user, await LevelAsync(user, type.Code, current.Access, ct), AccessLevel.Edit, $"document type '{type.Code}'");
+                await authorizer.DemandAsync(user, type.Code, current.Access, AccessLevel.Edit, $"document type '{type.Code}'", ct);
                 documentType = type.Code;
                 changed.Add("documentType");
             }
@@ -230,7 +229,7 @@ public sealed class DocumentService(
         var rights = current.Access;
         if (change.Access is not null)
         {
-            var newRights = await NormalizeAccessAsync(change.Access, ct);
+            var newRights = await authorizer.NormalizeAsync(change.Access, ct);
             if (!newRights.SequenceEqual(current.Access))
             {
                 DocumentAccess.Demand(user, level, AccessLevel.Delete, $"rights of document '{documentId}'");
@@ -328,7 +327,7 @@ public sealed class DocumentService(
             return null;
         }
 
-        DocumentAccess.Demand(user, await LevelAsync(user, header.DocumentType, header.Access, ct), AccessLevel.Read, $"document '{documentId}'");
+        await authorizer.DemandAsync(user, header.DocumentType, header.Access, AccessLevel.Read, $"document '{documentId}'", ct);
         return header;
     }
 
@@ -336,11 +335,11 @@ public sealed class DocumentService(
     public async Task<AccessLevel> GetAccessLevelAsync(DocryxUser user, string documentId, CancellationToken ct = default)
     {
         var header = await RequireAsync(documentId, ct);
-        return await LevelAsync(user, header.DocumentType, header.Access, ct);
+        return await authorizer.GetLevelAsync(user, header.DocumentType, header.Access, ct);
     }
 
     /// <summary>All Docryx roles (for choosing a role in document rights).</summary>
-    public Task<IReadOnlyList<AccessRole>> GetAccessRolesAsync(CancellationToken ct = default) => policy.GetRolesAsync(ct);
+    public Task<IReadOnlyList<AccessRole>> GetAccessRolesAsync(CancellationToken ct = default) => authorizer.GetRolesAsync(ct);
 
     /// <summary>Lists documents, most recently modified first, filtered by folder, search text (title or keyword) and deleted state.</summary>
     public async Task<IReadOnlyList<DocumentHeader>> ListAsync(DocryxUser user, DocumentQuery? query = null, CancellationToken ct = default)
@@ -349,7 +348,7 @@ public sealed class DocumentService(
         var result = new List<DocumentHeader>();
         foreach (var header in await documents.ListAsync(query ?? new DocumentQuery(), ct))
         {
-            if (await LevelAsync(user, header.DocumentType, header.Access, ct) >= AccessLevel.Read)
+            if (await authorizer.GetLevelAsync(user, header.DocumentType, header.Access, ct) >= AccessLevel.Read)
             {
                 result.Add(header);
             }
@@ -1022,50 +1021,12 @@ public sealed class DocumentService(
         return info;
     }
 
-    private async Task<AccessLevel> LevelAsync(DocryxUser user, string documentType, IReadOnlyList<AccessEntry> rights, CancellationToken ct)
-    {
-        if (user.Has(DocryxPermissions.AccessManage))
-        {
-            return AccessLevel.Delete;
-        }
-
-        var userRoles = await policy.GetUserRolesAsync(user.Id, ct);
-        var roles = userRoles.Count == 0 ? [] : await policy.GetRolesAsync(ct);
-        return DocumentAccess.Evaluate(user, userRoles, roles, documentType, rights);
-    }
-
     private async Task<(DocumentHeader Header, AccessLevel Level)> RequireLevelAsync(
         DocryxUser user, string documentId, AccessLevel required, CancellationToken ct)
     {
         var header = await RequireAsync(documentId, ct);
-        var level = await LevelAsync(user, header.DocumentType, header.Access, ct);
-        DocumentAccess.Demand(user, level, required, $"document '{documentId}'");
+        var level = await authorizer.DemandAsync(user, header.DocumentType, header.Access, required, $"document '{documentId}'", ct);
         return (header, level);
-    }
-
-    /// <summary>
-    /// Validates document rights: principals must be set, roles must exist. Returns them deduplicated
-    /// (last entry for the same principal wins) and sorted, so equal sets compare equal.
-    /// </summary>
-    private async Task<IReadOnlyList<AccessEntry>> NormalizeAccessAsync(IEnumerable<AccessEntry>? input, CancellationToken ct)
-    {
-        var result = new Dictionary<(PrincipalKind, string), AccessEntry>();
-        IReadOnlyList<AccessRole>? roles = null;
-        foreach (var entry in input ?? [])
-        {
-            ArgumentException.ThrowIfNullOrWhiteSpace(entry.Principal);
-            var principal = entry.Principal.Trim();
-            if (entry.Kind == PrincipalKind.Role)
-            {
-                roles ??= await policy.GetRolesAsync(ct);
-                principal = roles.FirstOrDefault(r => string.Equals(r.Code, principal, StringComparison.OrdinalIgnoreCase))?.Code
-                    ?? throw new UnknownReferenceException("access-roles", principal, roles.Select(r => r.Code));
-            }
-
-            result[(entry.Kind, principal.ToLowerInvariant())] = entry with { Principal = principal };
-        }
-
-        return result.Values.OrderBy(e => e.Kind).ThenBy(e => e.Principal, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     private async Task<DocumentHeader> RequireAsync(string documentId, CancellationToken ct) =>

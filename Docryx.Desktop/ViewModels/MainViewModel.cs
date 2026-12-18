@@ -4,6 +4,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Docryx.AD;
 using Docryx.AD.Access;
+using Docryx.AD.Desktop.Resources;
+using Docryx.AD.Desktop.ViewModels;
 using Docryx.AD.Local;
 using Docryx.Desktop.Resources;
 using Docryx.DMS;
@@ -64,25 +66,6 @@ public sealed record Choice(string? Id, string Label)
     public override string ToString() => Label;
 }
 
-/// <summary>Editable right on the selected document.</summary>
-public sealed partial class AccessRow(PrincipalKind kind, string principal, Choice level) : ObservableObject
-{
-    [ObservableProperty]
-    private Choice level = level;
-
-    /// <summary>User or role.</summary>
-    public PrincipalKind Kind { get; } = kind;
-
-    /// <summary>User id or role code.</summary>
-    public string Principal { get; } = principal;
-
-    /// <summary>Localized kind and principal, e.g. "Role: accounting".</summary>
-    public string Label => $"{(Kind == PrincipalKind.Role ? Strings.Access_Role : Strings.Access_User)}: {Principal}";
-
-    /// <summary>The right as stored.</summary>
-    public AccessEntry ToEntry() => new(Kind, Principal, Enum.Parse<AccessLevel>(Level.Id!));
-}
-
 /// <summary>Read-only row of the document record (base fields common to all document types).</summary>
 /// <param name="Label">Localized label.</param>
 /// <param name="Value">Formatted value.</param>
@@ -115,8 +98,11 @@ public sealed partial class MetadataFieldRow(string code, string label, string t
 /// UI texts come from <see cref="Strings"/> (resx); names of document types and metadata fields
 /// come localized from Squidex.
 /// </summary>
-public sealed partial class MainViewModel(Composition composition, FileDialogs dialogs, FormDialogs forms) : ObservableObject
+public sealed partial class MainViewModel : ObservableObject
 {
+    private readonly Composition composition;
+    private readonly FileDialogs dialogs;
+    private readonly FormDialogs forms;
     private DocumentService? service;
     private StructuredDocumentService? structured;
     private Docryx.DMS.Lookups.LookupService? lookups;
@@ -131,30 +117,7 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
     private bool isSignedIn;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasPin))]
-    private string clientId = LocalStore.LastClientId ?? string.Empty;
-
-    [ObservableProperty]
-    private string pin = string.Empty;
-
-    [ObservableProperty]
-    private string newPin = string.Empty;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasPin))]
-    private int pinVersion;
-
-    /// <summary>Remembered user and PIN on this computer.</summary>
-    private static LocalSignInStore LocalStore { get; } = LocalSignInStore.ForCurrentUser();
-
-    /// <summary>Whether the typed client can sign in with a PIN on this computer.</summary>
-    public bool HasPin => PinVersion >= 0 && LocalStore.HasPin(ClientId);
-
-    [ObservableProperty]
-    private string clientSecret = string.Empty;
-
-    [ObservableProperty]
-    private string status = Strings.SignIn_Hint;
+    private string status = AdStrings.SignIn_Hint;
 
     [ObservableProperty]
     private string newTitle = string.Empty;
@@ -210,16 +173,6 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
     [ObservableProperty]
     private ReferenceItem? fieldToAdd;
 
-    [ObservableProperty]
-    private Choice? newAccessKind;
-
-    [ObservableProperty]
-    private string newAccessPrincipal = string.Empty;
-
-    [ObservableProperty]
-    private Choice? newAccessLevel;
-
-    private IReadOnlyList<AccessEntry> loadedAccess = [];
 
     [ObservableProperty]
     private DocumentRow? selected;
@@ -258,24 +211,11 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
     /// <summary>Known metadata fields (Squidex <c>metadata-fields</c>) that can be added to the selected document.</summary>
     public ObservableCollection<ReferenceItem> MoreFields { get; } = [];
 
-    /// <summary>Access levels offered for document rights.</summary>
-    public IReadOnlyList<Choice> Levels { get; } =
-    [
-        new(nameof(AccessLevel.None), Strings.Level_None),
-        new(nameof(AccessLevel.Read), Strings.Level_Read),
-        new(nameof(AccessLevel.Edit), Strings.Level_Edit),
-        new(nameof(AccessLevel.Delete), Strings.Level_Delete),
-    ];
+    /// <summary>Sign-in screen (DocryxAD).</summary>
+    public SignInViewModel SignIn { get; }
 
-    /// <summary>Kinds of principals for a new right.</summary>
-    public IReadOnlyList<Choice> PrincipalKinds { get; } =
-    [
-        new(nameof(PrincipalKind.User), Strings.Access_User),
-        new(nameof(PrincipalKind.Role), Strings.Access_Role),
-    ];
-
-    /// <summary>Rights on the selected document.</summary>
-    public ObservableCollection<AccessRow> AccessRows { get; } = [];
+    /// <summary>Rights on the selected document (DocryxAD).</summary>
+    public DocumentAccessViewModel Access { get; } = new();
 
     /// <summary>Documents visible to the user.</summary>
     public ObservableCollection<DocumentRow> Documents { get; } = [];
@@ -289,52 +229,13 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
     /// <summary>Base fields of the selected document: created, edited, deleted, version, content.</summary>
     public ObservableCollection<BaseInfoRow> BaseInfo { get; } = [];
 
-    [RelayCommand]
-    private Task SignInAsync() => RunAsync(async () =>
+    /// <summary>Creates the main screen.</summary>
+    public MainViewModel(Composition composition, FileDialogs dialogs, FormDialogs forms)
     {
-        if (NewPin.Length > 0 && !LocalSignInStore.IsValidPin(NewPin))
-        {
-            Status = Strings.Pin_Invalid;
-            return;
-        }
-
-        var credentials = new DocryxCredentials(ClientId.Trim(), ClientSecret);
-        await ConnectAsync(credentials, () =>
-        {
-            LocalStore.Remember(credentials.ClientId);
-            if (NewPin.Length > 0)
-            {
-                LocalStore.SetPin(credentials.ClientId, credentials.ClientSecret, NewPin);
-            }
-        });
-    });
-
-    [RelayCommand]
-    private Task SignInWithPinAsync() => RunAsync(async () =>
-    {
-        DocryxCredentials credentials;
-        try
-        {
-            credentials = LocalStore.Unlock(ClientId, Pin);
-        }
-        catch (WrongPinException ex)
-        {
-            Pin = string.Empty;
-            PinVersion++;
-            Status = ex.RemainingAttempts > 0 ? Text.Format(Strings.Pin_Wrong, ex.RemainingAttempts) : Strings.Pin_Removed;
-            return;
-        }
-
-        await ConnectAsync(credentials, () => LocalStore.Remember(credentials.ClientId));
-    });
-
-    [RelayCommand]
-    private void ForgetPin()
-    {
-        LocalStore.ForgetPin();
-        Pin = string.Empty;
-        PinVersion++;
-        Status = Strings.Pin_Forgotten;
+        this.composition = composition;
+        this.dialogs = dialogs;
+        this.forms = forms;
+        SignIn = new SignInViewModel(Strings.AppTitle, LocalSignInStore.ForCurrentUser(), RunAsync, ConnectAsync, s => Status = s, StartDemoAsync);
     }
 
     private async Task ConnectAsync(DocryxCredentials credentials, Action onAuthenticated)
@@ -343,7 +244,6 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
         var authenticated = await services.GetRequiredService<IDocryxAuthenticator>().AuthenticateAsync(credentials);
 
         onAuthenticated();
-        ClientSecret = Pin = NewPin = string.Empty;
         try
         {
             await StartAsync(services, authenticated);
@@ -355,13 +255,12 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
         }
     }
 
-    [RelayCommand]
-    private Task StartDemoAsync() => RunAsync(async () =>
+    private async Task StartDemoAsync()
     {
         var services = composition.CreateDemo();
         await Composition.SeedDemoAsync(services);
         await StartAsync(services, Composition.DemoUser);
-    });
+    }
 
     [RelayCommand]
     private Task RefreshAsync() => RunAsync(() => RefreshCoreAsync(Selected?.Header.Id));
@@ -505,9 +404,7 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
         AddKeyword(); // a word typed but not confirmed with Enter is saved too
         var newKeywords = DocumentService.NormalizeKeywords(Keywords);
         var keywordsChanged = !newKeywords.SequenceEqual(DocumentService.NormalizeKeywords(document.Keywords), StringComparer.Ordinal);
-        var newAccess = AccessRows.Select(r => r.ToEntry()).ToList();
-        var accessChanged = !newAccess.OrderBy(e => e.Kind).ThenBy(e => e.Principal, StringComparer.OrdinalIgnoreCase)
-            .SequenceEqual(loadedAccess.OrderBy(e => e.Kind).ThenBy(e => e.Principal, StringComparer.OrdinalIgnoreCase));
+        var accessChanged = Access.IsChanged;
         if (changes.Count == 0 && !folderChanged && !keywordsChanged && !accessChanged)
         {
             Status = Strings.Metadata_NothingChanged;
@@ -520,7 +417,7 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
                 Values: changes.Count > 0 ? changes : null,
                 FolderId: folderChanged ? folder : null,
                 Keywords: keywordsChanged ? newKeywords : null,
-                Access: accessChanged ? newAccess : null), TakeReason());
+                Access: accessChanged ? Access.Current : null), TakeReason());
             await RefreshCoreAsync(document.Id);
             Status = Text.Format(Strings.Metadata_Appended, version.Number);
         });
@@ -583,34 +480,6 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
         MoreFields.Remove(field);
         FieldToAdd = null;
         HasNoFields = false;
-    }
-
-    [RelayCommand]
-    private void AddAccess()
-    {
-        if (string.IsNullOrWhiteSpace(NewAccessPrincipal) || NewAccessKind?.Id is not { } kind || NewAccessLevel is null)
-        {
-            return;
-        }
-
-        var principalKind = Enum.Parse<PrincipalKind>(kind);
-        var principal = NewAccessPrincipal.Trim();
-        if (AccessRows.FirstOrDefault(r => r.Kind == principalKind && string.Equals(r.Principal, principal, StringComparison.OrdinalIgnoreCase)) is { } existing)
-        {
-            AccessRows.Remove(existing);
-        }
-
-        AccessRows.Add(new AccessRow(principalKind, principal, NewAccessLevel));
-        NewAccessPrincipal = string.Empty;
-    }
-
-    [RelayCommand]
-    private void RemoveAccess(AccessRow? row)
-    {
-        if (row is not null)
-        {
-            AccessRows.Remove(row);
-        }
     }
 
     [RelayCommand]
@@ -794,10 +663,8 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
         NumberSeries = new NumberSeriesViewModel(service, signedIn, types, RunAsync, s => Status = s, LoadNewSeriesAsync);
         LookupLists = lookups is null ? null : new LookupListsViewModel(lookups, services.GetRequiredService<DMS.Abstractions.IReferenceDataProvider>());
 
-        NewAccessKind = PrincipalKinds[0];
-        NewAccessLevel = Levels[1];
         IsSignedIn = true;
-        Status = Text.Format(Strings.SignIn_Success, signedIn.DisplayName, signedIn.Role);
+        Status = Text.Format(AdStrings.SignIn_Success, signedIn.DisplayName, signedIn.Role);
         await LoadFoldersAsync(null);
 
         // Loaded separately so that a missing number-series schema (import script not re-run yet)
@@ -866,8 +733,7 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
         KnownKeywords.Clear();
         KeywordText = string.Empty;
         MoreFields.Clear();
-        AccessRows.Clear();
-        loadedAccess = [];
+        Access.Clear();
         DocumentFolder = null;
         loadedFolderId = null;
         HasNoFields = false;
@@ -944,14 +810,10 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
             BaseInfo.Insert(0, new BaseInfoRow(Strings.Metadata_Folder, folderTree.PathOf(folder.Id)));
         }
 
-        loadedAccess = entry.Access;
-        foreach (var right in entry.Access)
-        {
-            AccessRows.Add(new AccessRow(right.Kind, right.Principal, Levels.First(l => l.Id == right.Level.ToString())));
-        }
+        Access.Load(entry.Access);
 
         var level = await Service.GetAccessLevelAsync(User, document.Id);
-        BaseInfo.Add(new BaseInfoRow(Strings.Base_YourAccess, Levels.First(l => l.Id == level.ToString()).Label));
+        BaseInfo.Add(new BaseInfoRow(Strings.Base_YourAccess, Access.LevelLabel(level)));
 
         foreach (var word in entry.Keywords)
         {
@@ -1000,11 +862,11 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
             // Show every failure in the status bar (localized where we know the cause) instead of crashing.
             Status = ex switch
             {
-                DocryxAuthenticationException => Text.Format(Strings.Error_SignInFailed, Composition.LoadConfiguration()["Squidex:Url"]),
+                DocryxAuthenticationException => Text.Format(AdStrings.Error_SignInFailed, Composition.LoadConfiguration()["Squidex:Url"]),
                 ServiceConnectionException s => Text.Format(Strings.Error_ServiceConnection, s.InnerException?.Message),
-                DocryxAccessDeniedException => Text.Format(Strings.Error_AccessDenied, string.IsNullOrEmpty(user?.Role) ? "?" : user.Role),
+                DocryxAccessDeniedException => Text.Format(AdStrings.Error_AccessDenied, string.IsNullOrEmpty(user?.Role) ? "?" : user.Role),
                 UnknownReferenceException { ListName: "number-series" } u => Text.Format(Strings.Error_UnknownSeries, u.Code),
-                UnknownReferenceException { ListName: "access-roles" } r => Text.Format(Strings.Error_UnknownRole, r.Code),
+                UnknownAccessRoleException r => Text.Format(AdStrings.Error_UnknownRole, r.Code),
                 UnknownReferenceException u => Text.Format(Strings.Error_UnknownType, u.Code),
                 InvalidNumberFormatException { Reason: InvalidNumberFormatReason.CounterCount } => Strings.Error_FormatCounter,
                 InvalidNumberFormatException { Reason: InvalidNumberFormatReason.PeriodMissing } => Strings.Error_FormatPeriod,

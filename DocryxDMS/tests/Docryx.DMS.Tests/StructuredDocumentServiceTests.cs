@@ -25,7 +25,7 @@ public class StructuredDocumentServiceTests
         var references = new ConfiguredReferenceDataProvider(options);
         documents = new DocumentService(new InMemoryDocumentRepository(), contents, new InMemoryMetadataStore(), references,
             new ConfiguredDataDictionaryProvider(options), new InMemoryFolderStore(), new InMemoryNumberSeriesStore(),
-            new InMemoryNumberCounterStore(), new AccessControl(), new StaticAccessPolicyProvider(), options);
+            new InMemoryNumberCounterStore(), new AccessControl(), new DocumentAuthorizer(new StaticAccessPolicyProvider()), options);
         sut = new StructuredDocumentService(documents, new ConfiguredContentStructureProvider(options), references,
             new Docryx.DMS.Lookups.LookupService(new Docryx.DMS.Lookups.ConfiguredLookupProvider(options), references));
     }

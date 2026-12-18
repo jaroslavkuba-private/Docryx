@@ -3,7 +3,6 @@ using Docryx.DMS.InMemory;
 using Docryx.DMS.Mongo;
 using Docryx.DMS.Squidex;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Docryx.DMS;
 
@@ -12,7 +11,7 @@ public static class ServiceCollectionExtensions
 {
     /// <summary>
     /// Registers DocryxDMS with MongoDB for headers, versions and content, and Squidex
-    /// for metadata. Requires DocryxAD (<c>AddDocryxAD</c>) for access control.
+    /// for metadata. Requires DocryxAD (<c>AddDocryxAD</c>) for users, roles and access control.
     /// </summary>
     public static IServiceCollection AddDocryxDms(
         this IServiceCollection services,
@@ -34,8 +33,6 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IDocumentRepository, MongoDocumentRepository>();
         services.AddSingleton<IContentStore, MongoContentStore>();
         services.AddSingleton<IMetadataStore, SquidexMetadataStore>();
-        services.TryAddSingleton<global::Docryx.AD.Access.IAccessPolicyProvider>(sp =>
-            new global::Docryx.AD.Squidex.SquidexAccessPolicyProvider(() => sp.GetRequiredService<SquidexClientFactory>().Client));
         services.AddSingleton<IFolderStore>(sp => new SquidexFolderStore(
             sp.GetRequiredService<SquidexClientFactory>(),
             sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SquidexMetadataOptions>>()));
@@ -57,6 +54,7 @@ public static class ServiceCollectionExtensions
 
     /// <summary>
     /// Registers DocryxDMS with in-memory stores (tests, offline demo). Nothing is persisted.
+    /// Requires DocryxAD (<c>AddDocryxADInMemory</c> or <c>AddDocryxAD</c>).
     /// </summary>
     public static IServiceCollection AddDocryxDmsInMemory(this IServiceCollection services, Action<DmsOptions>? dms = null)
     {
@@ -66,7 +64,6 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IContentStore, InMemoryContentStore>();
         services.AddSingleton<IMetadataStore, InMemoryMetadataStore>();
         services.AddSingleton<IFolderStore, InMemoryFolderStore>();
-        services.TryAddSingleton<global::Docryx.AD.Access.IAccessPolicyProvider>(new global::Docryx.AD.Access.StaticAccessPolicyProvider());
         services.AddSingleton<IReferenceDataProvider, ConfiguredReferenceDataProvider>();
         services.AddSingleton<IDataDictionaryProvider, ConfiguredDataDictionaryProvider>();
         services.AddSingleton<INumberSeriesStore>(sp => new InMemoryNumberSeriesStore(
