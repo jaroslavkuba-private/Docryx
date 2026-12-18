@@ -1,0 +1,79 @@
+<#
+.SYNOPSIS
+    Creates or updates the DocryxDMS schemas in Squidex and imports the starter lists.
+
+.DESCRIPTION
+    Safe to run repeatedly:
+    - a schema that does not exist yet is created;
+    - an existing schema is synchronized: new fields are added, existing fields and their data
+      are kept (nothing is deleted or recreated);
+    - starter document types and metadata fields are upserted by their code, so existing
+      entries are updated and nothing is duplicated.
+
+    Imported schemas: document-metadata, document-types, metadata-fields and every data
+    dictionary in DocryxDMS/squidex/dictionaries (dms-invoices, dms-contracts, ...).
+
+    The client needs the Squidex role Developer or Owner (it changes schemas).
+
+.EXAMPLE
+    ./deploy/import-squidex.ps1 -Url http://localhost:8081 -ClientId docryx:kuba -ClientSecret <secret>
+#>
+param(
+    [string]$Url = "http://localhost:8080",
+    [string]$App = "docryx",
+    [Parameter(Mandatory = $true)][string]$ClientId,
+    [Parameter(Mandatory = $true)][string]$ClientSecret
+)
+
+$ErrorActionPreference = "Stop"
+$Url = $Url.TrimEnd("/")
+if ($ClientId -notlike "*:*") { $ClientId = "${App}:$ClientId" }
+
+$token = (Invoke-RestMethod -Method Post "$Url/identity-server/connect/token" -Body @{
+        grant_type    = "client_credentials"
+        client_id     = $ClientId
+        client_secret = $ClientSecret
+        scope         = "squidex-api"
+    }).access_token
+$headers = @{ Authorization = "Bearer $token" }
+
+function Send-Json([string]$Method, [string]$Uri, [string]$Json) {
+    # Send UTF-8 bytes so that Czech texts survive on Windows PowerShell 5.1.
+    Invoke-RestMethod -Method $Method $Uri -Headers $headers -ContentType "application/json; charset=utf-8" `
+        -Body ([System.Text.Encoding]::UTF8.GetBytes($Json)) | Out-Null
+}
+
+$root = Join-Path $PSScriptRoot "..\DocryxDMS\squidex"
+$files = @(
+    (Join-Path $root "document-metadata.schema.json"),
+    (Join-Path $root "document-types.schema.json"),
+    (Join-Path $root "metadata-fields.schema.json")
+) + @(Get-ChildItem (Join-Path $root "dictionaries\*.schema.json") | ForEach-Object FullName)
+
+$existing = @((Invoke-RestMethod "$Url/api/apps/$App/schemas" -Headers $headers).items | ForEach-Object name)
+
+foreach ($file in $files) {
+    $json = Get-Content $file -Raw -Encoding UTF8
+    $schema = $json | ConvertFrom-Json
+    $name = $schema.name
+
+    if ($existing -contains $name) {
+        # Add missing fields only; keep existing fields and data.
+        $schema | Add-Member -NotePropertyName noFieldDeletion -NotePropertyValue $true
+        $schema | Add-Member -NotePropertyName noFieldRecreation -NotePropertyValue $true
+        Send-Json Put "$Url/api/apps/$App/schemas/$name/sync" ($schema | ConvertTo-Json -Depth 32)
+        Write-Host "Schema $name updated."
+    }
+    else {
+        Send-Json Post "$Url/api/apps/$App/schemas" $json
+        Write-Host "Schema $name created."
+    }
+}
+
+foreach ($list in "document-types", "metadata-fields") {
+    $json = Get-Content (Join-Path $root "$list.seed.json") -Raw -Encoding UTF8
+    Send-Json Post "$Url/api/content/$App/$list/bulk" $json
+    Write-Host "Starter list $list imported."
+}
+
+Write-Host "Done."

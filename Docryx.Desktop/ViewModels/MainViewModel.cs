@@ -29,11 +29,32 @@ public sealed record DocumentRow(DocumentHeader Header, string TypeName)
     public string CurrentVersionText => Text.Format(Strings.Document_CurrentVersion, Header.CurrentVersion);
 }
 
-/// <summary>Row of the metadata list.</summary>
-/// <param name="Key">Language-neutral metadata key.</param>
-/// <param name="Label">Localized label from the Squidex <c>metadata-fields</c> schema, or the key.</param>
-/// <param name="Value">The value.</param>
-public sealed record MetadataRow(string Key, string Label, string Value);
+/// <summary>Read-only row of the document record (base fields common to all document types).</summary>
+/// <param name="Label">Localized label.</param>
+/// <param name="Value">Formatted value.</param>
+public sealed record BaseInfoRow(string Label, string Value);
+
+/// <summary>Editable row of a metadata field of the document type's data dictionary.</summary>
+public sealed partial class MetadataFieldRow(string code, string label, string typeHint, string? original) : ObservableObject
+{
+    [ObservableProperty]
+    private string value = original ?? string.Empty;
+
+    /// <summary>Language-neutral field name (Squidex schema field).</summary>
+    public string Code { get; } = code;
+
+    /// <summary>Localized label.</summary>
+    public string Label { get; } = label;
+
+    /// <summary>Localized data type hint, empty for text.</summary>
+    public string TypeHint { get; } = typeHint;
+
+    /// <summary>Stored value when the row was loaded.</summary>
+    public string Original { get; } = original ?? string.Empty;
+
+    /// <summary>Whether the user changed the value.</summary>
+    public bool IsChanged => !string.Equals(Value.Trim(), Original, StringComparison.Ordinal);
+}
 
 /// <summary>
 /// Main screen: sign-in, document list and detail (version series and current metadata).
@@ -44,7 +65,6 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
 {
     private DocumentService? service;
     private DocryxUser? user;
-    private ReferenceCatalog? fields;
     private ReferenceCatalog? types;
 
     [ObservableProperty]
@@ -67,13 +87,7 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
     private ReferenceItem? newType;
 
     [ObservableProperty]
-    private ReferenceItem? metadataField;
-
-    [ObservableProperty]
-    private string metadataKey = string.Empty;
-
-    [ObservableProperty]
-    private string metadataValue = string.Empty;
+    private bool hasNoFields;
 
     [ObservableProperty]
     private DocumentRow? selected;
@@ -90,8 +104,6 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
     /// <summary>Active document types offered when creating a document.</summary>
     public ObservableCollection<ReferenceItem> DocumentTypes { get; } = [];
 
-    /// <summary>Active metadata fields offered when appending metadata.</summary>
-    public ObservableCollection<ReferenceItem> MetadataFields { get; } = [];
 
     /// <summary>Documents visible to the user.</summary>
     public ObservableCollection<DocumentRow> Documents { get; } = [];
@@ -99,8 +111,11 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
     /// <summary>Version series of the selected document, newest first.</summary>
     public ObservableCollection<VersionRow> Versions { get; } = [];
 
-    /// <summary>Current metadata of the selected document.</summary>
-    public ObservableCollection<MetadataRow> Metadata { get; } = [];
+    /// <summary>Editable metadata fields of the selected document (its type's data dictionary).</summary>
+    public ObservableCollection<MetadataFieldRow> Fields { get; } = [];
+
+    /// <summary>Base fields of the selected document: created, edited, deleted, version, content.</summary>
+    public ObservableCollection<BaseInfoRow> BaseInfo { get; } = [];
 
     [RelayCommand]
     private Task SignInAsync() => RunAsync(async () =>
@@ -122,7 +137,12 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
     });
 
     [RelayCommand]
-    private Task StartDemoAsync() => RunAsync(() => StartAsync(composition.CreateDemo(), Composition.DemoUser));
+    private Task StartDemoAsync() => RunAsync(async () =>
+    {
+        var services = composition.CreateDemo();
+        await Composition.SeedDemoAsync(services);
+        await StartAsync(services, Composition.DemoUser);
+    });
 
     [RelayCommand]
     private Task RefreshAsync() => RunAsync(() => RefreshCoreAsync(Selected?.Header.Id));
@@ -181,20 +201,24 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
     }
 
     [RelayCommand]
-    private async Task AddMetadataAsync()
+    private async Task SaveMetadataAsync()
     {
-        if (Selected?.Header is not { } document || string.IsNullOrWhiteSpace(MetadataKey))
+        if (Selected?.Header is not { } document)
         {
+            return;
+        }
+
+        // All changed fields are saved together as one new metadata entry (one version).
+        var changes = Fields.Where(f => f.IsChanged).ToDictionary(f => f.Code, f => f.Value, StringComparer.Ordinal);
+        if (changes.Count == 0)
+        {
+            Status = Strings.Metadata_NothingChanged;
             return;
         }
 
         await RunAsync(async () =>
         {
-            var version = await Service.AddMetadataAsync(User, document.Id,
-                new MetadataChange(Values: new Dictionary<string, string> { [MetadataKey.Trim()] = MetadataValue }),
-                TakeReason());
-            MetadataKey = MetadataValue = string.Empty;
-            MetadataField = null;
+            var version = await Service.AddMetadataAsync(User, document.Id, new MetadataChange(Values: changes), TakeReason());
             await RefreshCoreAsync(document.Id);
             Status = Text.Format(Strings.Metadata_Appended, version.Number);
         });
@@ -265,15 +289,6 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
 
     partial void OnSelectedChanged(DocumentRow? value) => _ = RunAsync(() => LoadDetailAsync(value?.Header));
 
-    // Picking a known field fills in its language-neutral key.
-    partial void OnMetadataFieldChanged(ReferenceItem? value)
-    {
-        if (value is not null)
-        {
-            MetadataKey = value.Code;
-        }
-    }
-
     private DocumentService Service => service ?? throw new InvalidOperationException(Strings.Error_NotSignedIn);
 
     private DocryxUser User => user ?? throw new InvalidOperationException(Strings.Error_NotSignedIn);
@@ -285,8 +300,6 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
 
         types = await service.GetDocumentTypesAsync();
         Replace(DocumentTypes, types.Active);
-        fields = await service.GetMetadataFieldsAsync();
-        Replace(MetadataFields, fields.Active);
         NewType = DocumentTypes.FirstOrDefault();
 
         IsSignedIn = true;
@@ -304,7 +317,9 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
     private async Task LoadDetailAsync(DocumentHeader? document)
     {
         Versions.Clear();
-        Metadata.Clear();
+        Fields.Clear();
+        BaseInfo.Clear();
+        HasNoFields = false;
         if (document is null || service is null)
         {
             return;
@@ -315,14 +330,46 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
             Versions.Add(new VersionRow(v.Number, ActionText(v.Action), v.ContentId, v.CreatedBy, v.CreatedAt, v.Comment, v.Number == document.CurrentVersion));
         }
 
-        if (document.CurrentMetadataId is not null && await Service.GetMetadataAsync(User, document.CurrentMetadataId) is { } entry)
+        if (await Service.GetMetadataAsync(User, document.Id) is not { } entry)
         {
-            foreach (var (key, value) in entry.Values.OrderBy(p => fields?.Find(p.Key)?.SortOrder ?? int.MaxValue).ThenBy(p => p.Key, StringComparer.Ordinal))
-            {
-                Metadata.Add(new MetadataRow(key, fields?.Find(key)?.DisplayName ?? key, value));
-            }
+            return;
         }
+
+        BaseInfo.Add(new BaseInfoRow(Strings.Base_Created, Text.Format(Strings.Base_ByAt, entry.CreatedBy, entry.CreatedAt.ToLocalTime())));
+        BaseInfo.Add(new BaseInfoRow(Strings.Base_Modified, Text.Format(Strings.Base_ByAt, entry.ModifiedBy, entry.ModifiedAt.ToLocalTime())));
+        if (entry.DeletedAt is { } deletedAt)
+        {
+            BaseInfo.Add(new BaseInfoRow(Strings.Base_Deleted, Text.Format(Strings.Base_ByAt, entry.DeletedBy, deletedAt.ToLocalTime())));
+        }
+
+        BaseInfo.Add(new BaseInfoRow(Strings.Base_Version, Text.Format(Strings.Versions_Number, entry.VersionNumber)));
+        BaseInfo.Add(new BaseInfoRow(Strings.Base_Content, $"{entry.Content.FileName} ({entry.Content.ContentId})"));
+
+        // Editable fields come from the type's data dictionary (a Squidex schema); values that are
+        // not fields of it (older data) are shown after them so nothing is hidden.
+        var dictionary = await Service.GetDataDictionaryAsync(entry.DocumentType);
+        BaseInfo.Add(new BaseInfoRow(Strings.Base_Dictionary, dictionary.Name));
+        foreach (var field in dictionary.Fields)
+        {
+            Fields.Add(new MetadataFieldRow(field.Code, field.DisplayName, TypeHint(field.Type),
+                MetadataValues.ToDisplay(field.Type, entry.Values.GetValueOrDefault(field.Code))));
+        }
+
+        foreach (var (key, value) in entry.Values.Where(p => dictionary.Find(p.Key) is null).OrderBy(p => p.Key, StringComparer.Ordinal))
+        {
+            Fields.Add(new MetadataFieldRow(key, key, string.Empty, value));
+        }
+
+        HasNoFields = Fields.Count == 0;
     }
+
+    private static string TypeHint(MetadataFieldType type) => type switch
+    {
+        MetadataFieldType.Number => Strings.Metadata_TypeNumber,
+        MetadataFieldType.Date => Strings.Metadata_TypeDate,
+        MetadataFieldType.Boolean => Strings.Metadata_TypeBoolean,
+        _ => string.Empty,
+    };
 
     private static string ActionText(DocumentAction action) => action switch
     {
@@ -358,6 +405,9 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
                 ServiceConnectionException s => Text.Format(Strings.Error_ServiceConnection, s.InnerException?.Message),
                 DocryxAccessDeniedException => Strings.Error_AccessDenied,
                 UnknownReferenceException u => Text.Format(Strings.Error_UnknownType, u.Code),
+                MetadataValueException v => Text.Format(Strings.Error_InvalidValue, v.Field, v.Value, TypeHint(v.Type)),
+                UnknownMetadataFieldException f => Text.Format(Strings.Error_UnknownField, f.Field, f.Dictionary),
+                DMS.Abstractions.UnknownDataDictionaryException d => Text.Format(Strings.Error_UnknownDictionary, d.Name),
                 DMS.Abstractions.DocumentDeletedException => Strings.Error_DocumentDeleted,
                 ContentTooLargeException t => Text.Format(Strings.Error_TooLarge, t.MaxBytes / (1024 * 1024)),
                 _ => Text.Format(Strings.Error_Unexpected, ex.Message),

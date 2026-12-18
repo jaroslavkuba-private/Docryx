@@ -1,6 +1,7 @@
 using Docryx.AD;
 using Docryx.AD.Squidex;
 using Docryx.DMS;
+using Docryx.DMS.Model;
 using Docryx.DMS.Mongo;
 using Docryx.DMS.Squidex;
 using Microsoft.Extensions.Configuration;
@@ -43,6 +44,24 @@ public sealed class Composition
         services.AddSingleton<IAccessControl, AccessControl>();
         services.AddDocryxDmsInMemory(o => configuration.GetSection(DmsOptions.SectionName).Bind(o));
         return services.BuildServiceProvider();
+    }
+
+    /// <summary>Adds a sample document to the offline demo so the screens are not empty.</summary>
+    public static async Task SeedDemoAsync(IServiceProvider services)
+    {
+        var service = services.GetRequiredService<DocumentService>();
+        await service.CreateAsync(DemoUser, new NewDocument(
+            "Invoice 2026/001",
+            "invoice-received",
+            ContentUpload.FromBytes("invoice-2026-001.txt", "text/plain", "Sample invoice"u8.ToArray()),
+            new Dictionary<string, string>
+            {
+                ["number"] = "2026-001",
+                ["partner"] = "ACME s.r.o.",
+                ["due-date"] = "2026-12-31",
+                ["amount"] = "1200.5",
+                ["currency"] = "CZK",
+            }));
     }
 
     /// <summary>The user used in demo mode (all permissions).</summary>

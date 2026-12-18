@@ -2,7 +2,14 @@
   "publish": true,
   "jobs": [
     {
-      "type": "Create",
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "invoice-received"
+        }
+      },
       "status": "Published",
       "data": {
         "code": {
@@ -24,7 +31,14 @@
       }
     },
     {
-      "type": "Create",
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "invoice-issued"
+        }
+      },
       "status": "Published",
       "data": {
         "code": {
@@ -46,7 +60,14 @@
       }
     },
     {
-      "type": "Create",
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "contract"
+        }
+      },
       "status": "Published",
       "data": {
         "code": {
@@ -68,7 +89,14 @@
       }
     },
     {
-      "type": "Create",
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "order"
+        }
+      },
       "status": "Published",
       "data": {
         "code": {
@@ -90,7 +118,14 @@
       }
     },
     {
-      "type": "Create",
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "quote"
+        }
+      },
       "status": "Published",
       "data": {
         "code": {
@@ -112,7 +147,14 @@
       }
     },
     {
-      "type": "Create",
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "delivery-note"
+        }
+      },
       "status": "Published",
       "data": {
         "code": {
@@ -134,7 +176,14 @@
       }
     },
     {
-      "type": "Create",
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "receipt"
+        }
+      },
       "status": "Published",
       "data": {
         "code": {
@@ -156,7 +205,14 @@
       }
     },
     {
-      "type": "Create",
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "bank-statement"
+        }
+      },
       "status": "Published",
       "data": {
         "code": {
@@ -178,7 +234,14 @@
       }
     },
     {
-      "type": "Create",
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "correspondence"
+        }
+      },
       "status": "Published",
       "data": {
         "code": {
@@ -200,7 +263,14 @@
       }
     },
     {
-      "type": "Create",
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "hr"
+        }
+      },
       "status": "Published",
       "data": {
         "code": {
@@ -222,7 +292,14 @@
       }
     },
     {
-      "type": "Create",
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "other"
+        }
+      },
       "status": "Published",
       "data": {
         "code": {

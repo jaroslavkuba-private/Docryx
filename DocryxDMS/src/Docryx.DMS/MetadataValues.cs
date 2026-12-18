@@ -46,6 +46,21 @@ public static class MetadataValues
         };
     }
 
+    /// <summary>Formats a canonical stored value for display in <paramref name="culture"/> (dates and numbers).</summary>
+    public static string ToDisplay(MetadataFieldType type, string? value, CultureInfo? culture = null)
+    {
+        culture ??= CultureInfo.CurrentCulture;
+        return type switch
+        {
+            _ when string.IsNullOrEmpty(value) => string.Empty,
+            MetadataFieldType.Number when decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var n) =>
+                n.ToString(culture),
+            MetadataFieldType.Date when DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) =>
+                d.ToString("d", culture),
+            _ => value!,
+        };
+    }
+
     /// <summary>Canonical number: invariant culture, no trailing zeros.</summary>
     public static string FormatNumber(decimal value) =>
         (value / 1.0000000000000000000000000000m).ToString(CultureInfo.InvariantCulture);
@@ -60,6 +75,9 @@ public sealed class MetadataValueException(string field, string value, MetadataF
 {
     /// <summary>The field code.</summary>
     public string Field { get; } = field;
+
+    /// <summary>The rejected value.</summary>
+    public string Value { get; } = value;
 
     /// <summary>The expected type.</summary>
     public MetadataFieldType Type { get; } = type;

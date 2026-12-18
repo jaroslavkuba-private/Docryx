@@ -82,18 +82,6 @@
   <data name="Metadata_Header" xml:space="preserve">
     <value>Metadata</value>
   </data>
-  <data name="Metadata_Field" xml:space="preserve">
-    <value>Pole</value>
-  </data>
-  <data name="Metadata_Key" xml:space="preserve">
-    <value>Klíč</value>
-  </data>
-  <data name="Metadata_Value" xml:space="preserve">
-    <value>Hodnota</value>
-  </data>
-  <data name="Metadata_Append" xml:space="preserve">
-    <value>Přidat</value>
-  </data>
   <data name="Metadata_Appended" xml:space="preserve">
     <value>Metadata byla přidána jako verze {0}.</value>
   </data>
@@ -165,5 +153,59 @@
   </data>
   <data name="Error_ServiceConnection" xml:space="preserve">
     <value>Přihlášení proběhlo, ale načtení dat selhalo. Zkontrolujte Squidex:ServiceClientId / ServiceClientSecret a Mongo:ConnectionString v appsettings.Local.json. Podrobnosti: {0}</value>
+  </data>
+  <data name="Metadata_Save" xml:space="preserve">
+    <value>Uložit metadata</value>
+  </data>
+  <data name="Metadata_NothingChanged" xml:space="preserve">
+    <value>Žádná hodnota metadat se nezměnila.</value>
+  </data>
+  <data name="Metadata_Fields" xml:space="preserve">
+    <value>Pole typu dokumentu</value>
+  </data>
+  <data name="Metadata_NoFields" xml:space="preserve">
+    <value>Tento typ dokumentu nemá žádná metadatová pole.</value>
+  </data>
+  <data name="Metadata_TypeNumber" xml:space="preserve">
+    <value>číslo</value>
+  </data>
+  <data name="Metadata_TypeDate" xml:space="preserve">
+    <value>datum</value>
+  </data>
+  <data name="Metadata_TypeBoolean" xml:space="preserve">
+    <value>ano / ne</value>
+  </data>
+  <data name="Base_Header" xml:space="preserve">
+    <value>Záznam dokumentu</value>
+  </data>
+  <data name="Base_Created" xml:space="preserve">
+    <value>Založeno</value>
+  </data>
+  <data name="Base_Modified" xml:space="preserve">
+    <value>Editováno</value>
+  </data>
+  <data name="Base_Deleted" xml:space="preserve">
+    <value>Smazáno</value>
+  </data>
+  <data name="Base_Version" xml:space="preserve">
+    <value>Verze</value>
+  </data>
+  <data name="Base_Content" xml:space="preserve">
+    <value>Obsah</value>
+  </data>
+  <data name="Base_Dictionary" xml:space="preserve">
+    <value>Datový slovník</value>
+  </data>
+  <data name="Base_ByAt" xml:space="preserve">
+    <value>{0} · {1:g}</value>
+  </data>
+  <data name="Error_InvalidValue" xml:space="preserve">
+    <value>Pole {0}: hodnota „{1}“ není platné {2}.</value>
+  </data>
+  <data name="Error_UnknownField" xml:space="preserve">
+    <value>Pole {0} nepatří do datového slovníku {1} tohoto typu dokumentu.</value>
+  </data>
+  <data name="Error_UnknownDictionary" xml:space="preserve">
+    <value>Datový slovník {0} ve Squidexu neexistuje. Naimportuj jeho schéma (viz docs/squidex-setup.md).</value>
   </data>
 </root>

@@ -83,18 +83,6 @@
   <data name="Metadata_Header" xml:space="preserve">
     <value>Metadata</value>
   </data>
-  <data name="Metadata_Field" xml:space="preserve">
-    <value>Field</value>
-  </data>
-  <data name="Metadata_Key" xml:space="preserve">
-    <value>Key</value>
-  </data>
-  <data name="Metadata_Value" xml:space="preserve">
-    <value>Value</value>
-  </data>
-  <data name="Metadata_Append" xml:space="preserve">
-    <value>Append</value>
-  </data>
   <data name="Metadata_Appended" xml:space="preserve">
     <value>Metadata appended as version {0}.</value>
   </data>
@@ -166,5 +154,59 @@
   </data>
   <data name="Error_ServiceConnection" xml:space="preserve">
     <value>Signed in, but loading data failed. Check Squidex:ServiceClientId / ServiceClientSecret and Mongo:ConnectionString in appsettings.Local.json. Details: {0}</value>
+  </data>
+  <data name="Metadata_Save" xml:space="preserve">
+    <value>Save metadata</value>
+  </data>
+  <data name="Metadata_NothingChanged" xml:space="preserve">
+    <value>No metadata value was changed.</value>
+  </data>
+  <data name="Metadata_Fields" xml:space="preserve">
+    <value>Fields of the document type</value>
+  </data>
+  <data name="Metadata_NoFields" xml:space="preserve">
+    <value>This document type has no metadata fields.</value>
+  </data>
+  <data name="Metadata_TypeNumber" xml:space="preserve">
+    <value>number</value>
+  </data>
+  <data name="Metadata_TypeDate" xml:space="preserve">
+    <value>date</value>
+  </data>
+  <data name="Metadata_TypeBoolean" xml:space="preserve">
+    <value>yes / no</value>
+  </data>
+  <data name="Base_Header" xml:space="preserve">
+    <value>Document record</value>
+  </data>
+  <data name="Base_Created" xml:space="preserve">
+    <value>Created</value>
+  </data>
+  <data name="Base_Modified" xml:space="preserve">
+    <value>Edited</value>
+  </data>
+  <data name="Base_Deleted" xml:space="preserve">
+    <value>Deleted</value>
+  </data>
+  <data name="Base_Version" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="Base_Content" xml:space="preserve">
+    <value>Content</value>
+  </data>
+  <data name="Base_Dictionary" xml:space="preserve">
+    <value>Data dictionary</value>
+  </data>
+  <data name="Base_ByAt" xml:space="preserve">
+    <value>{0} · {1:g}</value>
+  </data>
+  <data name="Error_InvalidValue" xml:space="preserve">
+    <value>Field {0}: the value “{1}” is not a valid {2}.</value>
+  </data>
+  <data name="Error_UnknownField" xml:space="preserve">
+    <value>Field {0} does not belong to the document type's data dictionary {1}.</value>
+  </data>
+  <data name="Error_UnknownDictionary" xml:space="preserve">
+    <value>Data dictionary {0} does not exist in Squidex. Import its schema (see docs/squidex-setup.md).</value>
   </data>
 </root>

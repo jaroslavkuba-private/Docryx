@@ -67,13 +67,22 @@ Sign in with the admin account from `deploy/.env` and create an app named **`doc
 Then add the languages under Settings → Languages: `en` (master) and `cs`. See
 [localization.md](localization.md).
 
-## 2. Schemas
+## 2. Schemas and starter data
 
-Create the three DocryxDMS schemas from `DocryxDMS/squidex/`, either in the UI (Schemas → New → import JSON)
+The easiest way is the PowerShell script, which creates missing schemas, adds new fields to
+existing ones (it never deletes fields or data) and upserts the starter lists by code. It is safe to
+run again after every `git pull` that changes `DocryxDMS/squidex/`. The client needs the role
+Developer or Owner:
+
+```powershell
+./deploy/import-squidex.ps1 -Url http://localhost:8080 -ClientId docryx:<client> -ClientSecret <secret>
+```
+
+Or create the schemas from `DocryxDMS/squidex/` manually, in the UI (Schemas → New → import JSON)
 or through the API:
 
 ```bash
-for schema in document-metadata document-types metadata-fields; do
+for schema in document-metadata document-types metadata-fields dictionaries/dms-*; do
   curl -X POST "http://localhost:8080/api/apps/docryx/schemas" \
     -H "Authorization: Bearer $TOKEN" \
     -H "Content-Type: application/json" \
@@ -81,15 +90,20 @@ for schema in document-metadata document-types metadata-fields; do
 done
 ```
 
+An existing schema is updated with `PUT /api/apps/docryx/schemas/<name>/sync` and the same JSON
+plus `"noFieldDeletion": true, "noFieldRecreation": true`.
+
 | Schema | Fields |
 | --- | --- |
-| `document-metadata` | One append-only entry per document version: audit (who, when, what), resulting state and hash; all invariant. See [DocryxDMS/docs/metadata.md](../DocryxDMS/docs/metadata.md). |
-| `document-types` | `code` (string, unique), `name` (string, **localized**), `sortOrder` (number), `isActive` (boolean). |
+| `dms-invoices`, `dms-contracts`, … | Data dictionaries: one append-only entry per document version with the base fields (who, when, what, created/edited/deleted, content, hash) and the dictionary's own fields. See [DocryxDMS/docs/metadata.md](../DocryxDMS/docs/metadata.md). |
+| `document-metadata` | Generic dictionary for types without `dataDictionary`; business values in a JSON field. |
+| `document-types` | `code` (string, unique), `name` (string, **localized**), `sortOrder` (number), `isActive` (boolean), `dataDictionary` (schema name). |
 | `metadata-fields` | same fields as `document-types`; `name` is the field label. |
 
 ## 3. Starter data
 
-Import the starter document types and metadata fields (English and Czech names) with the bulk API:
+Without the script, import the starter document types and metadata fields (English and Czech
+names) with the bulk API. The jobs are upserts by code, so running it again updates the entries:
 
 ```bash
 for schema in document-types metadata-fields; do
@@ -118,10 +132,11 @@ Create a client (Settings → Clients), for example `dms-service`, which becomes
 }
 ```
 
-To make metadata append-only on the server side as well, give this client a custom role
-(Settings → Roles) that may only **create**, **publish** and **read** contents of the
-`document-metadata` schema, but not update or delete them, and that may **read**
-`document-types` and `metadata-fields`. Check the exact permission names in the role editor of
+The service client reads schema definitions (to learn the fields of each data dictionary), so
+give it the role **Developer**. To make metadata append-only on the server side as well, give it
+instead a custom role (Settings → Roles) that may **read schemas**, may only **create**, **publish**
+and **read** contents of the dictionary schemas (`dms-*`, `document-metadata`), but not update or
+delete them, and that may **read** `document-types` and `metadata-fields`. Check the exact permission names in the role editor of
 your Squidex version.
 
 ## 5. Users

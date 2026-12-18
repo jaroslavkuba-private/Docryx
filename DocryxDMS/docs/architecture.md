@@ -28,11 +28,11 @@ erDiagram
 
 | Entity | Store | Notes |
 | --- | --- | --- |
-| `DocumentHeader` | MongoDB `documents` | `LastVersion` (counter), `CurrentVersion` (pointer to the current row), denormalized `CurrentContentId`, `CurrentMetadataId`, title, type code and `IsDeleted` for fast listing. |
+| `DocumentHeader` | MongoDB `documents` | `LastVersion` (counter), `CurrentVersion` (pointer to the current row), `DataDictionary` (Squidex schema with the metadata, fixed at creation), denormalized `CurrentContentId`, `CurrentMetadataId`, title, type code and `IsDeleted` for fast listing. |
 | `DocumentVersion` | MongoDB `document_versions` | Immutable row: `Number` (1, 2, 3, …), `Action`, `ContentId` + `ContentSha256`, `MetadataId` + `MetadataHash`, title, type, `IsDeleted`, actor, time, comment. Unique index on (`DocumentId`, `Number`). |
 | `ContentInfo` | MongoDB `document_contents` | `_id` = generated content id, file name, MIME type, length, SHA-256. Immutable. |
 | content bytes | MongoDB GridFS bucket `document_content` | GridFS file id = the same content id. Immutable. |
-| `MetadataEntry` | Squidex schema `document-metadata` | Append-only entry per version: who, when, what, and the full resulting state. See [metadata.md](metadata.md). |
+| `MetadataEntry` | Squidex schema of the type's data dictionary (e.g. `dms-invoices`) | Append-only entry per version: base fields (who, when, what, created/edited/deleted) and the type's own fields. See [metadata.md](metadata.md). |
 
 Ids are time-ordered GUIDs (version 7) rendered as 32 hex characters.
 
@@ -95,8 +95,9 @@ Reference lists are Squidex schemas, so they are edited and translated in the Sq
 
 | Schema | Purpose |
 | --- | --- |
-| `document-types` | The fixed list of document types. A new document must use an active code from it. |
-| `metadata-fields` | Known metadata keys with localized labels (used for display and for the field picker). Metadata keys outside this list are still allowed and shown by their key. |
+| `document-types` | The fixed list of document types. A new document must use an active code from it. `dataDictionary` names the schema its metadata is stored in. |
+| `metadata-fields` | Localized labels of metadata fields (by field name). |
+| data dictionaries (`dms-*`) | One schema per dictionary: base fields + the fields of the types that use it. Read by `SquidexDataDictionaryProvider`. |
 
 Both schemas have the same fields: `code` (invariant, unique), `name` (**localized**),
 `sortOrder` and `isActive`. The code is stored with documents and must never be renamed; only the
@@ -106,7 +107,7 @@ their names. `SquidexReferenceDataProvider` reads the lists and caches them for 
 `ConfiguredReferenceDataProvider` with the same starter lists that are in `DocryxDMS/squidex/*.seed.json`.
 
 Metadata *values* are language-neutral (for example invoice numbers, amounts and partner names) and
-are stored in the invariant `values` field of `document-metadata`.
+are stored in invariant typed fields of the dictionary schema (see [metadata.md](metadata.md)).
 
 See [localization.md](../../docs/localization.md) for how texts are translated.
 

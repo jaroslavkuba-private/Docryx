@@ -6,8 +6,12 @@ append-only, so the list of entries is the complete audit trail of the document:
 other change. The document **content** itself is immutable: a new content is always a new,
 separately stored blob.
 
-Entries are stored in the Squidex schema `document-metadata`
-([schema](../squidex/document-metadata.schema.json)); all fields are invariant (language-neutral).
+Entries are stored in the **data dictionary** of the document's type: a Squidex schema such as
+`dms-invoices` or `dms-contracts` ([dictionaries](../squidex/dictionaries/)). Every dictionary
+contains the same **base fields** (below), followed by its own business fields. Document types that
+name no dictionary use the generic schema `document-metadata`
+([schema](../squidex/document-metadata.schema.json)), which keeps business values in a JSON field.
+All fields are invariant (language-neutral).
 
 ## Fields
 
@@ -40,31 +44,59 @@ Entries are stored in the Squidex schema `document-metadata`
 | `contentMediaType` | string | MIME type. |
 | `contentLength` | number | Size in bytes. |
 | `contentSha256` | string | SHA-256 of the content bytes. |
-| `values` | JSON | Business metadata (key → value). Keys preferably from the `metadata-fields` schema. |
 | `isDeleted` | boolean | Whether the document is deleted. |
+
+### Base audit fields (common to all document types)
+
+| Field | Type | Czech label | Description |
+| --- | --- | --- | --- |
+| `createdAt` | date-time | Založeno | When the document was created. Copied unchanged into every entry. |
+| `createdBy` | string | Založil | Who created it. |
+| `modifiedAt` | date-time | Editováno | Last change of content or metadata (deletion and restore do not count). |
+| `modifiedBy` | string | Editoval | Who made that change. |
+| `deletedAt` | date-time | Smazáno | When the document was deleted; empty while it is not deleted. |
+| `deletedBy` | string | Smazal | Who deleted it; empty while it is not deleted. |
+
+Together with `versionNumber` and `contentId` (the content in MongoDB) these are the only fields
+every document type has.
 
 ### Integrity
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `hash` | string | SHA-256 of the canonical form of all fields above. A copy is stored in the MongoDB version row, so an entry edited in Squidex is detected by `VerifyAsync`. |
+| `hash` | string | SHA-256 of the canonical form of all fields above and all business values. A copy is stored in the MongoDB version row, so an entry edited in Squidex is detected by `VerifyAsync`. |
 
-## Business metadata (`values`)
+## Business metadata (data dictionaries)
 
-Starter keys, maintained with localized labels in the `metadata-fields` schema:
+Each document type names its data dictionary in the `dataDictionary` field of `document-types`.
+The dictionary's own fields (every schema field that is not a base field) are the metadata fields
+of that type; their Squidex field type decides the data type:
 
-| Key | English | Czech |
+| Squidex field type | Docryx type | Stored and hashed as |
 | --- | --- | --- |
-| `number` | Document number | Číslo dokladu |
-| `partner` | Business partner | Obchodní partner |
-| `issue-date` | Issue date | Datum vystavení |
-| `due-date` | Due date | Datum splatnosti |
-| `amount` | Amount | Částka |
-| `currency` | Currency | Měna |
-| `note` | Note | Poznámka |
+| String | text | trimmed text |
+| Number | number | invariant number without trailing zeros, e.g. `1200.5` |
+| DateTime | date | `yyyy-MM-dd` (written to Squidex as midnight UTC) |
+| Boolean | yes/no | `true` / `false` |
 
-Values are language-neutral strings. Changing a value appends a new entry; the previous value
-stays in the earlier entry.
+Input in the user's language is accepted (`1 200,50`, `18.12.2026`). Keys that are not fields of
+the dictionary are rejected; an empty value removes the value. Labels are localized through the
+`metadata-fields` list (by field name), falling back to the Squidex field label.
+
+Starter dictionaries:
+
+| Dictionary | Document types | Fields |
+| --- | --- | --- |
+| `dms-invoices` | invoice-received, invoice-issued, receipt | number, partner, issue-date, taxable-date, due-date, amount, currency, variable-symbol, note |
+| `dms-contracts` | contract, order, quote | number, partner, issue-date, valid-from, valid-to, amount, currency, note |
+| `dms-bank-statements` | bank-statement | account-number, period-from, period-to, note |
+| `dms-hr` | hr | employee, issue-date, note |
+| `dms-general` | delivery-note, correspondence, other | number, partner, subject, issue-date, note |
+
+To add a field, add it to the dictionary schema in Squidex (and its translations to
+`metadata-fields`); Docryx picks it up within 5 minutes. A document stays in the dictionary it was
+created in, so its type can only change to a type with the same dictionary. Changing a value
+appends a new entry; the previous value stays in the earlier entry.
 
 ## Example history
 
