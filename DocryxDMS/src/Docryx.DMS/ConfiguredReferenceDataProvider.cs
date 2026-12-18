@@ -13,17 +13,17 @@ public sealed class ConfiguredReferenceDataProvider(IOptions<DmsOptions> options
     /// <summary>Starter document types (English and Czech names); also in DocryxDMS/squidex/document-types.seed.json.</summary>
     public static IReadOnlyList<ReferenceItem> DefaultDocumentTypes { get; } =
     [
-        ReferenceItem.Create("invoice-received", 10, "Received invoice", "Přijatá faktura"),
-        ReferenceItem.Create("invoice-issued", 20, "Issued invoice", "Vydaná faktura"),
-        ReferenceItem.Create("contract", 30, "Contract", "Smlouva"),
-        ReferenceItem.Create("order", 40, "Order", "Objednávka"),
-        ReferenceItem.Create("quote", 50, "Quote", "Nabídka"),
-        ReferenceItem.Create("delivery-note", 60, "Delivery note", "Dodací list"),
-        ReferenceItem.Create("receipt", 70, "Receipt", "Účtenka"),
-        ReferenceItem.Create("bank-statement", 80, "Bank statement", "Bankovní výpis"),
-        ReferenceItem.Create("correspondence", 90, "Correspondence", "Korespondence"),
-        ReferenceItem.Create("hr", 100, "HR document", "Personální dokument"),
-        ReferenceItem.Create("other", 1000, "Other", "Ostatní"),
+        ReferenceItem.Create("invoice-received", 10, "Received invoice", "Přijatá faktura", "dms-invoices"),
+        ReferenceItem.Create("invoice-issued", 20, "Issued invoice", "Vydaná faktura", "dms-invoices"),
+        ReferenceItem.Create("contract", 30, "Contract", "Smlouva", "dms-contracts"),
+        ReferenceItem.Create("order", 40, "Order", "Objednávka", "dms-contracts"),
+        ReferenceItem.Create("quote", 50, "Quote", "Nabídka", "dms-contracts"),
+        ReferenceItem.Create("delivery-note", 60, "Delivery note", "Dodací list", "dms-general"),
+        ReferenceItem.Create("receipt", 70, "Receipt", "Účtenka", "dms-invoices"),
+        ReferenceItem.Create("bank-statement", 80, "Bank statement", "Bankovní výpis", "dms-bank-statements"),
+        ReferenceItem.Create("correspondence", 90, "Correspondence", "Korespondence", "dms-general"),
+        ReferenceItem.Create("hr", 100, "HR document", "Personální dokument", "dms-hr"),
+        ReferenceItem.Create("other", 1000, "Other", "Ostatní", "dms-general"),
     ];
 
     /// <summary>Starter metadata fields; also in DocryxDMS/squidex/metadata-fields.seed.json.</summary>
@@ -36,6 +36,15 @@ public sealed class ConfiguredReferenceDataProvider(IOptions<DmsOptions> options
         ReferenceItem.Create("amount", 50, "Amount", "Částka"),
         ReferenceItem.Create("currency", 60, "Currency", "Měna"),
         ReferenceItem.Create("note", 70, "Note", "Poznámka"),
+        ReferenceItem.Create("taxable-date", 80, "Taxable supply date", "Datum zdanitelného plnění"),
+        ReferenceItem.Create("variable-symbol", 90, "Variable symbol", "Variabilní symbol"),
+        ReferenceItem.Create("valid-from", 100, "Valid from", "Platnost od"),
+        ReferenceItem.Create("valid-to", 110, "Valid to", "Platnost do"),
+        ReferenceItem.Create("account-number", 120, "Account number", "Číslo účtu"),
+        ReferenceItem.Create("period-from", 130, "Period from", "Období od"),
+        ReferenceItem.Create("period-to", 140, "Period to", "Období do"),
+        ReferenceItem.Create("employee", 150, "Employee", "Zaměstnanec"),
+        ReferenceItem.Create("subject", 160, "Subject", "Předmět"),
     ];
 
     /// <inheritdoc />

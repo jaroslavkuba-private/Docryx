@@ -14,3 +14,22 @@ public interface IReferenceDataProvider
     /// <summary>Known metadata fields with localized labels (including inactive ones).</summary>
     Task<IReadOnlyList<ReferenceItem>> GetMetadataFieldsAsync(CancellationToken ct = default);
 }
+
+/// <summary>
+/// Supplies data dictionaries: the schemas in which metadata entries are stored and the
+/// fields each of them defines. The main implementation reads Squidex schema definitions.
+/// </summary>
+public interface IDataDictionaryProvider
+{
+    /// <summary>Returns the dictionary with the given schema name.</summary>
+    /// <exception cref="UnknownDataDictionaryException">No such dictionary exists.</exception>
+    Task<DataDictionary> GetAsync(string name, CancellationToken ct = default);
+}
+
+/// <summary>Raised when a data dictionary (schema) does not exist.</summary>
+public sealed class UnknownDataDictionaryException(string name)
+    : InvalidOperationException($"Data dictionary (schema) '{name}' does not exist.")
+{
+    /// <summary>The missing dictionary name.</summary>
+    public string Name { get; } = name;
+}

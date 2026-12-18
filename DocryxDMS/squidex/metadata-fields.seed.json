@@ -3,6 +3,7 @@
   "jobs": [
     {
       "type": "Create",
+      "status": "Published",
       "data": {
         "code": {
           "iv": "number"
@@ -17,11 +18,11 @@
         "isActive": {
           "iv": true
         }
-      },
-      "status": "Published"
+      }
     },
     {
       "type": "Create",
+      "status": "Published",
       "data": {
         "code": {
           "iv": "partner"
@@ -36,11 +37,11 @@
         "isActive": {
           "iv": true
         }
-      },
-      "status": "Published"
+      }
     },
     {
       "type": "Create",
+      "status": "Published",
       "data": {
         "code": {
           "iv": "issue-date"
@@ -55,11 +56,11 @@
         "isActive": {
           "iv": true
         }
-      },
-      "status": "Published"
+      }
     },
     {
       "type": "Create",
+      "status": "Published",
       "data": {
         "code": {
           "iv": "due-date"
@@ -74,11 +75,11 @@
         "isActive": {
           "iv": true
         }
-      },
-      "status": "Published"
+      }
     },
     {
       "type": "Create",
+      "status": "Published",
       "data": {
         "code": {
           "iv": "amount"
@@ -93,11 +94,11 @@
         "isActive": {
           "iv": true
         }
-      },
-      "status": "Published"
+      }
     },
     {
       "type": "Create",
+      "status": "Published",
       "data": {
         "code": {
           "iv": "currency"
@@ -112,11 +113,11 @@
         "isActive": {
           "iv": true
         }
-      },
-      "status": "Published"
+      }
     },
     {
       "type": "Create",
+      "status": "Published",
       "data": {
         "code": {
           "iv": "note"
@@ -131,8 +132,178 @@
         "isActive": {
           "iv": true
         }
-      },
-      "status": "Published"
+      }
+    },
+    {
+      "type": "Create",
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "taxable-date"
+        },
+        "name": {
+          "en": "Taxable supply date",
+          "cs": "Datum zdanitelného plnění"
+        },
+        "sortOrder": {
+          "iv": 80
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Create",
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "variable-symbol"
+        },
+        "name": {
+          "en": "Variable symbol",
+          "cs": "Variabilní symbol"
+        },
+        "sortOrder": {
+          "iv": 90
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Create",
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "valid-from"
+        },
+        "name": {
+          "en": "Valid from",
+          "cs": "Platnost od"
+        },
+        "sortOrder": {
+          "iv": 100
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Create",
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "valid-to"
+        },
+        "name": {
+          "en": "Valid to",
+          "cs": "Platnost do"
+        },
+        "sortOrder": {
+          "iv": 110
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Create",
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "account-number"
+        },
+        "name": {
+          "en": "Account number",
+          "cs": "Číslo účtu"
+        },
+        "sortOrder": {
+          "iv": 120
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Create",
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "period-from"
+        },
+        "name": {
+          "en": "Period from",
+          "cs": "Období od"
+        },
+        "sortOrder": {
+          "iv": 130
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Create",
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "period-to"
+        },
+        "name": {
+          "en": "Period to",
+          "cs": "Období do"
+        },
+        "sortOrder": {
+          "iv": 140
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Create",
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "employee"
+        },
+        "name": {
+          "en": "Employee",
+          "cs": "Zaměstnanec"
+        },
+        "sortOrder": {
+          "iv": 150
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Create",
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "subject"
+        },
+        "name": {
+          "en": "Subject",
+          "cs": "Předmět"
+        },
+        "sortOrder": {
+          "iv": 160
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
     }
   ]
 }

@@ -22,14 +22,14 @@ public class DocumentServiceTests
     public DocumentServiceTests()
     {
         var options = Options.Create(new DmsOptions { MaxContentBytes = 1024 });
-        sut = new DocumentService(documents, contents, metadata, new ConfiguredReferenceDataProvider(options), new AccessControl(), options);
+        sut = new DocumentService(documents, contents, metadata, new ConfiguredReferenceDataProvider(options), new ConfiguredDataDictionaryProvider(options), new AccessControl(), options);
     }
 
     private static ContentUpload Text(string text) => ContentUpload.FromBytes("note.txt", "text/plain", Encoding.UTF8.GetBytes(text));
 
     private Task<DocumentHeader> CreateAsync() =>
         sut.CreateAsync(Editor, new NewDocument("Invoice 2026/001", "invoice-received", Text("v1"),
-            new Dictionary<string, string> { ["supplier"] = "ACME" }), TestContext.Current.CancellationToken);
+            new Dictionary<string, string> { ["partner"] = "ACME" }), TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task Create_writes_version_1_and_points_to_it()
@@ -54,7 +54,7 @@ public class DocumentServiceTests
         var header = await CreateAsync();
 
         await sut.AddContentAsync(Editor, header.Id, Text("v2"), "second draft", ct);
-        await sut.AddMetadataAsync(Editor, header.Id, new MetadataChange(Values: new Dictionary<string, string> { ["paid"] = "yes" }), ct: ct);
+        await sut.AddMetadataAsync(Editor, header.Id, new MetadataChange(Values: new Dictionary<string, string> { ["note"] = "paid" }), ct: ct);
 
         var versions = await sut.GetVersionsAsync(Reader, header.Id, ct);
         Assert.Equal([1L, 2L, 3L], versions.Select(v => v.Number));
@@ -75,16 +75,16 @@ public class DocumentServiceTests
         var ct = TestContext.Current.CancellationToken;
         var header = await CreateAsync();
 
-        await sut.AddMetadataAsync(Editor, header.Id, new MetadataChange(Values: new Dictionary<string, string> { ["paid"] = "yes" }), ct: ct);
+        await sut.AddMetadataAsync(Editor, header.Id, new MetadataChange(Values: new Dictionary<string, string> { ["note"] = "paid" }), ct: ct);
 
         var history = await sut.GetMetadataHistoryAsync(Reader, header.Id, ct);
         Assert.Equal(2, history.Count);
 
         // The first entry is untouched.
-        Assert.Equal(new Dictionary<string, string> { ["supplier"] = "ACME" }, history[0].Values);
+        Assert.Equal(new Dictionary<string, string> { ["partner"] = "ACME" }, history[0].Values);
         // The second entry contains old and new values and says what changed.
-        Assert.Equal(new Dictionary<string, string> { ["supplier"] = "ACME", ["paid"] = "yes" }, history[1].Values);
-        Assert.Equal(["values.paid"], history[1].ChangedFields);
+        Assert.Equal(new Dictionary<string, string> { ["partner"] = "ACME", ["note"] = "paid" }, history[1].Values);
+        Assert.Equal(["values.note"], history[1].ChangedFields);
     }
 
     [Fact]
@@ -140,7 +140,7 @@ public class DocumentServiceTests
         var inactive = ReferenceItem.Create("old", 1, "Old", "Starý");
         inactive.IsActive = false;
         var options = Options.Create(new DmsOptions { DocumentTypes = [inactive, ReferenceItem.Create("new", 2, "New", "Nový")] });
-        var service = new DocumentService(documents, contents, metadata, new ConfiguredReferenceDataProvider(options), new AccessControl(), options);
+        var service = new DocumentService(documents, contents, metadata, new ConfiguredReferenceDataProvider(options), new ConfiguredDataDictionaryProvider(options), new AccessControl(), options);
 
         var types = await service.GetDocumentTypesAsync(ct);
         Assert.Equal(["new"], types.Active.Select(t => t.Code));
@@ -172,7 +172,7 @@ public class DocumentServiceTests
         Assert.Equal(Editor.Id, created.ActorId);
         Assert.Equal(Editor.DisplayName, created.ActorName);
         Assert.Equal(0, created.OccurredAt.Millisecond);
-        Assert.Equal(["title", "documentType", "content", "values.supplier"], created.ChangedFields);
+        Assert.Equal(["title", "documentType", "content", "values.partner"], created.ChangedFields);
         Assert.Equal("Invoice 2026/001", created.Title);
         Assert.Equal("invoice-received", created.DocumentType);
 
@@ -196,7 +196,7 @@ public class DocumentServiceTests
         var current = await sut.GetAsync(Reader, header.Id, ct);
         Assert.Equal("Invoice 2026/001 (paid)", current!.Title);
         Assert.Equal("invoice-issued", current.DocumentType);
-        Assert.Equal(["title", "documentType"], (await sut.GetMetadataAsync(Reader, current.CurrentMetadataId!, ct))!.ChangedFields);
+        Assert.Equal(["title", "documentType"], (await sut.GetMetadataAsync(Reader, header.Id, current.CurrentMetadataId!, ct))!.ChangedFields);
 
         await Assert.ThrowsAsync<ArgumentException>(() =>
             sut.AddMetadataAsync(Editor, header.Id, new MetadataChange(Title: current.Title), ct: ct));
@@ -230,6 +230,70 @@ public class DocumentServiceTests
         var restored = await sut.RestoreAsync(Owner, header.Id, "deleted by mistake", ct);
         Assert.Equal(3, restored.Number);
         Assert.False((await sut.GetAsync(Reader, header.Id, ct))!.IsDeleted);
+    }
+
+    [Fact]
+    public async Task Metadata_is_stored_in_the_data_dictionary_of_the_type()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var header = await CreateAsync();
+        await sut.CreateAsync(Editor, new NewDocument("Lease", "contract", Text("x")), ct);
+
+        Assert.Equal("dms-invoices", header.DataDictionary);
+        Assert.Equal(1, metadata.CountIn("dms-invoices"));
+        Assert.Equal(1, metadata.CountIn("dms-contracts"));
+
+        var dictionary = await sut.GetDataDictionaryAsync("invoice-received", ct);
+        var due = dictionary.Find("due-date")!;
+        Assert.Equal(MetadataFieldType.Date, due.Type);
+        Assert.Equal("Datum splatnosti", Localization.Resolve(due.Name, CultureInfo.GetCultureInfo("cs")));
+    }
+
+    [Fact]
+    public async Task Values_are_validated_and_normalized_by_field_type()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var header = await CreateAsync();
+
+        await Assert.ThrowsAsync<UnknownMetadataFieldException>(() =>
+            sut.AddMetadataAsync(Editor, header.Id, new MetadataChange(Values: new Dictionary<string, string> { ["employee"] = "x" }), ct: ct));
+        await Assert.ThrowsAsync<MetadataValueException>(() =>
+            sut.AddMetadataAsync(Editor, header.Id, new MetadataChange(Values: new Dictionary<string, string> { ["amount"] = "a lot" }), ct: ct));
+
+        var previous = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("cs-CZ");
+        try
+        {
+            await sut.AddMetadataAsync(Editor, header.Id, new MetadataChange(Values: new Dictionary<string, string>
+            {
+                ["amount"] = "1 200,50",
+                ["due-date"] = "18.12.2026",
+            }), ct: ct);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
+
+        var current = (await sut.GetMetadataAsync(Reader, header.Id, ct: ct))!;
+        Assert.Equal("1200.5", current.Values["amount"]);
+        Assert.Equal("2026-12-18", current.Values["due-date"]);
+
+        // An empty value removes the key.
+        await sut.AddMetadataAsync(Editor, header.Id, new MetadataChange(Values: new Dictionary<string, string> { ["partner"] = " " }), ct: ct);
+        current = (await sut.GetMetadataAsync(Reader, header.Id, ct: ct))!;
+        Assert.False(current.Values.ContainsKey("partner"));
+        Assert.Equal(["values.partner"], current.ChangedFields);
+    }
+
+    [Fact]
+    public async Task Type_cannot_change_to_a_type_in_another_data_dictionary()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var header = await CreateAsync();
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            sut.AddMetadataAsync(Editor, header.Id, new MetadataChange(DocumentType: "contract"), ct: ct));
     }
 
     [Fact]

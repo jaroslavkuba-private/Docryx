@@ -27,6 +27,15 @@ public sealed class DmsOptions
     /// </summary>
     public List<ReferenceItem> DocumentTypes { get; set; } = [];
 
+    /// <summary>
+    /// Data dictionary used by document types that do not name one, and by documents created
+    /// before dictionaries existed. The generic <c>document-metadata</c> schema accepts any value keys.
+    /// </summary>
+    public string DefaultDataDictionary { get; set; } = "document-metadata";
+
+    /// <summary>Data dictionaries for the offline demo/tests; empty means the built-in starter dictionaries.</summary>
+    public List<DataDictionary> DataDictionaries { get; set; } = [];
+
     /// <summary>Metadata fields for <see cref="ConfiguredReferenceDataProvider"/>; empty means the starter list.</summary>
     public List<ReferenceItem> MetadataFields { get; set; } = [];
 }

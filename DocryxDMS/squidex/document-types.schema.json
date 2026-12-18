@@ -45,6 +45,15 @@
         "label": "Active",
         "defaultValue": true
       }
+    },
+    {
+      "name": "dataDictionary",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Data dictionary",
+        "hints": "Name of the Squidex schema that stores metadata of documents of this type (e.g. dms-invoices). Empty = document-metadata. Do not change it while documents of this type exist."
+      }
     }
   ],
   "fieldsInLists": [

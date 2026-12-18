@@ -19,6 +19,7 @@ public sealed class DocumentService(
     IContentStore contents,
     IMetadataStore metadata,
     IReferenceDataProvider referenceData,
+    IDataDictionaryProvider dictionaries,
     IAccessControl access,
     IOptions<DmsOptions> options,
     TimeProvider? clock = null)
@@ -40,6 +41,18 @@ public sealed class DocumentService(
     public async Task<ReferenceCatalog> GetMetadataFieldsAsync(CancellationToken ct = default) =>
         new("metadata-fields", await referenceData.GetMetadataFieldsAsync(ct));
 
+    /// <summary>
+    /// The data dictionary of a document type: the Squidex schema its metadata is stored in and
+    /// the fields it defines, with labels localized from the <c>metadata-fields</c> list
+    /// (falling back to the schema field label, then the code).
+    /// </summary>
+    public async Task<DataDictionary> GetDataDictionaryAsync(string documentType, CancellationToken ct = default)
+    {
+        var type = (await GetDocumentTypesAsync(ct)).Find(documentType)
+            ?? throw new UnknownReferenceException("document-types", documentType, []);
+        return await LoadDictionaryAsync(DictionaryName(type.DataDictionary), ct);
+    }
+
     /// <summary>Creates a document together with version 1.</summary>
     public async Task<DocumentHeader> CreateAsync(DocryxUser user, NewDocument request, CancellationToken ct = default)
     {
@@ -48,12 +61,17 @@ public sealed class DocumentService(
         ArgumentException.ThrowIfNullOrWhiteSpace(request.Title);
         var documentType = (await GetDocumentTypesAsync(ct)).RequireActive(request.DocumentType);
 
+        var dictionary = await LoadDictionaryAsync(DictionaryName(documentType.DataDictionary), ct);
+        var values = new Dictionary<string, string>(StringComparer.Ordinal);
+        ApplyValues(dictionary, values, request.Metadata, changed: null);
+
         var now = clock.GetUtcNow();
         var header = new DocumentHeader
         {
             Id = IdGenerator.NewId(),
             Title = request.Title.Trim(),
             DocumentType = documentType.Code,
+            DataDictionary = dictionary.Name,
             CreatedAt = now,
             CreatedBy = user.Id,
             ModifiedAt = now,
@@ -63,11 +81,10 @@ public sealed class DocumentService(
         await documents.InsertAsync(header, ct);
         var content = await StoreContentAsync(user, header.Id, request.Content, ct);
 
-        var values = new Dictionary<string, string>(request.Metadata ?? new Dictionary<string, string>(), StringComparer.Ordinal);
         var changed = new List<string> { "title", "documentType", "content" };
         changed.AddRange(values.Keys.Order(StringComparer.Ordinal).Select(k => ValuePrefix + k));
 
-        await CommitAsync(user, header.Id, previous: null, DocumentAction.Created, request.Comment, changed,
+        await CommitAsync(user, header.Id, dictionary.Name, previous: null, DocumentAction.Created, request.Comment, changed,
             header.Title, header.DocumentType, content, values, isDeleted: false, ct);
         return await RequireAsync(header.Id, ct);
     }
@@ -77,10 +94,10 @@ public sealed class DocumentService(
         DocryxUser user, string documentId, ContentUpload content, string? comment = null, CancellationToken ct = default)
     {
         access.Demand(user, DocryxPermissions.DocumentsWrite);
-        var current = await RequireCurrentAsync(documentId, mustBeActive: true, ct);
+        var (dictionaryName, current) = await RequireCurrentAsync(documentId, mustBeActive: true, ct);
         var stored = await StoreContentAsync(user, documentId, content, ct);
 
-        return await CommitAsync(user, documentId, current, DocumentAction.ContentAdded, comment, ["content"],
+        return await CommitAsync(user, documentId, dictionaryName, current, DocumentAction.ContentAdded, comment, ["content"],
             current.Title, current.DocumentType, stored, current.Values, isDeleted: false, ct);
     }
 
@@ -93,7 +110,7 @@ public sealed class DocumentService(
     {
         access.Demand(user, DocryxPermissions.MetadataWrite);
         ArgumentNullException.ThrowIfNull(change);
-        var current = await RequireCurrentAsync(documentId, mustBeActive: true, ct);
+        var (dictionaryName, current) = await RequireCurrentAsync(documentId, mustBeActive: true, ct);
 
         var changed = new List<string>();
         var title = current.Title;
@@ -106,23 +123,26 @@ public sealed class DocumentService(
         var documentType = current.DocumentType;
         if (change.DocumentType is { } newType)
         {
-            var code = (await GetDocumentTypesAsync(ct)).RequireActive(newType).Code;
-            if (code != current.DocumentType)
+            var type = (await GetDocumentTypesAsync(ct)).RequireActive(newType);
+            if (type.Code != current.DocumentType)
             {
-                documentType = code;
+                // Metadata entries of a document all live in one dictionary (schema).
+                if (DictionaryName(type.DataDictionary) != dictionaryName)
+                {
+                    throw new ArgumentException(
+                        $"Type '{type.Code}' uses data dictionary '{DictionaryName(type.DataDictionary)}', " +
+                        $"but the document is stored in '{dictionaryName}'.", nameof(change));
+                }
+
+                documentType = type.Code;
                 changed.Add("documentType");
             }
         }
 
         var values = new Dictionary<string, string>(current.Values, StringComparer.Ordinal);
-        foreach (var (key, value) in change.Values ?? new Dictionary<string, string>())
+        if (change.Values is { Count: > 0 })
         {
-            ArgumentException.ThrowIfNullOrWhiteSpace(key);
-            if (!values.TryGetValue(key, out var old) || old != value)
-            {
-                values[key] = value;
-                changed.Add(ValuePrefix + key);
-            }
+            ApplyValues(await LoadDictionaryAsync(dictionaryName, ct), values, change.Values, changed);
         }
 
         if (changed.Count == 0)
@@ -130,7 +150,7 @@ public sealed class DocumentService(
             throw new ArgumentException("The change does not modify anything.", nameof(change));
         }
 
-        return await CommitAsync(user, documentId, current, DocumentAction.MetadataChanged, comment, changed,
+        return await CommitAsync(user, documentId, dictionaryName, current, DocumentAction.MetadataChanged, comment, changed,
             title, documentType, current.Content, values, isDeleted: false, ct);
     }
 
@@ -142,9 +162,9 @@ public sealed class DocumentService(
     {
         access.Demand(user, DocryxPermissions.DocumentsDelete);
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
-        var current = await RequireCurrentAsync(documentId, mustBeActive: true, ct);
+        var (dictionaryName, current) = await RequireCurrentAsync(documentId, mustBeActive: true, ct);
 
-        return await CommitAsync(user, documentId, current, DocumentAction.Deleted, reason, ["isDeleted"],
+        return await CommitAsync(user, documentId, dictionaryName, current, DocumentAction.Deleted, reason, ["isDeleted"],
             current.Title, current.DocumentType, current.Content, current.Values, isDeleted: true, ct);
     }
 
@@ -153,13 +173,13 @@ public sealed class DocumentService(
     {
         access.Demand(user, DocryxPermissions.DocumentsDelete);
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
-        var current = await RequireCurrentAsync(documentId, mustBeActive: false, ct);
+        var (dictionaryName, current) = await RequireCurrentAsync(documentId, mustBeActive: false, ct);
         if (!current.IsDeleted)
         {
             throw new InvalidOperationException($"Document '{documentId}' is not deleted.");
         }
 
-        return await CommitAsync(user, documentId, current, DocumentAction.Restored, reason, ["isDeleted"],
+        return await CommitAsync(user, documentId, dictionaryName, current, DocumentAction.Restored, reason, ["isDeleted"],
             current.Title, current.DocumentType, current.Content, current.Values, isDeleted: false, ct);
     }
 
@@ -172,10 +192,11 @@ public sealed class DocumentService(
         access.Demand(user, DocryxPermissions.DocumentsRead);
         var problems = new List<string>();
         var checkedContent = new HashSet<string>(StringComparer.Ordinal);
+        var header = await RequireAsync(documentId, ct);
 
         foreach (var version in await documents.GetVersionsAsync(documentId, ct))
         {
-            var entry = await metadata.GetAsync(version.MetadataId, ct);
+            var entry = await metadata.GetAsync(DictionaryName(header.DataDictionary), version.MetadataId, ct);
             if (entry is null)
             {
                 problems.Add($"v{version.Number}: metadata entry {version.MetadataId} is missing.");
@@ -228,18 +249,21 @@ public sealed class DocumentService(
         return documents.GetVersionsAsync(documentId, ct);
     }
 
-    /// <summary>Returns a single metadata entry.</summary>
-    public Task<MetadataEntry?> GetMetadataAsync(DocryxUser user, string metadataId, CancellationToken ct = default)
+    /// <summary>Returns a metadata entry of a document: the current one, or the one with <paramref name="metadataId"/>.</summary>
+    public async Task<MetadataEntry?> GetMetadataAsync(DocryxUser user, string documentId, string? metadataId = null, CancellationToken ct = default)
     {
         access.Demand(user, DocryxPermissions.DocumentsRead);
-        return metadata.GetAsync(metadataId, ct);
+        var header = await RequireAsync(documentId, ct);
+        var id = metadataId ?? header.CurrentMetadataId;
+        return id is null ? null : await metadata.GetAsync(DictionaryName(header.DataDictionary), id, ct);
     }
 
     /// <summary>Returns all metadata entries of a document, oldest first.</summary>
-    public Task<IReadOnlyList<MetadataEntry>> GetMetadataHistoryAsync(DocryxUser user, string documentId, CancellationToken ct = default)
+    public async Task<IReadOnlyList<MetadataEntry>> GetMetadataHistoryAsync(DocryxUser user, string documentId, CancellationToken ct = default)
     {
         access.Demand(user, DocryxPermissions.DocumentsRead);
-        return metadata.GetHistoryAsync(documentId, ct);
+        var header = await RequireAsync(documentId, ct);
+        return await metadata.GetHistoryAsync(DictionaryName(header.DataDictionary), documentId, ct);
     }
 
     /// <summary>
@@ -354,6 +378,7 @@ public sealed class DocumentService(
     private async Task<DocumentVersion> CommitAsync(
         DocryxUser user,
         string documentId,
+        string dictionary,
         MetadataEntry? previous,
         DocumentAction action,
         string? reason,
@@ -403,7 +428,7 @@ public sealed class DocumentService(
         };
 
         var hash = MetadataHasher.Compute(entry);
-        var metadataId = await metadata.AppendAsync(WithHash(entry, hash), ct);
+        var metadataId = await metadata.AppendAsync(dictionary, WithHash(entry, hash), ct);
 
         var version = new DocumentVersion
         {
@@ -453,7 +478,7 @@ public sealed class DocumentService(
         Hash = hash,
     };
 
-    private async Task<MetadataEntry> RequireCurrentAsync(string documentId, bool mustBeActive, CancellationToken ct)
+    private async Task<(string Dictionary, MetadataEntry Entry)> RequireCurrentAsync(string documentId, bool mustBeActive, CancellationToken ct)
     {
         var header = await RequireAsync(documentId, ct);
         if (mustBeActive && header.IsDeleted)
@@ -461,12 +486,70 @@ public sealed class DocumentService(
             throw new DocumentDeletedException(documentId);
         }
 
-        if (header.CurrentMetadataId is null || await metadata.GetAsync(header.CurrentMetadataId, ct) is not { } current)
+        var dictionary = DictionaryName(header.DataDictionary);
+        if (header.CurrentMetadataId is null || await metadata.GetAsync(dictionary, header.CurrentMetadataId, ct) is not { } current)
         {
             throw new InvalidOperationException($"Document '{documentId}' has no current metadata entry.");
         }
 
-        return current;
+        return (dictionary, current);
+    }
+
+    private string DictionaryName(string? name) =>
+        string.IsNullOrWhiteSpace(name) ? options.DefaultDataDictionary : name.Trim();
+
+    private async Task<DataDictionary> LoadDictionaryAsync(string name, CancellationToken ct)
+    {
+        var dictionary = await dictionaries.GetAsync(name, ct);
+        var labels = await GetMetadataFieldsAsync(ct);
+        return new DataDictionary
+        {
+            Name = dictionary.Name,
+            AllowsFreeValues = dictionary.AllowsFreeValues,
+            Fields = dictionary.Fields.Select(f => new MetadataFieldDefinition
+            {
+                Code = f.Code,
+                Type = f.Type,
+                IsRequired = f.IsRequired,
+                Name = labels.Find(f.Code) is { } item && item.Name.Count > 0 ? item.Name : f.Name,
+            }).ToList(),
+        };
+    }
+
+    /// <summary>
+    /// Validates <paramref name="input"/> against the dictionary and applies it to <paramref name="values"/>:
+    /// values are converted to canonical form, empty values remove the key. Changed keys are added to
+    /// <paramref name="changed"/>.
+    /// </summary>
+    private static void ApplyValues(
+        DataDictionary dictionary, Dictionary<string, string> values, IReadOnlyDictionary<string, string>? input, List<string>? changed)
+    {
+        foreach (var (rawKey, rawValue) in input ?? new Dictionary<string, string>())
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(rawKey);
+            var key = rawKey.Trim();
+            var field = dictionary.Find(key);
+            if (field is null && !dictionary.AllowsFreeValues)
+            {
+                throw new UnknownMetadataFieldException(key, dictionary.Name);
+            }
+
+            var value = MetadataValues.Normalize(field?.Type ?? MetadataFieldType.Text, key, rawValue);
+            var had = values.TryGetValue(key, out var old);
+            if (value is null)
+            {
+                if (had)
+                {
+                    values.Remove(key);
+                    changed?.Add(ValuePrefix + key);
+                }
+            }
+            else if (!had || old != value)
+            {
+                values[key] = value;
+                changed?.Add(ValuePrefix + key);
+            }
+        }
     }
 
     private async Task<DocumentHeader> RequireAsync(string documentId, CancellationToken ct) =>

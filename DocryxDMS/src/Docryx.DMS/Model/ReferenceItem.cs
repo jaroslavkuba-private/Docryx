@@ -20,6 +20,13 @@ public sealed class ReferenceItem
     /// <summary>Inactive entries are kept for existing documents but cannot be chosen for new ones.</summary>
     public bool IsActive { get; set; } = true;
 
+    /// <summary>
+    /// Document types only: name of the data dictionary (Squidex schema) in which metadata of
+    /// documents of this type is stored. Empty means the default dictionary
+    /// (<see cref="DmsOptions.DefaultDataDictionary"/>).
+    /// </summary>
+    public string? DataDictionary { get; set; }
+
     /// <summary>Display name in the current UI culture.</summary>
     public string DisplayName => GetName();
 
@@ -31,10 +38,11 @@ public sealed class ReferenceItem
     public override string ToString() => DisplayName;
 
     /// <summary>Convenience factory with English and Czech names.</summary>
-    public static ReferenceItem Create(string code, int sortOrder, string en, string cs) => new()
+    public static ReferenceItem Create(string code, int sortOrder, string en, string cs, string? dataDictionary = null) => new()
     {
         Code = code,
         SortOrder = sortOrder,
+        DataDictionary = dataDictionary,
         Name = new(StringComparer.OrdinalIgnoreCase) { ["en"] = en, ["cs"] = cs },
     };
 }

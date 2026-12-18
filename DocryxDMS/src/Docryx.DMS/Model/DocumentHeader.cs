@@ -16,6 +16,12 @@ public sealed class DocumentHeader
     /// <summary>Code of the document type from the fixed list (Squidex schema <c>document-types</c>), e.g. "contract".</summary>
     public required string DocumentType { get; init; }
 
+    /// <summary>
+    /// Data dictionary (Squidex schema) holding the document's metadata entries. Fixed when the
+    /// document is created; null for documents created before dictionaries existed (default dictionary).
+    /// </summary>
+    public string? DataDictionary { get; init; }
+
     /// <summary>Whether the document is (soft) deleted in its current version.</summary>
     public bool IsDeleted { get; init; }
 

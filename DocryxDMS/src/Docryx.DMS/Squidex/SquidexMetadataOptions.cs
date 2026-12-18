@@ -21,9 +21,6 @@ public sealed class SquidexMetadataOptions
     /// <summary>Client secret of the DMS service client.</summary>
     public string ServiceClientSecret { get; set; } = string.Empty;
 
-    /// <summary>Schema that stores the metadata entries.</summary>
-    public string MetadataSchema { get; set; } = "document-metadata";
-
     /// <summary>Schema with the fixed list of document types (localized names).</summary>
     public string DocumentTypesSchema { get; set; } = "document-types";
 

@@ -61,7 +61,8 @@ public interface IContentStore
 }
 
 /// <summary>
-/// Append-only store of metadata entries.
+/// Append-only store of metadata entries. Entries are kept per data dictionary (one Squidex
+/// schema per dictionary), so every call names the dictionary.
 /// </summary>
 public interface IMetadataStore
 {
@@ -69,13 +70,13 @@ public interface IMetadataStore
     /// Appends a new entry and returns its id. The <see cref="MetadataEntry.Id"/> of the
     /// argument is ignored. Existing entries are never modified or deleted.
     /// </summary>
-    Task<string> AppendAsync(MetadataEntry entry, CancellationToken ct = default);
+    Task<string> AppendAsync(string dictionary, MetadataEntry entry, CancellationToken ct = default);
 
     /// <summary>Loads an entry or returns null.</summary>
-    Task<MetadataEntry?> GetAsync(string entryId, CancellationToken ct = default);
+    Task<MetadataEntry?> GetAsync(string dictionary, string entryId, CancellationToken ct = default);
 
     /// <summary>Loads all entries of a document, ordered by version number.</summary>
-    Task<IReadOnlyList<MetadataEntry>> GetHistoryAsync(string documentId, CancellationToken ct = default);
+    Task<IReadOnlyList<MetadataEntry>> GetHistoryAsync(string dictionary, string documentId, CancellationToken ct = default);
 }
 
 /// <summary>Raised when a document id does not exist.</summary>

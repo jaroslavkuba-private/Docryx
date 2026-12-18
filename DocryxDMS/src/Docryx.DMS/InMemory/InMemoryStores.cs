@@ -85,6 +85,7 @@ public sealed class InMemoryDocumentRepository : IDocumentRepository
         Id = h.Id,
         Title = current?.Title ?? h.Title,
         DocumentType = current?.DocumentType ?? h.DocumentType,
+        DataDictionary = h.DataDictionary,
         IsDeleted = current?.IsDeleted ?? h.IsDeleted,
         LastVersion = lastVersion ?? h.LastVersion,
         CurrentVersion = current?.Number ?? h.CurrentVersion,
@@ -140,27 +141,32 @@ public sealed class InMemoryContentStore : IContentStore
 /// <summary>Process-local append-only <see cref="IMetadataStore"/>.</summary>
 public sealed class InMemoryMetadataStore : IMetadataStore
 {
-    private readonly ConcurrentDictionary<string, MetadataEntry> items = new();
+    private readonly ConcurrentDictionary<string, (string Dictionary, MetadataEntry Entry)> items = new();
 
     /// <inheritdoc />
-    public Task<string> AppendAsync(MetadataEntry entry, CancellationToken ct = default)
+    public Task<string> AppendAsync(string dictionary, MetadataEntry entry, CancellationToken ct = default)
     {
         var id = IdGenerator.NewId();
-        items[id] = Copy(entry, id);
+        items[id] = (dictionary, Copy(entry, id));
         return Task.FromResult(id);
     }
 
     /// <inheritdoc />
-    public Task<MetadataEntry?> GetAsync(string entryId, CancellationToken ct = default) =>
-        Task.FromResult(items.TryGetValue(entryId, out var e) ? e : null);
+    public Task<MetadataEntry?> GetAsync(string dictionary, string entryId, CancellationToken ct = default) =>
+        Task.FromResult(items.TryGetValue(entryId, out var e) && e.Dictionary == dictionary ? e.Entry : null);
 
     /// <inheritdoc />
-    public Task<IReadOnlyList<MetadataEntry>> GetHistoryAsync(string documentId, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<MetadataEntry>>(
-            items.Values.Where(e => e.DocumentId == documentId).OrderBy(e => e.VersionNumber).ToList());
+    public Task<IReadOnlyList<MetadataEntry>> GetHistoryAsync(string dictionary, string documentId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<MetadataEntry>>(items.Values
+            .Where(e => e.Dictionary == dictionary && e.Entry.DocumentId == documentId)
+            .Select(e => e.Entry).OrderBy(e => e.VersionNumber).ToList());
+
+    /// <summary>Number of entries stored in a dictionary (tests only).</summary>
+    internal int CountIn(string dictionary) => items.Values.Count(e => e.Dictionary == dictionary);
 
     /// <summary>Replaces a stored entry, simulating tampering outside Docryx (tests only).</summary>
-    internal void Tamper(string entryId, Func<MetadataEntry, MetadataEntry> change) => items[entryId] = change(items[entryId]);
+    internal void Tamper(string entryId, Func<MetadataEntry, MetadataEntry> change) =>
+        items[entryId] = (items[entryId].Dictionary, change(items[entryId].Entry));
 
     internal static MetadataEntry Copy(MetadataEntry e, string id, string? title = null) => new()
     {

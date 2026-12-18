@@ -30,6 +30,10 @@ public sealed class ReferenceData
     /// <summary>Whether the entry can be chosen for new data.</summary>
     [JsonConverter(typeof(InvariantConverter))]
     public bool? IsActive { get; set; }
+
+    /// <summary>Document types only: schema name of the data dictionary.</summary>
+    [JsonConverter(typeof(InvariantConverter))]
+    public string? DataDictionary { get; set; }
 }
 
 /// <summary>
@@ -86,5 +90,6 @@ public sealed class SquidexReferenceDataProvider(
         Name = new Dictionary<string, string>(content.Data.Name ?? [], StringComparer.OrdinalIgnoreCase),
         SortOrder = content.Data.SortOrder ?? 0,
         IsActive = content.Data.IsActive ?? true,
+        DataDictionary = string.IsNullOrWhiteSpace(content.Data.DataDictionary) ? null : content.Data.DataDictionary.Trim(),
     };
 }

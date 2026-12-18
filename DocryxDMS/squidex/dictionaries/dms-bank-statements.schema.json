@@ -1,0 +1,275 @@
+{
+  "name": "dms-bank-statements",
+  "type": "Default",
+  "isPublished": true,
+  "properties": {
+    "label": "Metadata: dms-bank-statements",
+    "hints": "DocryxDMS data dictionary. Base fields are written by Docryx (append-only); the fields after them are this dictionary's own metadata fields. Add own fields freely; never edit or delete entries."
+  },
+  "fields": [
+    {
+      "name": "documentId",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Document id",
+        "isRequired": true
+      }
+    },
+    {
+      "name": "versionNumber",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Number",
+        "label": "Version number",
+        "isRequired": true
+      }
+    },
+    {
+      "name": "action",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Action",
+        "isRequired": true,
+        "allowedValues": [
+          "Created",
+          "ContentAdded",
+          "MetadataChanged",
+          "Deleted",
+          "Restored"
+        ]
+      }
+    },
+    {
+      "name": "occurredAt",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "DateTime",
+        "label": "Occurred at (UTC)",
+        "isRequired": true,
+        "editor": "DateTime"
+      }
+    },
+    {
+      "name": "actorId",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Actor id",
+        "isRequired": true
+      }
+    },
+    {
+      "name": "actorName",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Actor name",
+        "isRequired": true
+      }
+    },
+    {
+      "name": "reason",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Reason / comment",
+        "editor": "TextArea"
+      }
+    },
+    {
+      "name": "changedFields",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Tags",
+        "label": "Changed fields"
+      }
+    },
+    {
+      "name": "title",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Title",
+        "isRequired": true
+      }
+    },
+    {
+      "name": "documentType",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Document type code",
+        "isRequired": true
+      }
+    },
+    {
+      "name": "contentId",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Content id",
+        "isRequired": true
+      }
+    },
+    {
+      "name": "contentFileName",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Content file name",
+        "isRequired": true
+      }
+    },
+    {
+      "name": "contentMediaType",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Content media type",
+        "isRequired": true
+      }
+    },
+    {
+      "name": "contentLength",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Number",
+        "label": "Content length (bytes)",
+        "isRequired": true
+      }
+    },
+    {
+      "name": "contentSha256",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Content SHA-256",
+        "isRequired": true
+      }
+    },
+    {
+      "name": "isDeleted",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "Boolean",
+        "label": "Deleted",
+        "isRequired": true
+      }
+    },
+    {
+      "name": "createdAt",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "DateTime",
+        "label": "Created at (UTC)",
+        "isRequired": true,
+        "editor": "DateTime"
+      }
+    },
+    {
+      "name": "createdBy",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Created by",
+        "isRequired": true
+      }
+    },
+    {
+      "name": "modifiedAt",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "DateTime",
+        "label": "Modified at (UTC)",
+        "isRequired": true,
+        "editor": "DateTime"
+      }
+    },
+    {
+      "name": "modifiedBy",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Modified by",
+        "isRequired": true
+      }
+    },
+    {
+      "name": "deletedAt",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "DateTime",
+        "label": "Deleted at (UTC)",
+        "isRequired": false,
+        "editor": "DateTime"
+      }
+    },
+    {
+      "name": "deletedBy",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Deleted by",
+        "isRequired": false
+      }
+    },
+    {
+      "name": "hash",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Entry hash (SHA-256)",
+        "isRequired": true
+      }
+    },
+    {
+      "name": "account-number",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Account number",
+        "hints": "Localized label: metadata-fields list."
+      }
+    },
+    {
+      "name": "period-from",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "DateTime",
+        "label": "Period from",
+        "hints": "Localized label: metadata-fields list.",
+        "editor": "Date"
+      }
+    },
+    {
+      "name": "period-to",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "DateTime",
+        "label": "Period to",
+        "hints": "Localized label: metadata-fields list.",
+        "editor": "Date"
+      }
+    },
+    {
+      "name": "note",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Note",
+        "hints": "Localized label: metadata-fields list."
+      }
+    }
+  ],
+  "fieldsInLists": [
+    "documentId",
+    "versionNumber",
+    "action",
+    "title",
+    "account-number",
+    "period-from",
+    "period-to"
+  ]
+}

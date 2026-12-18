@@ -3,6 +3,7 @@
   "jobs": [
     {
       "type": "Create",
+      "status": "Published",
       "data": {
         "code": {
           "iv": "invoice-received"
@@ -16,12 +17,15 @@
         },
         "isActive": {
           "iv": true
+        },
+        "dataDictionary": {
+          "iv": "dms-invoices"
         }
-      },
-      "status": "Published"
+      }
     },
     {
       "type": "Create",
+      "status": "Published",
       "data": {
         "code": {
           "iv": "invoice-issued"
@@ -35,12 +39,15 @@
         },
         "isActive": {
           "iv": true
+        },
+        "dataDictionary": {
+          "iv": "dms-invoices"
         }
-      },
-      "status": "Published"
+      }
     },
     {
       "type": "Create",
+      "status": "Published",
       "data": {
         "code": {
           "iv": "contract"
@@ -54,12 +61,15 @@
         },
         "isActive": {
           "iv": true
+        },
+        "dataDictionary": {
+          "iv": "dms-contracts"
         }
-      },
-      "status": "Published"
+      }
     },
     {
       "type": "Create",
+      "status": "Published",
       "data": {
         "code": {
           "iv": "order"
@@ -73,12 +83,15 @@
         },
         "isActive": {
           "iv": true
+        },
+        "dataDictionary": {
+          "iv": "dms-contracts"
         }
-      },
-      "status": "Published"
+      }
     },
     {
       "type": "Create",
+      "status": "Published",
       "data": {
         "code": {
           "iv": "quote"
@@ -92,12 +105,15 @@
         },
         "isActive": {
           "iv": true
+        },
+        "dataDictionary": {
+          "iv": "dms-contracts"
         }
-      },
-      "status": "Published"
+      }
     },
     {
       "type": "Create",
+      "status": "Published",
       "data": {
         "code": {
           "iv": "delivery-note"
@@ -111,12 +127,15 @@
         },
         "isActive": {
           "iv": true
+        },
+        "dataDictionary": {
+          "iv": "dms-general"
         }
-      },
-      "status": "Published"
+      }
     },
     {
       "type": "Create",
+      "status": "Published",
       "data": {
         "code": {
           "iv": "receipt"
@@ -130,12 +149,15 @@
         },
         "isActive": {
           "iv": true
+        },
+        "dataDictionary": {
+          "iv": "dms-invoices"
         }
-      },
-      "status": "Published"
+      }
     },
     {
       "type": "Create",
+      "status": "Published",
       "data": {
         "code": {
           "iv": "bank-statement"
@@ -149,12 +171,15 @@
         },
         "isActive": {
           "iv": true
+        },
+        "dataDictionary": {
+          "iv": "dms-bank-statements"
         }
-      },
-      "status": "Published"
+      }
     },
     {
       "type": "Create",
+      "status": "Published",
       "data": {
         "code": {
           "iv": "correspondence"
@@ -168,12 +193,15 @@
         },
         "isActive": {
           "iv": true
+        },
+        "dataDictionary": {
+          "iv": "dms-general"
         }
-      },
-      "status": "Published"
+      }
     },
     {
       "type": "Create",
+      "status": "Published",
       "data": {
         "code": {
           "iv": "hr"
@@ -187,12 +215,15 @@
         },
         "isActive": {
           "iv": true
+        },
+        "dataDictionary": {
+          "iv": "dms-hr"
         }
-      },
-      "status": "Published"
+      }
     },
     {
       "type": "Create",
+      "status": "Published",
       "data": {
         "code": {
           "iv": "other"
@@ -206,9 +237,11 @@
         },
         "isActive": {
           "iv": true
+        },
+        "dataDictionary": {
+          "iv": "dms-general"
         }
-      },
-      "status": "Published"
+      }
     }
   ]
 }
