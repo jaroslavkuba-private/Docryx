@@ -64,9 +64,11 @@ public sealed class SquidexReferenceDataProvider(
                 return cached.Items;
             }
 
-            // Reference lists are small; one page of 500 entries is plenty.
+            // Reference lists are small; one page of 500 entries is plenty. Drafts are included
+            // (X-Unpublished): whether an entry can be used is controlled by isActive, not by the
+            // Squidex publishing status, so entries created as drafts still appear.
             var result = await factory.Client.Contents<ReferenceContent, ReferenceData>(schema)
-                .GetAsync(new ContentQuery { OrderBy = "data/sortOrder/iv asc", Top = 500 }, ct: ct);
+                .GetAsync(new ContentQuery { OrderBy = "data/sortOrder/iv asc", Top = 500 }, QueryContext.Default.Unpublished(), ct);
 
             IReadOnlyList<ReferenceItem> items = result.Items.Select(ToItem).ToList();
             cache[schema] = (clock.GetUtcNow(), items);

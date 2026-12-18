@@ -46,6 +46,10 @@ public sealed class MetadataData
 public sealed class SquidexMetadataStore(SquidexClientFactory factory, IOptions<SquidexMetadataOptions> options) : IMetadataStore
 {
     private const int PageSize = 200;
+
+    // Entries are created published; drafts are read too so that an entry is never "lost"
+    // because of its Squidex status (its integrity is guarded by the hash, not by publishing).
+    private static readonly QueryContext ReadContext = QueryContext.Default.Unpublished();
     private readonly IContentsClient<MetadataContent, MetadataData> client =
         factory.Client.Contents<MetadataContent, MetadataData>(options.Value.MetadataSchema);
 
@@ -61,7 +65,7 @@ public sealed class SquidexMetadataStore(SquidexClientFactory factory, IOptions<
     {
         try
         {
-            return ToEntry(await client.GetAsync(entryId, ct: ct));
+            return ToEntry(await client.GetAsync(entryId, ReadContext, ct));
         }
         catch (SquidexException ex) when (ex.StatusCode == 404)
         {
@@ -83,7 +87,7 @@ public sealed class SquidexMetadataStore(SquidexClientFactory factory, IOptions<
                 OrderBy = "data/versionNumber/iv asc",
                 Skip = skip,
                 Top = PageSize,
-            }, ct: ct);
+            }, ReadContext, ct);
 
             result.AddRange(page.Items.Select(ToEntry));
 
