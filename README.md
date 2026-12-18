@@ -16,7 +16,7 @@ the repository root holds only the application that combines all modules, plus s
 | `Docryx.Desktop/` | Avalonia desktop application combining all modules. |
 | [`DocryxDMS/`](DocryxDMS/README.md) | Document management: immutable content, append-only metadata with audit, versioning. |
 | [`DocryxAD/`](DocryxAD/README.md) | Authentication and permissions (Squidex app clients for now). |
-| `deploy/` | `docker-compose.yml` for MongoDB and self-hosted Squidex (shared infrastructure). |
+| `deploy/` | `docker-compose.yml` for MongoDB and self-hosted Squidex (shared infrastructure); [`squidex-cs/`](deploy/squidex-cs/README.md) builds Squidex with a Czech admin UI. |
 | `docs/` | Cross-module docs: [Squidex setup](docs/squidex-setup.md), [localization](docs/localization.md). |
 | `Docryx.slnx`, `Directory.*.props`, `global.json` | Solution and shared build settings. |
 
