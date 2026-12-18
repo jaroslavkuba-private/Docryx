@@ -1914,11 +1914,37 @@
           "iv": "lookup-postal-codes:description"
         },
         "name": {
-          "en": "Place",
-          "cs": "Obec"
+          "en": "Part of municipality",
+          "cs": "Část obce"
         },
         "sortOrder": {
           "iv": 790
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "municipality"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "municipality"
+        },
+        "name": {
+          "en": "Municipality",
+          "cs": "Obec"
+        },
+        "sortOrder": {
+          "iv": 795
         },
         "isActive": {
           "iv": true

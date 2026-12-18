@@ -26,7 +26,8 @@ public class StructuredDocumentServiceTests
         documents = new DocumentService(new InMemoryDocumentRepository(), contents, new InMemoryMetadataStore(), references,
             new ConfiguredDataDictionaryProvider(options), new InMemoryFolderStore(), new InMemoryNumberSeriesStore(),
             new InMemoryNumberCounterStore(), new AccessControl(), new StaticAccessPolicyProvider(), options);
-        sut = new StructuredDocumentService(documents, new ConfiguredContentStructureProvider(options), references);
+        sut = new StructuredDocumentService(documents, new ConfiguredContentStructureProvider(options), references,
+            new Docryx.DMS.Lookups.LookupService(new Docryx.DMS.Lookups.ConfiguredLookupProvider(options), references));
     }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -42,6 +43,36 @@ public class StructuredDocumentServiceTests
             new JsonObject { ["description"] = "Konzultace", ["quantity"] = 2, ["unitPrice"] = unitPrice, ["vatRate"] = 21 },
         },
     };
+
+    [Fact]
+    public async Task Values_of_lookup_fields_must_exist_in_their_lists()
+    {
+        var bad = Invoice();
+        bad["currency"] = "XYZ";
+        ((JsonObject)bad["items"]![0]!)["unit"] = "kssdsd";
+        var ex = await Assert.ThrowsAsync<StructuredDataException>(() =>
+            sut.CreateAsync(Editor, new NewStructuredDocument("Faktura", "invoice-issued", bad), Invariant, Ct));
+        Assert.Equal(["currency", "items[1].unit"], ex.Errors.Select(e => e.Path));
+        Assert.All(ex.Errors, e => Assert.Equal(StructuredDataProblem.NotInLookup, e.Problem));
+
+        // Codes are compared ignoring case; numbers by value (VAT rate 21 = "21").
+        var good = Invoice();
+        good["currency"] = "eur";
+        Assert.NotNull(await sut.CreateAsync(Editor, new NewStructuredDocument("Faktura", "invoice-issued", good), Invariant, Ct));
+
+        // A postal code, address type and country typed by hand are checked too.
+        var person = new JsonObject
+        {
+            ["firstName"] = "Jan",
+            ["lastName"] = "Novák",
+            ["addresses"] = new JsonArray { new JsonObject { ["description"] = "Chata", ["street"] = "Husova 1", ["zip"] = "506 01", ["city"] = "Jičín", ["country"] = "CZ" } },
+        };
+        var header = await sut.CreateAsync(Editor, new NewStructuredDocument("Jan Novák", "person", person), Invariant, Ct);
+        ((JsonObject)person["addresses"]![0]!)["zip"] = "999 99";
+        ex = await Assert.ThrowsAsync<StructuredDataException>(() =>
+            sut.SaveAsync(Editor, header.Id, person, culture: Invariant, ct: Ct));
+        Assert.Equal("addresses[1].zip", Assert.Single(ex.Errors).Path);
+    }
 
     [Fact]
     public async Task Structure_of_a_type_has_localized_labels()

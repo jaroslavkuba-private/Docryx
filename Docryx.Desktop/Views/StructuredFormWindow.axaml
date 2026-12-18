@@ -16,6 +16,8 @@
                Classes.error="{Binding HasError}" ToolTip.Tip="{Binding Hint}">
         <TextBox.KeyBindings>
           <KeyBinding Gesture="F4" Command="{Binding LookupCommand}" />
+          <KeyBinding Gesture="Ctrl+Down" Command="{Binding LookupCommand}" />
+          <KeyBinding Gesture="Alt+Down" Command="{Binding LookupCommand}" />
         </TextBox.KeyBindings>
       </TextBox>
     </DataTemplate>
@@ -25,6 +27,8 @@
                Classes.computed="{Binding IsReadOnly}" Classes.error="{Binding HasError}" ToolTip.Tip="{Binding Hint}">
         <TextBox.KeyBindings>
           <KeyBinding Gesture="F4" Command="{Binding LookupCommand}" />
+          <KeyBinding Gesture="Ctrl+Down" Command="{Binding LookupCommand}" />
+          <KeyBinding Gesture="Alt+Down" Command="{Binding LookupCommand}" />
         </TextBox.KeyBindings>
       </TextBox>
     </DataTemplate>
@@ -52,11 +56,12 @@
         <TextBlock Text="{Binding Value.Label}" VerticalAlignment="Center" ToolTip.Tip="{Binding Value.Field.Code}"
                    FontWeight="{Binding Value.IsReadOnly, Converter={x:Static vm:FormConverters.Bold}}" />
         <StackPanel Grid.Column="1" Width="520" HorizontalAlignment="Left" Spacing="1">
-          <DockPanel>
-            <Button DockPanel.Dock="Right" Content="…" Margin="4,0,0,0" IsVisible="{Binding Value.HasLookup}" IsTabStop="False"
+          <!-- Editor first, then "…", so Tab goes from the value to its lookup button. -->
+          <Grid ColumnDefinitions="*,Auto">
+            <ContentControl Grid.Column="0" Content="{Binding Value}" IsTabStop="False" HorizontalContentAlignment="Stretch" />
+            <Button Grid.Column="1" Content="…" Margin="4,0,0,0" IsVisible="{Binding Value.HasLookup}"
                     Command="{Binding Value.LookupCommand}" ToolTip.Tip="{x:Static res:Strings.Lookup_Pick}" />
-            <ContentControl Content="{Binding Value}" IsTabStop="False" HorizontalContentAlignment="Stretch" />
-          </DockPanel>
+          </Grid>
           <TextBlock Text="{Binding Value.LookupCaption}" IsVisible="{Binding Value.HasLookupCaption}" Opacity="0.65" FontSize="12" />
         </StackPanel>
       </Grid>
@@ -67,11 +72,12 @@
       <StackPanel Margin="0,3,16,3" Spacing="2">
         <TextBlock Text="{Binding Value.Label}" ToolTip.Tip="{Binding Value.Field.Code}"
                    FontWeight="{Binding Value.IsReadOnly, Converter={x:Static vm:FormConverters.Bold}}" />
-        <DockPanel>
-          <Button DockPanel.Dock="Right" Content="…" Margin="4,0,0,0" IsVisible="{Binding Value.HasLookup}" IsTabStop="False"
+        <!-- Editor first, then "…", so Tab goes from the value to its lookup button. -->
+        <Grid ColumnDefinitions="*,Auto">
+          <ContentControl Grid.Column="0" Content="{Binding Value}" IsTabStop="False" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" />
+          <Button Grid.Column="1" Content="…" Margin="4,0,0,0" IsVisible="{Binding Value.HasLookup}"
                   Command="{Binding Value.LookupCommand}" ToolTip.Tip="{x:Static res:Strings.Lookup_Pick}" />
-          <ContentControl Content="{Binding Value}" IsTabStop="False" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" />
-        </DockPanel>
+        </Grid>
         <TextBlock Text="{Binding Value.LookupCaption}" IsVisible="{Binding Value.HasLookupCaption}" Opacity="0.65" FontSize="12" />
       </StackPanel>
     </DataTemplate>
@@ -143,11 +149,11 @@
                       </ItemsControl.ItemsPanel>
                       <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:FormValue">
-                          <DockPanel Width="{Binding CellWidth}">
-                            <Button DockPanel.Dock="Right" Content="…" Margin="2,0,0,0" Padding="6,4" IsVisible="{Binding HasLookup}" IsTabStop="False"
-                                    Command="{Binding LookupCommand}" ToolTip.Tip="{x:Static res:Strings.Lookup_Pick}" />
+                          <Grid Width="{Binding CellWidth}" ColumnDefinitions="*,Auto">
                             <ContentControl Content="{Binding}" IsTabStop="False" HorizontalContentAlignment="Stretch" />
-                          </DockPanel>
+                            <Button Grid.Column="1" Content="…" Margin="2,0,0,0" Padding="6,4" IsVisible="{Binding HasLookup}"
+                                    Command="{Binding LookupCommand}" ToolTip.Tip="{x:Static res:Strings.Lookup_Pick}" />
+                          </Grid>
                         </DataTemplate>
                       </ItemsControl.ItemTemplate>
                     </ItemsControl>

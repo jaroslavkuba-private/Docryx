@@ -594,6 +594,11 @@ public sealed partial class StructuredFormViewModel : ObservableObject
         }
 
         var result = StructuredData.Normalize(structure, input, CultureInfo.CurrentCulture);
+        var notInLookup = StructuredData.CheckLookups(structure, result.Data, name => tables.GetValueOrDefault(name));
+        if (notInLookup.Count > 0)
+        {
+            result = result with { Errors = [.. result.Errors, .. notInLookup] };
+        }
         last = result;
         UpdateCaptions();
         loading = true;
@@ -726,6 +731,7 @@ public sealed partial class StructuredFormViewModel : ObservableObject
         StructuredDataProblem.InvalidFormat => Text.Format(Strings.Form_InvalidFormat, error.Value),
         StructuredDataProblem.TooManyDecimals => Text.Format(Strings.Form_TooManyDecimals, error.Field.Decimals),
         StructuredDataProblem.TooManyDigits => Text.Format(Strings.Form_TooManyDigits, error.Field.Digits - (error.Field.Decimals ?? 0)),
+        StructuredDataProblem.NotInLookup => Text.Format(Strings.Form_NotInLookup, error.Value),
         _ => Text.Format(Strings.Form_TooManyItems, error.Field.MaxItems),
     };
 }

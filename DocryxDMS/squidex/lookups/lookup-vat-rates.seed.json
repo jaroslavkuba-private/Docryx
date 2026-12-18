@@ -22,9 +22,8 @@
         "rate": {
           "iv": 21
         },
-        "title": {
-          "en": "21 - Basic rate",
-          "cs": "21 - Základní sazba"
+        "display": {
+          "iv": "21 - Základní sazba"
         },
         "sortOrder": {
           "iv": 10
@@ -55,9 +54,8 @@
         "rate": {
           "iv": 12
         },
-        "title": {
-          "en": "12 - Reduced rate",
-          "cs": "12 - Snížená sazba"
+        "display": {
+          "iv": "12 - Snížená sazba"
         },
         "sortOrder": {
           "iv": 20
@@ -88,9 +86,8 @@
         "rate": {
           "iv": 0
         },
-        "title": {
-          "en": "0 - Exempt",
-          "cs": "0 - Osvobozeno"
+        "display": {
+          "iv": "0 - Osvobozeno"
         },
         "sortOrder": {
           "iv": 30

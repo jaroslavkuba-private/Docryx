@@ -36,6 +36,9 @@ public enum StructuredDataProblem
 
     /// <summary>The number has more digits than allowed.</summary>
     TooManyDigits,
+
+    /// <summary>The value is not in the field's lookup list (číselník).</summary>
+    NotInLookup,
 }
 
 /// <summary>One problem found in structured data.</summary>
@@ -371,6 +374,51 @@ public static class StructuredData
         }
 
         return new StructuredDataResult(output, errors);
+    }
+
+    /// <summary>
+    /// Checks that values of fields with a lookup list (except <see cref="StructureField.IsLookupOpen"/>)
+    /// exist in that list. <paramref name="tables"/> gives a loaded list by name; fields whose list it
+    /// does not give (null) are not checked.
+    /// </summary>
+    public static IReadOnlyList<StructuredDataError> CheckLookups(
+        ContentStructure structure, JsonObject data, Func<string, Lookups.LookupTable?> tables)
+    {
+        ArgumentNullException.ThrowIfNull(structure);
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(tables);
+        var errors = new List<StructuredDataError>();
+
+        void Check(StructureField field, JsonNode? node, string path, int? item)
+        {
+            if (!field.HasLookup || field.IsLookupOpen || ToCanonicalText(field, node) is not { Length: > 0 } value ||
+                tables(field.Lookup!) is not { } table || table.Contains(field.LookupColumn, value))
+            {
+                return;
+            }
+
+            errors.Add(new StructuredDataError(path, field, StructuredDataProblem.NotInLookup, value, item));
+        }
+
+        foreach (var field in structure.ValueFields)
+        {
+            if (field.Type != StructureFieldType.Collection)
+            {
+                Check(field, data[field.Code], field.Code, null);
+                continue;
+            }
+
+            var items = data[field.Code] as JsonArray ?? [];
+            for (var i = 0; i < items.Count; i++)
+            {
+                foreach (var child in field.Fields.Where(f => !f.IsGroup))
+                {
+                    Check(child, items[i]?[child.Code], $"{field.Code}[{i + 1}].{child.Code}", i + 1);
+                }
+            }
+        }
+
+        return errors;
     }
 
     /// <summary>Like <see cref="Normalize"/>, but throws when the data are not valid.</summary>

@@ -19,9 +19,8 @@
           "en": "piece",
           "cs": "kus"
         },
-        "title": {
-          "en": "ks - piece",
-          "cs": "ks - kus"
+        "display": {
+          "iv": "ks - kus"
         },
         "sortOrder": {
           "iv": 10
@@ -49,9 +48,8 @@
           "en": "hour",
           "cs": "hodina"
         },
-        "title": {
-          "en": "h - hour",
-          "cs": "h - hodina"
+        "display": {
+          "iv": "h - hodina"
         },
         "sortOrder": {
           "iv": 20
@@ -79,9 +77,8 @@
           "en": "day",
           "cs": "den"
         },
-        "title": {
-          "en": "den - day",
-          "cs": "den - den"
+        "display": {
+          "iv": "den - den"
         },
         "sortOrder": {
           "iv": 30
@@ -109,9 +106,8 @@
           "en": "month",
           "cs": "měsíc"
         },
-        "title": {
-          "en": "měs - month",
-          "cs": "měs - měsíc"
+        "display": {
+          "iv": "měs - měsíc"
         },
         "sortOrder": {
           "iv": 40
@@ -139,9 +135,8 @@
           "en": "kilogram",
           "cs": "kilogram"
         },
-        "title": {
-          "en": "kg - kilogram",
-          "cs": "kg - kilogram"
+        "display": {
+          "iv": "kg - kilogram"
         },
         "sortOrder": {
           "iv": 50
@@ -169,9 +164,8 @@
           "en": "metre",
           "cs": "metr"
         },
-        "title": {
-          "en": "m - metre",
-          "cs": "m - metr"
+        "display": {
+          "iv": "m - metr"
         },
         "sortOrder": {
           "iv": 60
@@ -199,9 +193,8 @@
           "en": "square metre",
           "cs": "metr čtvereční"
         },
-        "title": {
-          "en": "m2 - square metre",
-          "cs": "m2 - metr čtvereční"
+        "display": {
+          "iv": "m2 - metr čtvereční"
         },
         "sortOrder": {
           "iv": 70
@@ -229,9 +222,8 @@
           "en": "litre",
           "cs": "litr"
         },
-        "title": {
-          "en": "l - litre",
-          "cs": "l - litr"
+        "display": {
+          "iv": "l - litr"
         },
         "sortOrder": {
           "iv": 80
@@ -259,9 +251,8 @@
           "en": "kilometre",
           "cs": "kilometr"
         },
-        "title": {
-          "en": "km - kilometre",
-          "cs": "km - kilometr"
+        "display": {
+          "iv": "km - kilometr"
         },
         "sortOrder": {
           "iv": 90
@@ -289,9 +280,8 @@
           "en": "package",
           "cs": "balení"
         },
-        "title": {
-          "en": "bal - package",
-          "cs": "bal - balení"
+        "display": {
+          "iv": "bal - balení"
         },
         "sortOrder": {
           "iv": 100

@@ -140,7 +140,8 @@ public sealed class ConfiguredReferenceDataProvider(IOptions<DmsOptions> options
         ReferenceItem.Create("district", 760, "District", "Okres"),
         ReferenceItem.Create("region", 770, "Region", "Kraj"),
         ReferenceItem.Create("lookup-postal-codes:code", 780, "Postal code", "PSČ"),
-        ReferenceItem.Create("lookup-postal-codes:description", 790, "Place", "Obec"),
+        ReferenceItem.Create("lookup-postal-codes:description", 790, "Part of municipality", "Část obce"),
+        ReferenceItem.Create("municipality", 795, "Municipality", "Obec"),
     ];
 
     /// <summary>

@@ -134,7 +134,7 @@ public class LookupTests
 
         var columns = SquidexLookupProvider.ToColumns(schema);
         Assert.Equal(builtIn.Columns.Select(c => (c.Code, c.Type, c.IsLocalized, c.IsRequired, c.IsUnique)), columns.Select(c => (c.Code, c.Type, c.IsLocalized, c.IsRequired, c.IsUnique)));
-        Assert.Contains("title", schema.FieldsInReferences);
+        Assert.Equal(["display"], schema.FieldsInReferences);
 
         var labels = ConfiguredReferenceDataProvider.DefaultStructureFields.Select(f => f.Code).ToHashSet();
         Assert.All(builtIn.Columns, c => Assert.Contains(c.Code, labels));
@@ -150,7 +150,7 @@ public class LookupTests
             JsonConvert.DeserializeObject<DynamicContent>(new JObject { ["id"] = "x", ["data"] = j["data"] }.ToString(), Settings)!, columns)).ToList();
         Assert.Equal(builtIn.Rows.Select(r => LookupTable.Caption(r, Czech)), rows.Select(r => LookupTable.Caption(r, Czech)));
         Assert.All(seed["jobs"]!, j => Assert.Equal(
-            $"{j["data"]!["code"]!["iv"]} - {j["data"]!["description"]!["cs"]}", j["data"]!["title"]!["cs"]!.Value<string>()));
+            $"{j["data"]!["code"]!["iv"]} - {j["data"]!["description"]!["cs"]}", j["data"]!["display"]!["iv"]!.Value<string>()));
 
     }
 
@@ -164,14 +164,16 @@ public class LookupTests
 
         Assert.Contains(table.Query("382 78", culture: Czech), r => r.Get("description") == "Lipno nad Vltavou");
         Assert.Contains(table.Query("lipno vltavou", culture: Czech), r => r.Get("code") == "382 78");
+        Assert.Contains(table.Query("50601", culture: Czech), r => r.Get("municipality") == "Jičín" && r.Get("description") == "Holínské Předměstí");
+        Assert.Contains(table.Query("100 00", culture: Czech), r => r.Get("municipality") == "Praha");
         Assert.Equal("Český Krumlov", table.Query("382 78", culture: Czech).First().Get("district"));
 
         // One postal code serves several places, so the code is not unique.
         var service = CreateService();
         var saved = await service.SaveAsync(PostalCodes.Name, null,
-            new Dictionary<string, string?> { ["code"] = "382 78", ["description"] = "Nová osada" }, true, Czech, TestContext.Current.CancellationToken);
+            new Dictionary<string, string?> { ["code"] = "382 78", ["description"] = "Nová osada", ["municipality"] = "Lipno nad Vltavou" }, true, Czech, TestContext.Current.CancellationToken);
         Assert.Single(saved.Query("382 78 osada", culture: Czech));
-        Assert.Equal(["PSČ", "Obec", "Okres", "Kraj"], saved.Columns.Select(c => Localization.Resolve(c.Name, Czech)));
+        Assert.Equal(["PSČ", "Část obce", "Obec", "Okres", "Kraj"], saved.Columns.Select(c => Localization.Resolve(c.Name, Czech)));
     }
 
     [Fact]

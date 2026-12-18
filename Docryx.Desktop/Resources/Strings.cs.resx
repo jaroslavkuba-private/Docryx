@@ -514,6 +514,9 @@
   <data name="Form_NotAllowed" xml:space="preserve">
     <value>„{0}“ není povolená hodnota</value>
   </data>
+  <data name="Form_NotInLookup" xml:space="preserve">
+    <value>„{0}“ není v číselníku</value>
+  </data>
   <data name="Form_TooSmall" xml:space="preserve">
     <value>nejmenší hodnota je {0}</value>
   </data>
@@ -578,7 +581,7 @@
     <value>Enter vybere, Esc zavře, kliknutím na záhlaví sloupce třídíte.</value>
   </data>
   <data name="Lookup_Pick" xml:space="preserve">
-    <value>Vybrat z číselníku (F4)</value>
+    <value>Vybrat z číselníku (F4, Ctrl+↓)</value>
   </data>
   <data name="Lookup_Unknown" xml:space="preserve">
     <value>Číselník {0} neexistuje.</value>

@@ -3,8 +3,8 @@
   "type": "Default",
   "isPublished": true,
   "properties": {
-    "label": "Lookup lists",
-    "hints": "Register of lookup lists (číselníky). Each entry names a Squidex schema (code) that holds one list; the Docryx lookup window opens it."
+    "label": "Číselníky",
+    "hints": "Rozcestník číselníků: každá položka je jedno schéma Squidexu s jedním číselníkem; Docryx ho otevře v okně číselníku."
   },
   "fields": [
     {
@@ -12,8 +12,8 @@
       "partitioning": "invariant",
       "properties": {
         "fieldType": "String",
-        "label": "Schema",
-        "hints": "Name of the Squidex schema with the list, e.g. lookup-currencies.",
+        "label": "Schéma",
+        "hints": "Název schématu Squidexu s číselníkem, např. lookup-currencies.",
         "isRequired": true,
         "isUnique": true
       }
@@ -23,8 +23,8 @@
       "partitioning": "language",
       "properties": {
         "fieldType": "String",
-        "label": "Name",
-        "hints": "Localized; translate it for every app language.",
+        "label": "Název",
+        "hints": "Vyplňte ve všech jazycích aplikace.",
         "isRequired": true
       }
     },
@@ -33,7 +33,7 @@
       "partitioning": "invariant",
       "properties": {
         "fieldType": "Number",
-        "label": "Sort order",
+        "label": "Pořadí",
         "defaultValue": 0
       }
     },
@@ -42,7 +42,7 @@
       "partitioning": "invariant",
       "properties": {
         "fieldType": "Boolean",
-        "label": "Active",
+        "label": "Aktivní",
         "defaultValue": true
       }
     }

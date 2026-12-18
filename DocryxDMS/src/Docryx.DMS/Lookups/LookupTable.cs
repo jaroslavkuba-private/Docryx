@@ -106,6 +106,30 @@ public sealed class LookupTable
         return matches.Count == 1 ? Caption(matches[0], culture) : null;
     }
 
+    /// <summary>
+    /// Whether some entry (hidden ones too, so older documents stay valid) has <paramref name="value"/>
+    /// in <paramref name="column"/>: numbers compared by value, texts ignoring case and, for localized
+    /// columns, in any language. False when the column does not exist.
+    /// </summary>
+    public bool Contains(string column, string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value) || Find(column) is not { } c)
+        {
+            return false;
+        }
+
+        var text = value.Trim();
+        if (c.Type == StructureFieldType.Number)
+        {
+            return decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out var wanted) &&
+                Rows.Any(r => decimal.TryParse(r.Get(column), NumberStyles.Number, CultureInfo.InvariantCulture, out var n) && n == wanted);
+        }
+
+        return Rows.Any(r => r.Localized.TryGetValue(column, out var texts)
+            ? texts.Values.Any(t => string.Equals(t, text, StringComparison.OrdinalIgnoreCase))
+            : string.Equals(r.Values.GetValueOrDefault(column), text, StringComparison.OrdinalIgnoreCase));
+    }
+
     /// <summary>Finds a column by code, or null.</summary>
     public LookupColumn? Find(string code) => Columns.FirstOrDefault(c => c.Code == code);
 
@@ -144,7 +168,9 @@ public sealed class LookupTable
         {
             if (!searchTexts.TryGetValue(culture.Name, out var texts))
             {
-                texts = Rows.Select(r => string.Join('\n', Columns.Select(c => SearchFolding.Fold(Display(r, c, culture))))).ToArray();
+                // Each cell also without spaces, so "50601" finds the postal code "506 01".
+                texts = Rows.Select(r => string.Join('\n', Columns.Select(c => SearchFolding.Fold(Display(r, c, culture)))
+                    .Select(t => t.Contains(' ', StringComparison.Ordinal) ? t + "\t" + t.Replace(" ", string.Empty, StringComparison.Ordinal) : t))).ToArray();
                 searchTexts[culture.Name] = texts;
             }
 

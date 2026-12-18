@@ -412,6 +412,7 @@ public class StructuredDataTests
                 Assert.Equal(e.Lookup, a.Lookup);
                 Assert.Equal(e.LookupColumn, a.LookupColumn);
                 Assert.Equal(e.LookupFill, a.LookupFill);
+                Assert.Equal(e.IsLookupOpen, a.IsLookupOpen);
                 AssertSame(e.Fields, a.Fields);
             }
         }

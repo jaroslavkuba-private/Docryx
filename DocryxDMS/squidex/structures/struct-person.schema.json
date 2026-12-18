@@ -3,8 +3,8 @@
   "type": "Default",
   "isPublished": true,
   "properties": {
-    "label": "Person (contact)",
-    "hints": "DocryxDMS content structure of a person: name, titles, position, company, addresses and lists of phones, e-mails, websites and messengers. Labels are translated in the structure-fields list; phone and e-mail types and address types come from lookup lists."
+    "label": "Osoba",
+    "hints": "Struktura obsahu Docryx: osoba (jméno, tituly, funkce, firma, adresy, telefony, e-maily, weby, komunikátory). Data dokladů se ukládají v MongoDB, tady je jen definice. Překlady popisků jsou v seznamu structure-fields."
   },
   "fields": [
     {
@@ -13,7 +13,7 @@
       "properties": {
         "fieldType": "UI",
         "editor": "Separator",
-        "label": "Name",
+        "label": "Jméno",
         "tags": [
           "columns:4"
         ]
@@ -24,7 +24,7 @@
       "partitioning": "invariant",
       "properties": {
         "fieldType": "String",
-        "label": "Title before name"
+        "label": "Titul před jménem"
       }
     },
     {
@@ -32,7 +32,7 @@
       "partitioning": "invariant",
       "properties": {
         "fieldType": "String",
-        "label": "First name",
+        "label": "Jméno",
         "isRequired": true
       }
     },
@@ -41,7 +41,7 @@
       "partitioning": "invariant",
       "properties": {
         "fieldType": "String",
-        "label": "Last name",
+        "label": "Příjmení",
         "isRequired": true
       }
     },
@@ -50,7 +50,7 @@
       "partitioning": "invariant",
       "properties": {
         "fieldType": "String",
-        "label": "Title after name"
+        "label": "Titul za jménem"
       }
     },
     {
@@ -59,7 +59,7 @@
       "properties": {
         "fieldType": "UI",
         "editor": "Separator",
-        "label": "Work",
+        "label": "Zaměstnání",
         "tags": [
           "columns:2"
         ]
@@ -70,7 +70,7 @@
       "partitioning": "invariant",
       "properties": {
         "fieldType": "String",
-        "label": "Position"
+        "label": "Funkce"
       }
     },
     {
@@ -78,7 +78,7 @@
       "partitioning": "invariant",
       "properties": {
         "fieldType": "String",
-        "label": "Company",
+        "label": "Firma",
         "tags": [
           "metadata:partner"
         ]
@@ -90,7 +90,7 @@
       "properties": {
         "fieldType": "UI",
         "editor": "Separator",
-        "label": "Addresses"
+        "label": "Adresy"
       }
     },
     {
@@ -98,20 +98,20 @@
       "partitioning": "invariant",
       "properties": {
         "fieldType": "Array",
-        "label": "Addresses"
+        "label": "Adresy"
       },
       "nested": [
         {
           "name": "description",
           "properties": {
             "fieldType": "References",
-            "label": "Description",
+            "label": "Popis",
             "schemaIds": [
               "lookup-address-types"
             ],
             "maxItems": 1,
             "editor": "Dropdown",
-            "hints": "Lookup list lookup-address-types. Docryx stores the description of the picked entry as text.",
+            "hints": "Číselník Typy adres; do dokladu se uloží sloupec description.",
             "tags": [
               "lookup:lookup-address-types/description"
             ]
@@ -121,7 +121,7 @@
           "name": "street",
           "properties": {
             "fieldType": "String",
-            "label": "Street",
+            "label": "Ulice",
             "isRequired": true
           }
         },
@@ -129,16 +129,16 @@
           "name": "zip",
           "properties": {
             "fieldType": "References",
-            "label": "Postal code",
+            "label": "PSČ",
             "schemaIds": [
               "lookup-postal-codes"
             ],
             "maxItems": 1,
             "editor": "Tags",
-            "hints": "Lookup list lookup-postal-codes. Docryx stores the code of the picked entry as text.",
+            "hints": "Číselník PSČ.",
             "tags": [
               "lookup:lookup-postal-codes",
-              "fill:city=description"
+              "fill:city=municipality"
             ]
           }
         },
@@ -146,7 +146,7 @@
           "name": "city",
           "properties": {
             "fieldType": "String",
-            "label": "City",
+            "label": "Město",
             "isRequired": true
           }
         },
@@ -154,13 +154,13 @@
           "name": "country",
           "properties": {
             "fieldType": "References",
-            "label": "Country",
+            "label": "Stát",
             "schemaIds": [
               "lookup-countries"
             ],
             "maxItems": 1,
             "editor": "Dropdown",
-            "hints": "Lookup list lookup-countries. Docryx stores the code of the picked entry as text.",
+            "hints": "Číselník Státy.",
             "tags": [
               "lookup:lookup-countries"
             ]
@@ -174,7 +174,7 @@
       "properties": {
         "fieldType": "UI",
         "editor": "Separator",
-        "label": "Contacts"
+        "label": "Kontakty"
       }
     },
     {
@@ -182,20 +182,20 @@
       "partitioning": "invariant",
       "properties": {
         "fieldType": "Array",
-        "label": "Phones"
+        "label": "Telefony"
       },
       "nested": [
         {
           "name": "kind",
           "properties": {
             "fieldType": "References",
-            "label": "Type",
+            "label": "Typ",
             "schemaIds": [
               "lookup-contact-types"
             ],
             "maxItems": 1,
             "editor": "Dropdown",
-            "hints": "Lookup list lookup-contact-types. Docryx stores the code of the picked entry as text.",
+            "hints": "Číselník Typy kontaktů.",
             "tags": [
               "lookup:lookup-contact-types",
               "default:mobile"
@@ -206,7 +206,7 @@
           "name": "phone",
           "properties": {
             "fieldType": "String",
-            "label": "Phone",
+            "label": "Telefon",
             "isRequired": true,
             "pattern": "^\\+?[0-9][0-9 ()/.-]{4,24}$"
           }
@@ -215,7 +215,7 @@
           "name": "primary",
           "properties": {
             "fieldType": "Boolean",
-            "label": "Primary"
+            "label": "Hlavní"
           }
         }
       ]
@@ -225,20 +225,20 @@
       "partitioning": "invariant",
       "properties": {
         "fieldType": "Array",
-        "label": "E-mails"
+        "label": "E-maily"
       },
       "nested": [
         {
           "name": "kind",
           "properties": {
             "fieldType": "References",
-            "label": "Type",
+            "label": "Typ",
             "schemaIds": [
               "lookup-contact-types"
             ],
             "maxItems": 1,
             "editor": "Dropdown",
-            "hints": "Lookup list lookup-contact-types. Docryx stores the code of the picked entry as text.",
+            "hints": "Číselník Typy kontaktů.",
             "tags": [
               "lookup:lookup-contact-types",
               "default:work"
@@ -258,7 +258,7 @@
           "name": "primary",
           "properties": {
             "fieldType": "Boolean",
-            "label": "Primary"
+            "label": "Hlavní"
           }
         }
       ]
@@ -268,14 +268,14 @@
       "partitioning": "invariant",
       "properties": {
         "fieldType": "Array",
-        "label": "Websites"
+        "label": "Weby"
       },
       "nested": [
         {
           "name": "url",
           "properties": {
             "fieldType": "String",
-            "label": "Address (URL)",
+            "label": "Adresa (URL)",
             "isRequired": true,
             "pattern": "^(https?://)?[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+(/\\S*)?$"
           }
@@ -284,7 +284,7 @@
           "name": "description",
           "properties": {
             "fieldType": "String",
-            "label": "Description"
+            "label": "Popis"
           }
         }
       ]
@@ -294,14 +294,14 @@
       "partitioning": "invariant",
       "properties": {
         "fieldType": "Array",
-        "label": "Messengers"
+        "label": "Komunikátory"
       },
       "nested": [
         {
           "name": "service",
           "properties": {
             "fieldType": "String",
-            "label": "Service",
+            "label": "Služba",
             "isRequired": true,
             "allowedValues": [
               "WhatsApp",
@@ -321,7 +321,7 @@
           "name": "handle",
           "properties": {
             "fieldType": "String",
-            "label": "User / number",
+            "label": "Uživatel / číslo",
             "isRequired": true
           }
         }
@@ -333,7 +333,7 @@
       "properties": {
         "fieldType": "UI",
         "editor": "Separator",
-        "label": "Note"
+        "label": "Poznámka"
       }
     },
     {
@@ -341,7 +341,7 @@
       "partitioning": "invariant",
       "properties": {
         "fieldType": "String",
-        "label": "Note",
+        "label": "Poznámka",
         "tags": [
           "metadata:note"
         ],

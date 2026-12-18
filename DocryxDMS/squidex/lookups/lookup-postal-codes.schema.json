@@ -3,8 +3,8 @@
   "type": "Default",
   "isPublished": true,
   "properties": {
-    "label": "Postal codes",
-    "hints": "Czech postal codes (PSČ) with place, district and region; one code can serve several places. Source: GeoNames postal code export (CC BY 4.0), imported from lookup-postal-codes.csv. DocryxDMS lookup list (číselník). Any schema can be a lookup list; its fields are the columns of the lookup window. sortOrder orders the entries, isActive = false hides one."
+    "label": "PSČ",
+    "hints": "PSČ celé ČR s částí obce, obcí, okresem a krajem; jedno PSČ má více obcí. Zdroj: RÚIAN, ČÚZK (CC BY 4.0), import z lookup-postal-codes.csv. Číselník Docryx. Sloupce okna číselníku jsou pole schématu; Pořadí řadí položky, Aktivní = ne položku skryje."
   },
   "fields": [
     {
@@ -12,9 +12,9 @@
       "partitioning": "invariant",
       "properties": {
         "fieldType": "String",
-        "label": "Postal code",
+        "label": "PSČ",
         "isRequired": true,
-        "hints": "Value copied into documents. Never rename a code in use."
+        "hints": "Hodnota, která se ukládá do dokladů. Použitý kód neměňte."
       }
     },
     {
@@ -22,8 +22,16 @@
       "partitioning": "invariant",
       "properties": {
         "fieldType": "String",
-        "label": "Place",
+        "label": "Část obce",
         "isRequired": true
+      }
+    },
+    {
+      "name": "municipality",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Obec"
       }
     },
     {
@@ -31,7 +39,7 @@
       "partitioning": "invariant",
       "properties": {
         "fieldType": "String",
-        "label": "District"
+        "label": "Okres"
       }
     },
     {
@@ -39,16 +47,25 @@
       "partitioning": "invariant",
       "properties": {
         "fieldType": "String",
-        "label": "Region"
+        "label": "Kraj"
       }
     },
     {
-      "name": "title",
+      "name": "display",
       "partitioning": "invariant",
       "properties": {
         "fieldType": "String",
-        "label": "Display",
-        "hints": "Filled automatically by the schema script as 'code - description'; shown in reference fields. Do not edit."
+        "label": "Zobrazení",
+        "hints": "Vyplní se samo jako 'kód - popis' (česky); zobrazuje se v navázaných polích. Neupravujte."
+      }
+    },
+    {
+      "name": "search",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Hledání",
+        "hints": "Vyplní se samo: PSČ bez mezery i s mezerou a obec, aby se dalo hledat '50601' i '506 01'. Neupravujte."
       }
     },
     {
@@ -56,7 +73,8 @@
       "partitioning": "invariant",
       "properties": {
         "fieldType": "Boolean",
-        "label": "Active",
+        "label": "Aktivní",
+        "hints": "Vypnutím položku skryjete (nemaže se, doklady si hodnotu ponechají).",
         "defaultValue": true
       }
     }
@@ -64,15 +82,16 @@
   "fieldsInLists": [
     "code",
     "description",
+    "municipality",
     "district",
     "region",
     "isActive"
   ],
   "fieldsInReferences": [
-    "title"
+    "display"
   ],
   "scripts": {
-    "create": "var code = ctx.data.code && ctx.data.code.iv ? ctx.data.code.iv : ''; var description = ctx.data.description || {}; var title = {}; for (var language in description) { title[language] = code + ' - ' + description[language]; } ctx.data.title = title; replace();",
-    "update": "var code = ctx.data.code && ctx.data.code.iv ? ctx.data.code.iv : ''; var description = ctx.data.description || {}; var title = {}; for (var language in description) { title[language] = code + ' - ' + description[language]; } ctx.data.title = title; replace();"
+    "create": "var code = ctx.data.code && ctx.data.code.iv ? ctx.data.code.iv : ''; var d = ctx.data.description || {}; var text = d.iv || d.cs || d[Object.keys(d)[0]] || ''; ctx.data.display = { iv: text ? code + ' - ' + text : code }; if (ctx.data.district !== undefined || ctx.data.region !== undefined) { ctx.data.search = { iv: code.replace(/ /g, '') + ' ' + code + ' ' + text }; } replace();",
+    "update": "var code = ctx.data.code && ctx.data.code.iv ? ctx.data.code.iv : ''; var d = ctx.data.description || {}; var text = d.iv || d.cs || d[Object.keys(d)[0]] || ''; ctx.data.display = { iv: text ? code + ' - ' + text : code }; if (ctx.data.district !== undefined || ctx.data.region !== undefined) { ctx.data.search = { iv: code.replace(/ /g, '') + ' ' + code + ' ' + text }; } replace();"
   }
 }

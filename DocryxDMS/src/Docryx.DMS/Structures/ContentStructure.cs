@@ -90,10 +90,15 @@ public sealed class StructureField
 
     /// <summary>
     /// Name of a lookup list (číselník, a Squidex schema such as <c>lookup-currencies</c>) the value
-    /// can be picked from in the generic lookup window. The list only helps to fill the field; any
-    /// value can still be typed.
+    /// can be picked from in the generic lookup window. A typed value must exist in the list when
+    /// the data are saved, unless <see cref="IsLookupOpen"/> is set.
     /// </summary>
     public string? Lookup { get; init; }
+
+    /// <summary>
+    /// The lookup list only suggests values: any text can be saved (Squidex tag <c>lookup-open</c>).
+    /// </summary>
+    public bool IsLookupOpen { get; init; }
 
     /// <summary>Column of <see cref="Lookup"/> whose value is put into the field (default <c>code</c>).</summary>
     public string LookupColumn { get; init; } = "code";

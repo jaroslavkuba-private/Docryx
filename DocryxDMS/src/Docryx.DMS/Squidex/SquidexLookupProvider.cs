@@ -11,8 +11,9 @@ namespace Docryx.DMS.Squidex;
 /// Reads any Squidex schema as a lookup list (číselník). Columns are the visible String, Number,
 /// DateTime and Boolean fields in schema order (fields partitioned by language are localized). Two
 /// field names have a fixed meaning and are not shown as columns: <c>sortOrder</c> orders the
-/// entries, <c>isActive</c> = false hides an entry and <c>title</c> ("code - description", filled by
-/// the schema script) is what Squidex shows in reference fields. Drafts and hidden entries are
+/// entries, <c>isActive</c> = false hides an entry, <c>display</c> ("code - description", filled by
+/// the schema script) is what Squidex shows in reference fields and <c>search</c> helps the Squidex
+/// full-text search (e.g. a postal code without the space); <c>title</c> is the older display field. Drafts and hidden entries are
 /// included (hidden ones are marked). Entries are added and updated (patched), never deleted. Lists are cached for
 /// <see cref="SquidexMetadataOptions.ReferenceCacheDuration"/>.
 /// </summary>
@@ -27,7 +28,13 @@ public sealed class SquidexLookupProvider(
     /// <summary>Field that hides an entry when false.</summary>
     public const string IsActiveField = "isActive";
 
-    /// <summary>Display text filled by the schema script, shown by Squidex in reference fields.</summary>
+    /// <summary>Display text ("code - description") filled by the schema script, shown by Squidex in reference fields.</summary>
+    public const string DisplayField = "display";
+
+    /// <summary>Search text filled by the schema script (Squidex full-text search).</summary>
+    public const string SearchField = "search";
+
+    /// <summary>Older, localized display field (replaced by <see cref="DisplayField"/>).</summary>
     public const string TitleField = "title";
 
     /// <summary>Entries read per request; longer lists (e.g. postal codes) are read page by page.</summary>
@@ -96,7 +103,7 @@ public sealed class SquidexLookupProvider(
     }
 
     internal static IReadOnlyList<LookupColumn> ToColumns(SchemaDto schema) => schema.Fields
-        .Where(f => !f.IsHidden && f.Name is not SortOrderField and not IsActiveField and not TitleField)
+        .Where(f => !f.IsHidden && f.Name is not SortOrderField and not IsActiveField and not TitleField and not DisplayField and not SearchField)
         .Select(f => (Field: f, Type: f.Properties switch
         {
             StringFieldPropertiesDto => StructureFieldType.Text,

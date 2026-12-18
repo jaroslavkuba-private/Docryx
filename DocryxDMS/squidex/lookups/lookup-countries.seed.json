@@ -19,9 +19,8 @@
           "en": "Czechia",
           "cs": "Česko"
         },
-        "title": {
-          "en": "CZ - Czechia",
-          "cs": "CZ - Česko"
+        "display": {
+          "iv": "CZ - Česko"
         },
         "sortOrder": {
           "iv": 10
@@ -49,9 +48,8 @@
           "en": "Slovakia",
           "cs": "Slovensko"
         },
-        "title": {
-          "en": "SK - Slovakia",
-          "cs": "SK - Slovensko"
+        "display": {
+          "iv": "SK - Slovensko"
         },
         "sortOrder": {
           "iv": 20
@@ -79,9 +77,8 @@
           "en": "Germany",
           "cs": "Německo"
         },
-        "title": {
-          "en": "DE - Germany",
-          "cs": "DE - Německo"
+        "display": {
+          "iv": "DE - Německo"
         },
         "sortOrder": {
           "iv": 30
@@ -109,9 +106,8 @@
           "en": "Austria",
           "cs": "Rakousko"
         },
-        "title": {
-          "en": "AT - Austria",
-          "cs": "AT - Rakousko"
+        "display": {
+          "iv": "AT - Rakousko"
         },
         "sortOrder": {
           "iv": 40
@@ -139,9 +135,8 @@
           "en": "Poland",
           "cs": "Polsko"
         },
-        "title": {
-          "en": "PL - Poland",
-          "cs": "PL - Polsko"
+        "display": {
+          "iv": "PL - Polsko"
         },
         "sortOrder": {
           "iv": 50
@@ -169,9 +164,8 @@
           "en": "Hungary",
           "cs": "Maďarsko"
         },
-        "title": {
-          "en": "HU - Hungary",
-          "cs": "HU - Maďarsko"
+        "display": {
+          "iv": "HU - Maďarsko"
         },
         "sortOrder": {
           "iv": 60
@@ -199,9 +193,8 @@
           "en": "United Kingdom",
           "cs": "Spojené království"
         },
-        "title": {
-          "en": "GB - United Kingdom",
-          "cs": "GB - Spojené království"
+        "display": {
+          "iv": "GB - Spojené království"
         },
         "sortOrder": {
           "iv": 70
@@ -229,9 +222,8 @@
           "en": "United States",
           "cs": "Spojené státy"
         },
-        "title": {
-          "en": "US - United States",
-          "cs": "US - Spojené státy"
+        "display": {
+          "iv": "US - Spojené státy"
         },
         "sortOrder": {
           "iv": 80

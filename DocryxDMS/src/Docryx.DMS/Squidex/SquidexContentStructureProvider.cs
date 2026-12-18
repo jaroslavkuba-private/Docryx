@@ -44,6 +44,9 @@ public sealed class SquidexContentStructureProvider(
     /// <summary>Tag prefix of the lookup list: <c>lookup:&lt;schema&gt;</c> or <c>lookup:&lt;schema&gt;/&lt;column&gt;</c>.</summary>
     public const string LookupTag = "lookup:";
 
+    /// <summary>Tag of a field whose lookup list only suggests values (any text can be saved).</summary>
+    public const string LookupOpenTag = "lookup-open";
+
     /// <summary>Tag prefix of the default value of a lookup reference field: <c>default:&lt;value&gt;</c>.</summary>
     public const string DefaultTag = "default:";
 
@@ -140,6 +143,7 @@ public sealed class SquidexContentStructureProvider(
             Lookup = lookup is [{ Length: > 0 } schemaName, ..] ? schemaName : null,
             LookupColumn = lookup is [_, { Length: > 0 } lookupColumn] ? lookupColumn : "code",
             LookupFill = fill,
+            IsLookupOpen = tags.Any(t => string.Equals(t.Trim(), LookupOpenTag, StringComparison.OrdinalIgnoreCase)),
             Code = name,
             Type = type.Value,
             IsRequired = properties.IsRequired,

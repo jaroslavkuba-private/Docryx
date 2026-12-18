@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 using Docryx.AD;
 using Docryx.DMS.Abstractions;
+using Docryx.DMS.Lookups;
 using Docryx.DMS.Model;
 
 namespace Docryx.DMS.Structures;
@@ -41,7 +42,8 @@ public sealed record NewStructuredDocument(
 public sealed class StructuredDocumentService(
     DocumentService documents,
     IContentStructureProvider structures,
-    IReferenceDataProvider referenceData)
+    IReferenceDataProvider referenceData,
+    LookupService? lookups = null)
 {
     /// <summary>
     /// The content structure of a document type with field labels localized from the
@@ -64,6 +66,7 @@ public sealed class StructuredDocumentService(
         ArgumentException.ThrowIfNullOrWhiteSpace(request.Title);
         var structure = await GetStructureAsync(request.DocumentType, ct) ?? throw new NotStructuredException(request.DocumentType);
         var data = StructuredData.Require(structure, request.Data, culture);
+        await RequireLookupsAsync(structure, data, ct);
 
         var metadata = new Dictionary<string, string>(request.Metadata ?? new Dictionary<string, string>(), StringComparer.Ordinal);
         foreach (var (key, value) in await MappedValuesAsync(structure, data, request.DocumentType, ct))
@@ -95,6 +98,7 @@ public sealed class StructuredDocumentService(
         var header = await documents.GetAsync(user, documentId, ct) ?? throw new DocumentNotFoundException(documentId);
         var structure = await GetStructureAsync(header.DocumentType, ct) ?? throw new NotStructuredException(header.DocumentType);
         var normalized = StructuredData.Require(structure, data, culture);
+        await RequireLookupsAsync(structure, normalized, ct);
 
         var bytes = StructuredData.Serialize(normalized);
         if (header.CurrentContentId is { } currentId &&
@@ -107,6 +111,30 @@ public sealed class StructuredDocumentService(
 
         var values = await MappedValuesAsync(structure, normalized, header.DocumentType, ct);
         return await documents.AddContentAsync(user, documentId, Upload(header.Title, bytes), comment, values, ct);
+    }
+
+    /// <summary>Throws when a value of a lookup field is not in its lookup list.</summary>
+    private async Task RequireLookupsAsync(ContentStructure structure, JsonObject data, CancellationToken ct)
+    {
+        if (lookups is null)
+        {
+            return;
+        }
+
+        var tables = new Dictionary<string, LookupTable>(StringComparer.Ordinal);
+        foreach (var name in Names(structure.Fields).Distinct(StringComparer.Ordinal))
+        {
+            tables[name] = await lookups.GetAsync(name, ct);
+        }
+
+        var errors = StructuredData.CheckLookups(structure, data, tables.GetValueOrDefault);
+        if (errors.Count > 0)
+        {
+            throw new StructuredDataException(structure.Name, errors);
+        }
+
+        static IEnumerable<string> Names(IEnumerable<StructureField> fields) => fields.SelectMany(f =>
+            f.HasLookup && !f.IsLookupOpen ? [f.Lookup!] : Names(f.Fields));
     }
 
     /// <summary>
@@ -187,6 +215,7 @@ public sealed class StructuredDocumentService(
             Lookup = field.Lookup,
             LookupColumn = field.LookupColumn,
             LookupFill = field.LookupFill,
+            IsLookupOpen = field.IsLookupOpen,
             Decimals = field.Decimals,
             Digits = field.Digits,
             Formula = field.Formula,

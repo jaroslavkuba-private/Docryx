@@ -14,8 +14,8 @@
       series are managed from the app afterwards and must not be overwritten;
     - the starter entries of a lookup list (DocryxDMS/squidex/lookups, lookup-currencies, ...) are
       imported only while that list is empty, because lookup lists are edited in Squidex afterwards;
-      long lists come from a CSV file (lookup-postal-codes.csv: about 15 500 Czech postal codes,
-      source GeoNames, CC BY 4.0) and are sent in batches of 500.
+      long lists come from a CSV file (lookup-postal-codes.csv: about 15 800 Czech postal codes
+      and places, source RÚIAN by ČÚZK, CC BY 4.0) and are sent in batches of 500.
 
     Imported schemas: access-roles and access-users (DocryxAD), document-metadata, document-types,
     metadata-fields, folders, number-series, structure-fields, lookups (register of lookup lists),
@@ -125,7 +125,8 @@ foreach ($file in @(Get-ChildItem (Join-Path $root "lookups\*.seed.json")) + @(G
             foreach ($p in $_.PSObject.Properties) {
                 if ($p.Value) { $data[$p.Name] = @{ iv = $p.Value } }
             }
-            $data["title"] = @{ iv = "$($_.code) - $($_.description)" }
+            $data["display"] = @{ iv = "$($_.code) - $($_.description)" }
+            $data["search"] = @{ iv = "$($_.code -replace ' ', '') $($_.code) $($_.description)" }
             $data["isActive"] = @{ iv = $true }
             @{ type = "Upsert"; status = "Published"; data = $data }
         })
@@ -154,6 +155,39 @@ foreach ($list in $jobs.Keys) {
         $failedCount += $failed.Count
     }
     Write-Host "Starter list ${list}: $imported imported, $failedCount failed."
+}
+
+# Lookup entries imported before the display field existed (or edited outside the schema script)
+# get "code - description" (and the search text of postal codes) filled in.
+foreach ($file in Get-ChildItem (Join-Path $root "lookups\*.schema.json")) {
+    $list = ($file.Name -replace '\.schema\.json$', '')
+    $hasSearch = $null -ne ((Get-Content $file.FullName -Raw -Encoding UTF8 | ConvertFrom-Json).fields | Where-Object { $_.name -eq "search" })
+    $patches = @()
+    for ($skip = 0; ; $skip += 1000) {
+        $page = Invoke-RestMethod "$Url/api/content/$App/$list`?`$top=1000&`$skip=$skip&`$orderby=id" -Headers ($headers + @{ "X-Unpublished" = "1" })
+        foreach ($item in $page.items) {
+            $code = "$($item.data.code.iv)"
+            $d = $item.data.description
+            $text = if ($d.iv) { $d.iv } elseif ($d.cs) { $d.cs } else { @($d.PSObject.Properties.Value)[0] }
+            $display = if ($text) { "$code - $text" } else { $code }
+            $data = @{}
+            if ($item.data.display.iv -ne $display) { $data["display"] = @{ iv = $display } }
+            if ($hasSearch) {
+                $search = "$($code -replace ' ', '') $code $text"
+                if ($item.data.search.iv -ne $search) { $data["search"] = @{ iv = $search } }
+            }
+            if ($data.Count -gt 0) { $patches += @{ type = "Patch"; id = $item.id; data = $data } }
+        }
+        if (@($page.items).Count -lt 1000) { break }
+    }
+
+    for ($i = 0; $i -lt $patches.Count; $i += 500) {
+        $batch = @{ jobs = @($patches[$i..([Math]::Min($i + 499, $patches.Count - 1))]) } | ConvertTo-Json -Depth 32
+        $results = Invoke-RestMethod -Method Post "$Url/api/content/$App/$list/bulk" -Headers $headers `
+            -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes($batch))
+        foreach ($f in @($results | Where-Object { $_.error })) { Write-Warning "$list, display of entry $($i + $f.jobIndex): $($f.error.message)" }
+    }
+    if ($patches.Count -gt 0) { Write-Host "Lookup list ${list}: display filled for $($patches.Count) entries." }
 }
 
 Write-Host "Done."

@@ -94,7 +94,10 @@ A lookup list is **any Squidex schema** whose entries are offered in the generic
 field gets one with the tag `lookup:<schema>/<column>`: the value of `<column>` of the picked entry is
 put into the field (`lookup:<schema>` alone means column `code`). Tags `fill:<field>=<column>` copy
 other columns of the same entry into other fields on the same level (top level, or the same item),
-e.g. `fill:countryCode=code`. The list only helps to fill the field: any value can still be typed.
+e.g. `fill:countryCode=code`. A typed value **must exist in the list** when the data are saved: the
+form marks it red ("not in the lookup list") and `StructuredDocumentService` rejects it with
+`StructuredDataProblem.NotInLookup`. Hidden entries still count, so older documents stay valid.
+Add the tag `lookup-open` when the list should only suggest values and any text may be saved.
 In the starter structures such fields are Squidex **References** fields pointing to the list schema
 (editor *Dropdown*, *Tags* for postal codes), so the Squidex schema editor also offers the list.
 `deploy/import-squidex.ps1` creates the lookup schemas first and replaces the schema names in
@@ -108,17 +111,22 @@ schemas hold no content).
 | [`lookup-vat-rates`](../squidex/lookups/lookup-vat-rates.schema.json) | code, description, rate (%) | invoice item `vatRate` (column `rate`) |
 | [`lookup-countries`](../squidex/lookups/lookup-countries.schema.json) | code, description | address `country` of persons and partners |
 | [`lookup-contact-types`](../squidex/lookups/lookup-contact-types.schema.json) | code, description | `kind` of phones and e-mails of persons and partners |
-| [`lookup-address-types`](../squidex/lookups/lookup-address-types.schema.json) | code, description | address `description` of persons and partners (column `description`: the text is copied, so any other description can still be typed) |
-| [`lookup-postal-codes`](../squidex/lookups/lookup-postal-codes.schema.json) | postal code (PSČ, not unique), place, district, region | address `zip` of persons and partners; picking fills `city` (`fill:city=description`) |
+| [`lookup-address-types`](../squidex/lookups/lookup-address-types.schema.json) | code, description | address `description` of persons and partners (column `description`: the text is copied) |
+| [`lookup-postal-codes`](../squidex/lookups/lookup-postal-codes.schema.json) | postal code (PSČ, not unique), part of municipality, municipality, district, region | address `zip` of persons and partners; picking fills `city` (`fill:city=municipality`) |
 
-**Postal codes.** [`lookup-postal-codes.csv`](../squidex/lookups/lookup-postal-codes.csv) holds about
-15 500 places with their PSČ for the whole Czech Republic (2 694 postal codes). Source: the
-[GeoNames](https://www.geonames.org/) postal code export `CZ.zip`, licensed under
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (attribution: GeoNames). To refresh it,
-download `https://download.geonames.org/export/zip/CZ.zip` and convert `CZ.txt` to
-`code;description;district;region` (columns 2, 3, 6 and 4). The import script sends it to Squidex in
-batches of 500 while the list is empty. A postal code shared by several places shows no
-"code - description" caption in the form; the place goes into `city`.
+**Postal codes.** [`lookup-postal-codes.csv`](../squidex/lookups/lookup-postal-codes.csv) holds every
+combination of PSČ and part of municipality (část obce) in the Czech Republic: about 15 800 rows,
+2 677 postal codes. Source: the address points of the official register
+[RÚIAN](https://vdp.cuzk.gov.cz/) by ČÚZK (data as of 30 Nov 2026), licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (attribution: ČÚZK). Columns
+`code;description;municipality;district;region`: code formatted `NNN NN`, description = part of
+municipality, municipality = obec; district and region names. To refresh it, download the address
+points ("Adresní místa", CSV, whole country) and the structure links (`strukturovane-CSV/vazby-cr.csv`)
+from vdp.cuzk.gov.cz and take the unique `PSČ`, `Název části obce`, `Název obce` of all address
+points. The import script sends it to Squidex in batches of 500 while the list is empty. In Squidex
+the field `search` (filled by the schema script with the code with and without the space and the
+place) makes the list searchable, e.g. `50601`. A postal code shared by several places shows no
+"code - description" caption in the form; the municipality goes into `city`.
 
 **Register (rozcestník).** Each list is its own schema; the schema
 [`lookups`](../squidex/lookups.schema.json) lists them (code = schema name, localized name, sort
@@ -195,7 +203,8 @@ version. Invalid data are rejected with `StructuredDataException` (each problem 
   top-level fields, then the items row by row, cell by cell, then *+ Add item* and the fields after
   the collection. Computed values and the remove buttons are skipped. The cursor starts in the first
   field, and a newly added item takes the focus.
-- **Lookup lists**: a field with a list has a **…** button (or press **F4** in the field). The
+- **Lookup lists**: a field with a list has a **…** button right after it (Tab reaches it), or press
+  **F4**, **Ctrl+↓** or **Alt+↓** in the field. The
   lookup window is the same for every list: type to search in all columns (case and diacritics are
   ignored), click a column header to sort (again to reverse), arrows move, **Enter** or a double click
   picks the entry, **Esc** closes. **New**, **Edit** and **Hide** / **Show again** change the list

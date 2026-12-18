@@ -19,9 +19,8 @@
           "en": "Czech koruna",
           "cs": "Česká koruna"
         },
-        "title": {
-          "en": "CZK - Czech koruna",
-          "cs": "CZK - Česká koruna"
+        "display": {
+          "iv": "CZK - Česká koruna"
         },
         "sortOrder": {
           "iv": 10
@@ -49,9 +48,8 @@
           "en": "Euro",
           "cs": "Euro"
         },
-        "title": {
-          "en": "EUR - Euro",
-          "cs": "EUR - Euro"
+        "display": {
+          "iv": "EUR - Euro"
         },
         "sortOrder": {
           "iv": 20
@@ -79,9 +77,8 @@
           "en": "US dollar",
           "cs": "Americký dolar"
         },
-        "title": {
-          "en": "USD - US dollar",
-          "cs": "USD - Americký dolar"
+        "display": {
+          "iv": "USD - Americký dolar"
         },
         "sortOrder": {
           "iv": 30
@@ -109,9 +106,8 @@
           "en": "Pound sterling",
           "cs": "Britská libra"
         },
-        "title": {
-          "en": "GBP - Pound sterling",
-          "cs": "GBP - Britská libra"
+        "display": {
+          "iv": "GBP - Britská libra"
         },
         "sortOrder": {
           "iv": 40
@@ -139,9 +135,8 @@
           "en": "Swiss franc",
           "cs": "Švýcarský frank"
         },
-        "title": {
-          "en": "CHF - Swiss franc",
-          "cs": "CHF - Švýcarský frank"
+        "display": {
+          "iv": "CHF - Švýcarský frank"
         },
         "sortOrder": {
           "iv": 50
@@ -169,9 +164,8 @@
           "en": "Polish zloty",
           "cs": "Polský zlotý"
         },
-        "title": {
-          "en": "PLN - Polish zloty",
-          "cs": "PLN - Polský zlotý"
+        "display": {
+          "iv": "PLN - Polský zlotý"
         },
         "sortOrder": {
           "iv": 60
