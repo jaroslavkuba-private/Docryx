@@ -167,6 +167,63 @@
       }
     },
     {
+      "name": "createdAt",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "DateTime",
+        "label": "Created at (UTC)",
+        "isRequired": true,
+        "editor": "DateTime"
+      }
+    },
+    {
+      "name": "createdBy",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Created by",
+        "isRequired": true
+      }
+    },
+    {
+      "name": "modifiedAt",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "DateTime",
+        "label": "Modified at (UTC)",
+        "isRequired": true,
+        "editor": "DateTime"
+      }
+    },
+    {
+      "name": "modifiedBy",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Modified by",
+        "isRequired": true
+      }
+    },
+    {
+      "name": "deletedAt",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "DateTime",
+        "label": "Deleted at (UTC)",
+        "isRequired": false,
+        "editor": "DateTime"
+      }
+    },
+    {
+      "name": "deletedBy",
+      "partitioning": "invariant",
+      "properties": {
+        "fieldType": "String",
+        "label": "Deleted by",
+        "isRequired": false
+      }
+    },
+    {
       "name": "hash",
       "partitioning": "invariant",
       "properties": {

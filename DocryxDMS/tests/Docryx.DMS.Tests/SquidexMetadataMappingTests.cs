@@ -29,6 +29,12 @@ public class SquidexMetadataMappingTests
             Content = new ContentRef("c1", "a.pdf", "application/pdf", 1234, "abc"),
             Values = new Dictionary<string, string> { ["number"] = "2026-01" },
             IsDeleted = true,
+            CreatedAt = MetadataHasher.Normalize(new DateTimeOffset(2026, 12, 1, 8, 0, 0, TimeSpan.Zero)),
+            CreatedBy = "bob",
+            ModifiedAt = MetadataHasher.Normalize(new DateTimeOffset(2026, 12, 10, 9, 30, 0, TimeSpan.Zero)),
+            ModifiedBy = "bob",
+            DeletedAt = MetadataHasher.Normalize(new DateTimeOffset(2026, 12, 17, 15, 0, 1, TimeSpan.Zero)),
+            DeletedBy = "alice",
             Hash = string.Empty,
         };
         var hash = MetadataHasher.Compute(entry);
@@ -44,5 +50,7 @@ public class SquidexMetadataMappingTests
         Assert.Equal(hash, MetadataHasher.Compute(back));
         Assert.Equal(entry.Content, back.Content);
         Assert.Equal(DocumentAction.Deleted, back.Action);
+        Assert.Equal("bob", back.CreatedBy);
+        Assert.Equal(entry.DeletedAt, back.DeletedAt);
     }
 }

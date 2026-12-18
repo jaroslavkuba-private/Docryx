@@ -233,6 +233,37 @@ public class DocumentServiceTests
     }
 
     [Fact]
+    public async Task Base_audit_fields_track_created_edited_and_deleted()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var header = await CreateAsync();
+        await sut.AddContentAsync(Owner, header.Id, Text("v2"), ct: ct);
+        await sut.DeleteAsync(Owner, header.Id, "duplicate", ct);
+
+        var history = await sut.GetMetadataHistoryAsync(Reader, header.Id, ct);
+        var (created, edited, deleted) = (history[0], history[1], history[2]);
+
+        Assert.Equal("editor", created.CreatedBy);
+        Assert.Equal(created.CreatedAt, created.ModifiedAt);
+        Assert.Null(created.DeletedBy);
+
+        Assert.Equal("editor", edited.CreatedBy);
+        Assert.Equal("owner", edited.ModifiedBy);
+
+        // Deletion is not an edit: modified stays, deleted is filled in.
+        Assert.Equal("owner", deleted.ModifiedBy);
+        Assert.Equal(edited.ModifiedAt, deleted.ModifiedAt);
+        Assert.Equal("owner", deleted.DeletedBy);
+        Assert.Equal(deleted.OccurredAt, deleted.DeletedAt);
+
+        await sut.RestoreAsync(Owner, header.Id, "mistake", ct);
+        var current = (await sut.GetMetadataHistoryAsync(Reader, header.Id, ct))[^1];
+        Assert.Null(current.DeletedAt);
+        Assert.Null(current.DeletedBy);
+        Assert.True((await sut.VerifyAsync(Reader, header.Id, ct: ct)).IsValid);
+    }
+
+    [Fact]
     public async Task Delete_requires_permission_and_reason()
     {
         var ct = TestContext.Current.CancellationToken;

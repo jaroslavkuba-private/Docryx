@@ -67,7 +67,7 @@ public sealed class DocumentService(
         var changed = new List<string> { "title", "documentType", "content" };
         changed.AddRange(values.Keys.Order(StringComparer.Ordinal).Select(k => ValuePrefix + k));
 
-        await CommitAsync(user, header.Id, DocumentAction.Created, request.Comment, changed,
+        await CommitAsync(user, header.Id, previous: null, DocumentAction.Created, request.Comment, changed,
             header.Title, header.DocumentType, content, values, isDeleted: false, ct);
         return await RequireAsync(header.Id, ct);
     }
@@ -80,7 +80,7 @@ public sealed class DocumentService(
         var current = await RequireCurrentAsync(documentId, mustBeActive: true, ct);
         var stored = await StoreContentAsync(user, documentId, content, ct);
 
-        return await CommitAsync(user, documentId, DocumentAction.ContentAdded, comment, ["content"],
+        return await CommitAsync(user, documentId, current, DocumentAction.ContentAdded, comment, ["content"],
             current.Title, current.DocumentType, stored, current.Values, isDeleted: false, ct);
     }
 
@@ -130,7 +130,7 @@ public sealed class DocumentService(
             throw new ArgumentException("The change does not modify anything.", nameof(change));
         }
 
-        return await CommitAsync(user, documentId, DocumentAction.MetadataChanged, comment, changed,
+        return await CommitAsync(user, documentId, current, DocumentAction.MetadataChanged, comment, changed,
             title, documentType, current.Content, values, isDeleted: false, ct);
     }
 
@@ -144,7 +144,7 @@ public sealed class DocumentService(
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
         var current = await RequireCurrentAsync(documentId, mustBeActive: true, ct);
 
-        return await CommitAsync(user, documentId, DocumentAction.Deleted, reason, ["isDeleted"],
+        return await CommitAsync(user, documentId, current, DocumentAction.Deleted, reason, ["isDeleted"],
             current.Title, current.DocumentType, current.Content, current.Values, isDeleted: true, ct);
     }
 
@@ -159,7 +159,7 @@ public sealed class DocumentService(
             throw new InvalidOperationException($"Document '{documentId}' is not deleted.");
         }
 
-        return await CommitAsync(user, documentId, DocumentAction.Restored, reason, ["isDeleted"],
+        return await CommitAsync(user, documentId, current, DocumentAction.Restored, reason, ["isDeleted"],
             current.Title, current.DocumentType, current.Content, current.Values, isDeleted: false, ct);
     }
 
@@ -354,6 +354,7 @@ public sealed class DocumentService(
     private async Task<DocumentVersion> CommitAsync(
         DocryxUser user,
         string documentId,
+        MetadataEntry? previous,
         DocumentAction action,
         string? reason,
         IReadOnlyList<string> changedFields,
@@ -366,6 +367,16 @@ public sealed class DocumentService(
     {
         var number = await documents.AllocateVersionAsync(documentId, ct);
         var occurredAt = MetadataHasher.Normalize(clock.GetUtcNow());
+
+        // Base audit fields: created stays as it was; modified moves only on content or metadata
+        // edits; deleted is set by deletion and cleared by restore (the history keeps it).
+        var edits = action is DocumentAction.Created or DocumentAction.ContentAdded or DocumentAction.MetadataChanged;
+        var (deletedAt, deletedBy) = action switch
+        {
+            DocumentAction.Deleted => ((DateTimeOffset?)occurredAt, (string?)user.DisplayName),
+            DocumentAction.Restored => (null, null),
+            _ => (previous?.DeletedAt, previous?.DeletedBy),
+        };
 
         var entry = new MetadataEntry
         {
@@ -382,6 +393,12 @@ public sealed class DocumentService(
             Content = content,
             Values = new Dictionary<string, string>(values, StringComparer.Ordinal),
             IsDeleted = isDeleted,
+            CreatedAt = previous?.CreatedAt ?? occurredAt,
+            CreatedBy = previous?.CreatedBy ?? user.DisplayName,
+            ModifiedAt = edits || previous is null ? occurredAt : previous.ModifiedAt,
+            ModifiedBy = edits || previous is null ? user.DisplayName : previous.ModifiedBy,
+            DeletedAt = deletedAt,
+            DeletedBy = deletedBy,
             Hash = string.Empty,
         };
 
@@ -427,6 +444,12 @@ public sealed class DocumentService(
         Content = e.Content,
         Values = e.Values,
         IsDeleted = e.IsDeleted,
+        CreatedAt = e.CreatedAt,
+        CreatedBy = e.CreatedBy,
+        ModifiedAt = e.ModifiedAt,
+        ModifiedBy = e.ModifiedBy,
+        DeletedAt = e.DeletedAt,
+        DeletedBy = e.DeletedBy,
         Hash = hash,
     };
 

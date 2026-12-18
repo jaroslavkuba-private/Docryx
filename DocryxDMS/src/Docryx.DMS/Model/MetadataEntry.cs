@@ -60,6 +60,26 @@ public sealed class MetadataEntry
     /// <summary>Whether the document is deleted.</summary>
     public bool IsDeleted { get; init; }
 
+    // --- base audit fields, common to all document types ------------------------------
+
+    /// <summary>When the document was created (founded) – copied unchanged into every entry.</summary>
+    public required DateTimeOffset CreatedAt { get; init; }
+
+    /// <summary>Who created the document (display name).</summary>
+    public required string CreatedBy { get; init; }
+
+    /// <summary>When the content or metadata were last edited (equals <see cref="CreatedAt"/> until the first edit).</summary>
+    public required DateTimeOffset ModifiedAt { get; init; }
+
+    /// <summary>Who last edited the content or metadata (display name).</summary>
+    public required string ModifiedBy { get; init; }
+
+    /// <summary>When the document was deleted; null while it is not deleted.</summary>
+    public DateTimeOffset? DeletedAt { get; init; }
+
+    /// <summary>Who deleted the document; null while it is not deleted.</summary>
+    public string? DeletedBy { get; init; }
+
     /// <summary>SHA-256 of the entry's canonical form (see <see cref="MetadataHasher"/>).</summary>
     public required string Hash { get; init; }
 }

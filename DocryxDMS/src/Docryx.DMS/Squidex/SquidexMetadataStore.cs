@@ -33,6 +33,12 @@ public sealed class MetadataData
     [JsonConverter(typeof(InvariantConverter))] public string ContentSha256 { get; set; } = string.Empty;
     [JsonConverter(typeof(InvariantConverter))] public Dictionary<string, string> Values { get; set; } = [];
     [JsonConverter(typeof(InvariantConverter))] public bool IsDeleted { get; set; }
+    [JsonConverter(typeof(InvariantConverter))] public DateTimeOffset? CreatedAt { get; set; }
+    [JsonConverter(typeof(InvariantConverter))] public string? CreatedBy { get; set; }
+    [JsonConverter(typeof(InvariantConverter))] public DateTimeOffset? ModifiedAt { get; set; }
+    [JsonConverter(typeof(InvariantConverter))] public string? ModifiedBy { get; set; }
+    [JsonConverter(typeof(InvariantConverter))] public DateTimeOffset? DeletedAt { get; set; }
+    [JsonConverter(typeof(InvariantConverter))] public string? DeletedBy { get; set; }
     [JsonConverter(typeof(InvariantConverter))] public string Hash { get; set; } = string.Empty;
 #pragma warning restore CS1591
 }
@@ -117,6 +123,12 @@ public sealed class SquidexMetadataStore(SquidexClientFactory factory, IOptions<
         ContentSha256 = e.Content.Sha256,
         Values = new Dictionary<string, string>(e.Values, StringComparer.Ordinal),
         IsDeleted = e.IsDeleted,
+        CreatedAt = e.CreatedAt,
+        CreatedBy = e.CreatedBy,
+        ModifiedAt = e.ModifiedAt,
+        ModifiedBy = e.ModifiedBy,
+        DeletedAt = e.DeletedAt,
+        DeletedBy = e.DeletedBy,
         Hash = e.Hash,
     };
 
@@ -139,6 +151,12 @@ public sealed class SquidexMetadataStore(SquidexClientFactory factory, IOptions<
             Content = new ContentRef(d.ContentId, d.ContentFileName, d.ContentMediaType, (long)d.ContentLength, d.ContentSha256),
             Values = d.Values ?? [],
             IsDeleted = d.IsDeleted,
+            CreatedAt = d.CreatedAt ?? d.OccurredAt,
+            CreatedBy = d.CreatedBy ?? d.ActorName,
+            ModifiedAt = d.ModifiedAt ?? d.OccurredAt,
+            ModifiedBy = d.ModifiedBy ?? d.ActorName,
+            DeletedAt = d.DeletedAt,
+            DeletedBy = d.DeletedBy,
             Hash = d.Hash,
         };
     }

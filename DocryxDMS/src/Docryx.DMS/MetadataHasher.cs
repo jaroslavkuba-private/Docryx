@@ -23,7 +23,7 @@ public static class MetadataHasher
             w.WriteString("documentId", entry.DocumentId);
             w.WriteNumber("versionNumber", entry.VersionNumber);
             w.WriteString("action", entry.Action.ToString());
-            w.WriteString("occurredAt", entry.OccurredAt.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture));
+            w.WriteString("occurredAt", Format(entry.OccurredAt));
             w.WriteString("actorId", entry.ActorId);
             w.WriteString("actorName", entry.ActorName);
             w.WriteString("reason", entry.Reason ?? string.Empty);
@@ -49,11 +49,20 @@ public static class MetadataHasher
 
             w.WriteEndObject();
             w.WriteBoolean("isDeleted", entry.IsDeleted);
+            w.WriteString("createdAt", Format(entry.CreatedAt));
+            w.WriteString("createdBy", entry.CreatedBy);
+            w.WriteString("modifiedAt", Format(entry.ModifiedAt));
+            w.WriteString("modifiedBy", entry.ModifiedBy);
+            w.WriteString("deletedAt", entry.DeletedAt is { } deletedAt ? Format(deletedAt) : string.Empty);
+            w.WriteString("deletedBy", entry.DeletedBy ?? string.Empty);
             w.WriteEndObject();
         }
 
         return Convert.ToHexStringLower(SHA256.HashData(buffer.ToArray()));
     }
+
+    private static string Format(DateTimeOffset time) =>
+        time.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
 
     /// <summary>Truncates a time to whole seconds (UTC), the precision used for hashing and storage.</summary>
     public static DateTimeOffset Normalize(DateTimeOffset time)

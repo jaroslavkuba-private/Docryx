@@ -178,6 +178,12 @@ public sealed class InMemoryMetadataStore : IMetadataStore
         Content = e.Content,
         Values = new Dictionary<string, string>(e.Values, StringComparer.Ordinal),
         IsDeleted = e.IsDeleted,
+        CreatedAt = e.CreatedAt,
+        CreatedBy = e.CreatedBy,
+        ModifiedAt = e.ModifiedAt,
+        ModifiedBy = e.ModifiedBy,
+        DeletedAt = e.DeletedAt,
+        DeletedBy = e.DeletedBy,
         Hash = e.Hash,
     };
 }
