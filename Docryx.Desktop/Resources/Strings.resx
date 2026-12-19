@@ -8,24 +8,6 @@
   <data name="AppTitle" xml:space="preserve">
     <value>Docryx</value>
   </data>
-  <data name="SignIn_Hint" xml:space="preserve">
-    <value>Sign in with a Squidex app client, or start the offline demo.</value>
-  </data>
-  <data name="SignIn_ClientId" xml:space="preserve">
-    <value>Squidex client id (e.g. docryx:alice)</value>
-  </data>
-  <data name="SignIn_ClientSecret" xml:space="preserve">
-    <value>Client secret</value>
-  </data>
-  <data name="SignIn_Button" xml:space="preserve">
-    <value>Sign in</value>
-  </data>
-  <data name="SignIn_Demo" xml:space="preserve">
-    <value>Offline demo (in-memory)</value>
-  </data>
-  <data name="SignIn_Success" xml:space="preserve">
-    <value>Signed in as {0} ({1}).</value>
-  </data>
   <data name="Document_Title" xml:space="preserve">
     <value>Title</value>
   </data>
@@ -85,12 +67,6 @@
   </data>
   <data name="Metadata_Appended" xml:space="preserve">
     <value>Metadata appended as version {0}.</value>
-  </data>
-  <data name="Error_SignInFailed" xml:space="preserve">
-    <value>Sign-in failed. Check the client id, secret and the Squidex address ({0}).</value>
-  </data>
-  <data name="Error_AccessDenied" xml:space="preserve">
-    <value>You are not allowed to do this. Your Squidex role: {0}. Creating and changing documents and folders needs Editor, Developer or Owner.</value>
   </data>
   <data name="Error_UnknownType" xml:space="preserve">
     <value>Unknown or inactive document type: {0}.</value>
@@ -404,68 +380,8 @@
   <data name="Error_NumberTaken" xml:space="preserve">
     <value>The number {0} is already used by another document. Check the format and start number of the series.</value>
   </data>
-  <data name="Access_Header" xml:space="preserve">
-    <value>Rights</value>
-  </data>
-  <data name="Access_User" xml:space="preserve">
-    <value>User</value>
-  </data>
-  <data name="Access_Role" xml:space="preserve">
-    <value>Role</value>
-  </data>
-  <data name="Access_Principal" xml:space="preserve">
-    <value>User (client) or role code</value>
-  </data>
-  <data name="Access_Add" xml:space="preserve">
-    <value>Add right</value>
-  </data>
-  <data name="Access_Remove" xml:space="preserve">
-    <value>✕</value>
-  </data>
-  <data name="Level_None" xml:space="preserve">
-    <value>none</value>
-  </data>
-  <data name="Level_Read" xml:space="preserve">
-    <value>read</value>
-  </data>
-  <data name="Level_Edit" xml:space="preserve">
-    <value>edit</value>
-  </data>
-  <data name="Level_Delete" xml:space="preserve">
-    <value>delete</value>
-  </data>
   <data name="Base_YourAccess" xml:space="preserve">
     <value>Your rights</value>
-  </data>
-  <data name="Error_UnknownRole" xml:space="preserve">
-    <value>Role {0} does not exist (Squidex schema access-roles).</value>
-  </data>
-  <data name="Pin_Pin" xml:space="preserve">
-    <value>PIN</value>
-  </data>
-  <data name="Pin_SignIn" xml:space="preserve">
-    <value>Sign in with PIN</value>
-  </data>
-  <data name="Pin_Forget" xml:space="preserve">
-    <value>Forget PIN</value>
-  </data>
-  <data name="Pin_New" xml:space="preserve">
-    <value>PIN for next time (optional, 4–12 digits)</value>
-  </data>
-  <data name="Pin_Invalid" xml:space="preserve">
-    <value>The PIN must have 4 to 12 digits.</value>
-  </data>
-  <data name="Pin_Wrong" xml:space="preserve">
-    <value>Wrong PIN. Attempts left: {0}.</value>
-  </data>
-  <data name="Pin_Removed" xml:space="preserve">
-    <value>Wrong PIN too many times. The PIN was removed; sign in with the client secret.</value>
-  </data>
-  <data name="Pin_Forgotten" xml:space="preserve">
-    <value>The PIN was removed from this computer.</value>
-  </data>
-  <data name="SignIn_OrSecret" xml:space="preserve">
-    <value>or sign in with the client secret:</value>
   </data>
   <data name="Metadata_Keywords" xml:space="preserve">
     <value>Keywords</value>

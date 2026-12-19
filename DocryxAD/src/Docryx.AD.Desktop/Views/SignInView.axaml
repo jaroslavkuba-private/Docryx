@@ -1,0 +1,24 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Docryx.AD.Desktop.ViewModels"
+             xmlns:res="using:Docryx.AD.Desktop.Resources"
+             x:Class="Docryx.AD.Desktop.Views.SignInView"
+             x:DataType="vm:SignInViewModel">
+
+  <!-- Sign-in with the Squidex client id and secret, or with a PIN remembered on this computer. -->
+  <StackPanel Width="360" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
+    <TextBox PlaceholderText="{x:Static res:AdStrings.SignIn_ClientId}" Text="{Binding ClientId}" />
+    <StackPanel Spacing="8" IsVisible="{Binding HasPin}">
+      <TextBox PlaceholderText="{x:Static res:AdStrings.Pin_Pin}" PasswordChar="●" Text="{Binding Pin}" />
+      <Button Content="{x:Static res:AdStrings.Pin_SignIn}" HorizontalAlignment="Stretch" Command="{Binding SignInWithPinCommand}" IsDefault="True" />
+      <Button Content="{x:Static res:AdStrings.Pin_Forget}" HorizontalAlignment="Right" Command="{Binding ForgetPinCommand}" />
+      <TextBlock Text="{x:Static res:AdStrings.SignIn_OrSecret}" Opacity="0.7" Margin="0,8,0,0" />
+    </StackPanel>
+    <TextBox PlaceholderText="{x:Static res:AdStrings.SignIn_ClientSecret}" PasswordChar="●" Text="{Binding ClientSecret}" />
+    <TextBox PlaceholderText="{x:Static res:AdStrings.Pin_New}" PasswordChar="●" Text="{Binding NewPin}" />
+    <Button Content="{x:Static res:AdStrings.SignIn_Button}" HorizontalAlignment="Stretch" Command="{Binding SignInCommand}" />
+    <Button Content="{x:Static res:AdStrings.SignIn_Demo}" HorizontalAlignment="Stretch" Command="{Binding StartDemoCommand}"
+            IsVisible="{Binding CanStartDemo}" />
+  </StackPanel>
+</UserControl>

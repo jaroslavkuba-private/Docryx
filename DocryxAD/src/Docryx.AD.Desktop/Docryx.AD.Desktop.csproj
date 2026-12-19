@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- DocryxAD screens for Avalonia: sign-in (secret or PIN) and editing the rights of a document. -->
+  <PropertyGroup>
+    <RootNamespace>Docryx.AD.Desktop</RootNamespace>
+    <NeutralLanguage>en</NeutralLanguage>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Docryx.AD\Docryx.AD.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- UI texts. AdStrings.resx is the neutral (English) source; AdStrings.<culture>.resx are translations.
+         The strongly typed Docryx.AD.Desktop.Resources.AdStrings class is generated at build time. -->
+    <EmbeddedResource Update="Resources\AdStrings.resx">
+      <StronglyTypedFileName>$(IntermediateOutputPath)AdStrings.Designer.cs</StronglyTypedFileName>
+      <StronglyTypedLanguage>CSharp</StronglyTypedLanguage>
+      <StronglyTypedNamespace>Docryx.AD.Desktop.Resources</StronglyTypedNamespace>
+      <StronglyTypedClassName>AdStrings</StronglyTypedClassName>
+      <PublicClass>true</PublicClass>
+    </EmbeddedResource>
+  </ItemGroup>
+</Project>

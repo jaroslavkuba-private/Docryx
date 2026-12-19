@@ -4,6 +4,8 @@
         xmlns:views="using:Docryx.Desktop.Views"
         xmlns:model="using:Docryx.DMS.Model"
         xmlns:res="using:Docryx.Desktop.Resources"
+        xmlns:ad="using:Docryx.AD.Desktop.Views"
+        xmlns:adres="using:Docryx.AD.Desktop.Resources"
         x:Class="Docryx.Desktop.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Title="{x:Static res:Strings.AppTitle}" Width="1400" Height="800">
@@ -53,22 +55,10 @@
     <TextBlock DockPanel.Dock="Bottom" Margin="0,8,0,0" Text="{Binding Status}" TextWrapping="Wrap" />
 
     <Grid>
-      <!-- Sign-in -->
-      <StackPanel IsVisible="{Binding IsSignedOut}" Width="360" Spacing="8"
-                  HorizontalAlignment="Center" VerticalAlignment="Center">
-        <TextBlock Text="{x:Static res:Strings.AppTitle}" FontSize="28" FontWeight="SemiBold" />
-        <TextBox PlaceholderText="{x:Static res:Strings.SignIn_ClientId}" Text="{Binding ClientId}" />
-        <StackPanel Spacing="8" IsVisible="{Binding HasPin}">
-          <TextBox PlaceholderText="{x:Static res:Strings.Pin_Pin}" PasswordChar="●" Text="{Binding Pin}" />
-          <Button Content="{x:Static res:Strings.Pin_SignIn}" HorizontalAlignment="Stretch" Command="{Binding SignInWithPinCommand}" IsDefault="True" />
-          <Button Content="{x:Static res:Strings.Pin_Forget}" HorizontalAlignment="Right" Command="{Binding ForgetPinCommand}" />
-          <TextBlock Text="{x:Static res:Strings.SignIn_OrSecret}" Opacity="0.7" Margin="0,8,0,0" />
-        </StackPanel>
-        <TextBox PlaceholderText="{x:Static res:Strings.SignIn_ClientSecret}" PasswordChar="●" Text="{Binding ClientSecret}" />
-        <TextBox PlaceholderText="{x:Static res:Strings.Pin_New}" PasswordChar="●" Text="{Binding NewPin}" />
-        <Button Content="{x:Static res:Strings.SignIn_Button}" HorizontalAlignment="Stretch" Command="{Binding SignInCommand}" />
-        <Button Content="{x:Static res:Strings.SignIn_Demo}" HorizontalAlignment="Stretch" Command="{Binding StartDemoCommand}" />
-      </StackPanel>
+      <!-- Sign-in (DocryxAD) -->
+      <Panel IsVisible="{Binding IsSignedOut}">
+        <ad:SignInView DataContext="{Binding SignIn}" />
+      </Panel>
 
       <!-- Signed in: hamburger menu (☰) with the sections instead of tabs. -->
       <DockPanel IsVisible="{Binding IsSignedIn}">
@@ -263,46 +253,9 @@
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
                 </StackPanel>
-                <TextBlock Grid.Row="2" Text="{x:Static res:Strings.Access_Header}" Margin="0,8,0,0" />
-                <StackPanel Grid.Row="2" Grid.Column="1" Spacing="4" Margin="0,6,0,0">
-                  <ItemsControl ItemsSource="{Binding AccessRows}">
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate x:DataType="vm:AccessRow">
-                        <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,0,4">
-                          <TextBlock Text="{Binding Label}" Width="220" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                          <ComboBox Width="120" ItemsSource="{Binding $parent[Window].((vm:MainViewModel)DataContext).Levels}" SelectedItem="{Binding Level}">
-                            <ComboBox.ItemTemplate>
-                              <DataTemplate x:DataType="vm:Choice">
-                                <TextBlock Text="{Binding Label}" />
-                              </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                          </ComboBox>
-                          <Button Content="{x:Static res:Strings.Access_Remove}"
-                                  Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).RemoveAccessCommand}"
-                                  CommandParameter="{Binding}" />
-                        </StackPanel>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
-                  <WrapPanel>
-                    <ComboBox Width="110" Margin="0,0,6,4" ItemsSource="{Binding PrincipalKinds}" SelectedItem="{Binding NewAccessKind}">
-                      <ComboBox.ItemTemplate>
-                        <DataTemplate x:DataType="vm:Choice">
-                          <TextBlock Text="{Binding Label}" />
-                        </DataTemplate>
-                      </ComboBox.ItemTemplate>
-                    </ComboBox>
-                    <TextBox Width="200" Margin="0,0,6,4" PlaceholderText="{x:Static res:Strings.Access_Principal}" Text="{Binding NewAccessPrincipal}" />
-                    <ComboBox Width="110" Margin="0,0,6,4" ItemsSource="{Binding Levels}" SelectedItem="{Binding NewAccessLevel}">
-                      <ComboBox.ItemTemplate>
-                        <DataTemplate x:DataType="vm:Choice">
-                          <TextBlock Text="{Binding Label}" />
-                        </DataTemplate>
-                      </ComboBox.ItemTemplate>
-                    </ComboBox>
-                    <Button Content="{x:Static res:Strings.Access_Add}" Margin="0,0,6,4" Command="{Binding AddAccessCommand}" />
-                  </WrapPanel>
-                </StackPanel>
+                <TextBlock Grid.Row="2" Text="{x:Static adres:AdStrings.Access_Header}" Margin="0,8,0,0" />
+                <!-- Rights on the document (DocryxAD) -->
+                <ad:DocumentAccessView Grid.Row="2" Grid.Column="1" Margin="0,6,0,0" DataContext="{Binding Access}" />
               </Grid>
               <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="6" Margin="0,6,0,0">
                 <ComboBox Width="240" PlaceholderText="{x:Static res:Strings.Metadata_MoreFields}"

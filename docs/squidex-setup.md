@@ -141,11 +141,14 @@ Create a client (Settings → Clients), for example `dms-service`, which becomes
 }
 ```
 
+DocryxAD uses the same client to read Docryx roles (`access-roles`) and their assignment to users
+(`access-users`); both modules read it from the `Squidex` section.
+
 The service client reads schema definitions (to learn the fields of each data dictionary), so
 give it the role **Developer**. To make metadata append-only on the server side as well, give it
 instead a custom role (Settings → Roles) that may **read schemas**, may only **create**, **publish**
 and **read** contents of the dictionary schemas (`dms-*`, `document-metadata`), but not update or
-delete them, that may **read** `document-types` and `metadata-fields`, and that may
+delete them, that may **read** `document-types`, `metadata-fields`, `access-roles` and `access-users`, and that may
 **read, create and update** `folders` (also delete) and `number-series`. Check the exact permission names in the role editor of
 your Squidex version.
 

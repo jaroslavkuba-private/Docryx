@@ -110,7 +110,7 @@ public class PagingAndSettingsTests
         var options = Options.Create(new DmsOptions());
         var documents = new DocumentService(new InMemoryDocumentRepository(), new InMemoryContentStore(), new InMemoryMetadataStore(), references,
             new ConfiguredDataDictionaryProvider(options), new InMemoryFolderStore(), new InMemoryNumberSeriesStore(),
-            new InMemoryNumberCounterStore(), new AccessControl(), new StaticAccessPolicyProvider(), options);
+            new InMemoryNumberCounterStore(), new AccessControl(), new DocumentAuthorizer(new StaticAccessPolicyProvider()), options);
         var sut = new StructuredDocumentService(documents, new ConfiguredContentStructureProvider(options), references, lookups);
         var editor = new DocryxUser("docryx:editor", "editor", "Editor", RoleMapping.SquidexDefaults().Resolve("Editor"));
 

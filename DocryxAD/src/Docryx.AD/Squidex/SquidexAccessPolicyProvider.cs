@@ -42,7 +42,7 @@ public sealed class UserRolesData
 
 /// <summary>
 /// Reads Docryx roles (<c>access-roles</c>) and their assignment to users (<c>access-users</c>) from
-/// Squidex, with a short cache. Uses the client of the host (the DMS service account).
+/// Squidex, with a short cache. Uses the DocryxAD service client (<see cref="SquidexServiceClient"/>).
 /// </summary>
 public sealed class SquidexAccessPolicyProvider(Func<ISquidexClient> client, TimeSpan? cacheDuration = null, TimeProvider? clock = null)
     : IAccessPolicyProvider
@@ -105,11 +105,7 @@ public sealed class SquidexAccessPolicyProvider(Func<ISquidexClient> client, Tim
         IsActive = content.Data.IsActive ?? true,
         Rules = (content.Data.Rules ?? [])
             .Where(r => !string.IsNullOrWhiteSpace(r.DocumentType))
-            .Select(r => new AccessRule(r.DocumentType.Trim(), ParseLevel(r.Level)))
+            .Select(r => new AccessRule(r.DocumentType.Trim(), AccessEntries.ParseLevel(r.Level)))
             .ToList(),
     };
-
-    /// <summary>Parses <c>none</c>/<c>read</c>/<c>edit</c>/<c>delete</c> (case-insensitive); anything else is none.</summary>
-    public static AccessLevel ParseLevel(string? value) =>
-        Enum.TryParse<AccessLevel>(value?.Trim(), ignoreCase: true, out var level) ? level : AccessLevel.None;
 }

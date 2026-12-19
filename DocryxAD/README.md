@@ -1,6 +1,8 @@
 # DocryxAD
 
 Authentication and authorization module of Docryx: *who is the user* and *what may they do*.
+Everything about users, roles and permissions lives here; other modules (DocryxDMS) only ask
+DocryxAD whether a user may do something and store the rights of a document as data.
 
 - `IDocryxAuthenticator` verifies credentials and returns a `DocryxUser`.
 - `SquidexAuthenticator` is the first implementation. A Docryx user is a **client of the Squidex app**
@@ -38,13 +40,34 @@ Squidex (schemas in [squidex/](squidex/)), read by `SquidexAccessPolicyProvider`
 
 Rights on a single document are a list of `AccessEntry` (user or role + level) stored with the
 document's metadata in DocryxDMS, so every change of rights is a new version with who and when.
+DocryxDMS stores them but does not interpret them: it calls `IDocumentAuthorizer`
+(`DocumentAuthorizer`), which loads the user's roles from `IAccessPolicyProvider` and evaluates
+the level, validates rights before they are saved (`UnknownAccessRoleException` for a role that
+does not exist) and lists the roles. `AccessEntries` (sorting, comparison, the canonical form used
+in metadata hashes) and `AccessEntryJson` (the Squidex `access` field) are the shared formats.
+
+Roles are read with the DocryxAD service client (`SquidexServiceClient`), configured in the
+`Squidex` section next to the sign-in settings. It reads only `access-roles` and `access-users`;
+by default it is the same client as the DMS service client (`ServiceClientId`,
+`ServiceClientSecret`), see [docs/squidex-setup.md](../docs/squidex-setup.md).
+
+## Registration
+
+```csharp
+services.AddDocryxAD(o => configuration.GetSection(SquidexAuthOptions.SectionName).Bind(o)); // Squidex
+services.AddDocryxADInMemory(DemoAccess.Roles);                                              // offline demo, tests
+```
+
+Both register `IAccessControl`, `IAccessPolicyProvider` and `IDocumentAuthorizer`; `AddDocryxAD`
+also registers `IDocryxAuthenticator`. DocryxDMS requires one of them.
 
 Because everything goes through `IDocryxAuthenticator`, another identity source (for example Active
 Directory or Microsoft Entra ID) can replace Squidex later without changes to the other modules.
 
 | Path | Content |
 | --- | --- |
-| `src/Docryx.AD` | The library. |
+| `src/Docryx.AD` | The library: sign-in, permissions, roles, document rights. |
+| `src/Docryx.AD.Desktop` | Avalonia screens used by `Docryx.Desktop`: sign-in (`SignInView`, client secret or PIN) and the editor of a document's rights (`DocumentAccessView`). Texts in `Resources/AdStrings.resx` (+ `AdStrings.cs.resx`). |
 | `tests/Docryx.AD.Tests` | xUnit v3 tests. |
 
 ## Remembered user and PIN sign-in (`Docryx.AD.Local`)

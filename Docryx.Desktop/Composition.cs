@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 using Docryx.AD;
-using Docryx.AD.Access;
 using Docryx.AD.Squidex;
 using Docryx.DMS;
 using Docryx.DMS.Model;
@@ -45,18 +44,7 @@ public sealed class Composition
     public IServiceProvider CreateDemo()
     {
         var services = new ServiceCollection();
-        services.AddSingleton<IAccessControl, AccessControl>();
-
-        // Sample Docryx role for the demo: edit invoices, read everything else.
-        services.AddSingleton<IAccessPolicyProvider>(new StaticAccessPolicyProvider(
-        [
-            new AccessRole
-            {
-                Code = "accounting",
-                Name = new Dictionary<string, string> { ["en"] = "Accounting", ["cs"] = "Účetní" },
-                Rules = [new AccessRule("invoice-received", AccessLevel.Edit), new AccessRule(AccessRule.AnyType, AccessLevel.Read)],
-            },
-        ]));
+        services.AddDocryxADInMemory(DemoAccess.Roles); // sample role "accounting"
         services.AddDocryxDmsInMemory(o => configuration.GetSection(DmsOptions.SectionName).Bind(o));
         return services.BuildServiceProvider();
     }
@@ -152,5 +140,5 @@ public sealed class Composition
     }
 
     /// <summary>The user used in demo mode (all permissions).</summary>
-    public static DocryxUser DemoUser { get; } = new("demo", "Demo", "Owner", DocryxPermissions.All);
+    public static DocryxUser DemoUser => DemoAccess.User;
 }

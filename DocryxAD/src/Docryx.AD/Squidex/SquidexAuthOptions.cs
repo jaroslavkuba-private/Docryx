@@ -1,7 +1,7 @@
 namespace Docryx.AD.Squidex;
 
 /// <summary>
-/// Settings for authenticating users against Squidex.
+/// Settings for authenticating users against Squidex and reading Docryx roles from it.
 /// </summary>
 public sealed class SquidexAuthOptions
 {
@@ -13,6 +13,15 @@ public sealed class SquidexAuthOptions
 
     /// <summary>Name of the Squidex app that holds Docryx data.</summary>
     public string AppName { get; set; } = "docryx";
+
+    /// <summary>
+    /// Client id of the service account that reads roles (<c>access-roles</c>) and their assignment
+    /// (<c>access-users</c>). Reads only; Squidex role Reader is enough.
+    /// </summary>
+    public string ServiceClientId { get; set; } = string.Empty;
+
+    /// <summary>Secret of <see cref="ServiceClientId"/> (keep it in appsettings.Local.json).</summary>
+    public string ServiceClientSecret { get; set; } = string.Empty;
 
     /// <summary>Accept self-signed TLS certificates (development only).</summary>
     public bool IgnoreSelfSignedCertificates { get; set; }

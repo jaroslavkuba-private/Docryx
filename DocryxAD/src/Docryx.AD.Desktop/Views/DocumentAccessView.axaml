@@ -1,0 +1,50 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Docryx.AD.Desktop.ViewModels"
+             xmlns:views="using:Docryx.AD.Desktop.Views"
+             xmlns:res="using:Docryx.AD.Desktop.Resources"
+             x:Class="Docryx.AD.Desktop.Views.DocumentAccessView"
+             x:DataType="vm:DocumentAccessViewModel">
+
+  <!-- Rights on one document: a list of users and roles with a level, and a line to add one. -->
+  <StackPanel Spacing="4">
+    <ItemsControl ItemsSource="{Binding Rows}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:AccessRow">
+          <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,0,4">
+            <TextBlock Text="{Binding Label}" Width="220" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <ComboBox Width="120" ItemsSource="{Binding $parent[views:DocumentAccessView].((vm:DocumentAccessViewModel)DataContext).Levels}"
+                      SelectedItem="{Binding Level}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:LevelChoice">
+                  <TextBlock Text="{Binding Label}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <Button Content="{x:Static res:AdStrings.Access_Remove}"
+                    Command="{Binding $parent[views:DocumentAccessView].((vm:DocumentAccessViewModel)DataContext).RemoveCommand}"
+                    CommandParameter="{Binding}" />
+          </StackPanel>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <WrapPanel>
+      <ComboBox Width="110" Margin="0,0,6,4" ItemsSource="{Binding PrincipalKinds}" SelectedItem="{Binding NewKind}">
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:KindChoice">
+            <TextBlock Text="{Binding Label}" />
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+      <TextBox Width="200" Margin="0,0,6,4" PlaceholderText="{x:Static res:AdStrings.Access_Principal}" Text="{Binding NewPrincipal}" />
+      <ComboBox Width="110" Margin="0,0,6,4" ItemsSource="{Binding Levels}" SelectedItem="{Binding NewLevel}">
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:LevelChoice">
+            <TextBlock Text="{Binding Label}" />
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+      <Button Content="{x:Static res:AdStrings.Access_Add}" Margin="0,0,6,4" Command="{Binding AddCommand}" />
+    </WrapPanel>
+  </StackPanel>
+</UserControl>

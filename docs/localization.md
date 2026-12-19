@@ -6,6 +6,7 @@ Docryx uses two localization mechanisms, chosen by where the text lives:
 | --- | --- | --- |
 | Data in Squidex schemas (document type names, metadata field labels) | Squidex | Localized Squidex fields (one value per app language), translated in the Squidex UI. |
 | Everything in the C# / Avalonia code (buttons, labels, messages) | `Docryx.Desktop/Resources` | .NET resx resources with a generated, strongly typed `Strings` class. |
+| Sign-in, PIN and document rights screens (DocryxAD) | `DocryxAD/src/Docryx.AD.Desktop/Resources` | Same, class `AdStrings` (`AdStrings.resx`, `AdStrings.cs.resx`). |
 
 Both follow the same UI culture, so a Czech user sees Czech buttons and Czech type names.
 
@@ -28,7 +29,7 @@ Leave it empty to use the operating system language.
 
 To **add a language** (for example German):
 
-1. Copy `Strings.resx` to `Strings.de.resx`.
+1. Copy `Strings.resx` to `Strings.de.resx` (and `AdStrings.resx` to `AdStrings.de.resx`).
 2. Translate the `<value>` elements. Keep the `name` attributes and the `{0}` placeholders.
 3. Build. A satellite assembly `de/Docryx.Desktop.resources.dll` is produced automatically;
    no code changes are needed.
