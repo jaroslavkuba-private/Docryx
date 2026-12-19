@@ -130,6 +130,9 @@ public sealed partial class MainViewModel(Composition composition, FileDialogs d
     [NotifyPropertyChangedFor(nameof(IsSignedOut))]
     private bool isSignedIn;
 
+    /// <summary>Hamburger menu with the sections of the application.</summary>
+    public MainMenuViewModel Menu { get; } = new();
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasPin))]
     private string clientId = LocalStore.LastClientId ?? string.Empty;
