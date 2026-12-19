@@ -683,6 +683,32 @@
         "filter": {
           "path": "data.code.iv",
           "op": "eq",
+          "value": "functions"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "functions"
+        },
+        "name": {
+          "en": "Positions",
+          "cs": "Funkce"
+        },
+        "sortOrder": {
+          "iv": 265
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
           "value": "phones"
         }
       },
@@ -1451,6 +1477,32 @@
         },
         "sortOrder": {
           "iv": 610
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "until"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "until"
+        },
+        "name": {
+          "en": "Until",
+          "cs": "Do"
+        },
+        "sortOrder": {
+          "iv": 615
         },
         "isActive": {
           "iv": true

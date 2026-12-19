@@ -12,15 +12,19 @@
       entries are updated and nothing is duplicated;
     - the starter number series are imported only while the number-series schema is empty, because
       series are managed from the app afterwards and must not be overwritten;
+    - the starter settings (settings.seed.json, e.g. lookups/pageSize) likewise go only into an
+      empty settings list;
     - the starter entries of a lookup list (DocryxDMS/squidex/lookups, lookup-currencies, ...) are
       imported only while that list is empty, because lookup lists are edited in Squidex afterwards;
     - long lists from official sources come from a CSV file (lookup-postal-codes.csv: about 15 800
       Czech postal codes and places, source RÚIAN by ČÚZK, CC BY 4.0) and are kept in sync with it
-      on every run: missing rows are created, entries no longer in the file are hidden (never
-      deleted); jobs are sent in batches of 500.
+      on every run: missing rows are created, entries no longer in the file and duplicates are
+      hidden (never deleted); jobs are sent in batches of 500. Squidex returns at most 200 entries
+      per request, so existing entries are read page by page.
 
     Imported schemas: access-roles and access-users (DocryxAD), document-metadata, document-types,
     metadata-fields, folders, number-series, structure-fields, lookups (register of lookup lists),
+    settings (configuration tree, global and per user),
     every data dictionary in
     DocryxDMS/squidex/dictionaries (dms-invoices, dms-contracts, ...) and every content structure
     in DocryxDMS/squidex/structures (struct-invoice, ...) and every lookup list in
@@ -64,7 +68,8 @@ $files = @(
     (Join-Path $root "folders.schema.json"),
     (Join-Path $root "number-series.schema.json"),
     (Join-Path $root "structure-fields.schema.json"),
-    (Join-Path $root "lookups.schema.json")
+    (Join-Path $root "lookups.schema.json"),
+    (Join-Path $root "settings.schema.json")
 ) + @(Get-ChildItem (Join-Path $root "dictionaries\*.schema.json") | ForEach-Object FullName) + @(Get-ChildItem (Join-Path $root "lookups\*.schema.json") | ForEach-Object FullName) + @(Get-ChildItem (Join-Path $root "structures\*.schema.json") | ForEach-Object FullName) + @(Get-ChildItem (Join-Path $PSScriptRoot "..\DocryxAD\squidex\*.schema.json") | ForEach-Object FullName)
 
 # Reference fields name the schemas they point to (lookup lists); Squidex needs their ids.
@@ -104,6 +109,10 @@ $lists = @("document-types", "metadata-fields", "structure-fields", "lookups")
 $series = Invoke-RestMethod "$Url/api/content/$App/number-series?`$top=1" -Headers ($headers + @{ "X-Unpublished" = "1" })
 if ($series.total -eq 0) { $lists += "number-series" }
 else { Write-Host "Number series already exist; starter series skipped." }
+# Settings are changed by administrators and users: starter settings go only into an empty list.
+$settings = Invoke-RestMethod "$Url/api/content/$App/settings?`$top=1" -Headers ($headers + @{ "X-Unpublished" = "1" })
+if ($settings.total -eq 0) { $lists += "settings" }
+else { Write-Host "Settings already exist; starter settings skipped." }
 
 # Jobs of every starter list: list name -> array of bulk jobs.
 $jobs = [ordered]@{}
@@ -111,9 +120,23 @@ foreach ($list in $lists) {
     $jobs[$list] = @((Get-Content (Join-Path $root "$list.seed.json") -Raw -Encoding UTF8 | ConvertFrom-Json).jobs)
 }
 
+# All entries of a list (drafts included). Squidex returns at most 200 items per request whatever
+# $top asks for, so read page by page until "total" entries arrived.
+function Get-AllContent([string]$list) {
+    $all = [System.Collections.Generic.List[object]]::new()
+    while ($true) {
+        $page = Invoke-RestMethod "$Url/api/content/$App/$list`?`$top=200&`$skip=$($all.Count)&`$orderby=id" -Headers ($headers + @{ "X-Unpublished" = "1" })
+        foreach ($item in @($page.items)) { $all.Add($item) }
+        if (@($page.items).Count -eq 0 -or $all.Count -ge $page.total) { return , $all.ToArray() }
+    }
+}
+
 # Search text of a postal code entry: code without and with the space, place and municipality.
-function Get-SearchText($code, $text, $municipality) {
-    ("$($code -replace ' ', '') $code $text $municipality").Trim()
+# Folded (lower case, no diacritics) search text, the same as the schema script computes: the app
+# searches large lists on the server with contains() over this field.
+function Get-SearchText($code, $text, $municipality, $district, $region) {
+    $s = ("$($code -replace ' ', '') $code $text $municipality $district $region" -replace '\s+', ' ').Trim().ToLowerInvariant().Normalize([Text.NormalizationForm]::FormD)
+    -join ($s.ToCharArray() | Where-Object { [Globalization.CharUnicodeInfo]::GetUnicodeCategory($_) -ne [Globalization.UnicodeCategory]::NonSpacingMark })
 }
 
 # Lookup lists: starter entries from <list>.seed.json, imported only into an empty list.
@@ -140,14 +163,20 @@ foreach ($file in Get-ChildItem (Join-Path $root "lookups\*.csv")) {
 
     $existing = @{}
     $listJobs = [System.Collections.Generic.List[object]]::new()
-    for ($skip = 0; ; $skip += 1000) {
-        $page = Invoke-RestMethod "$Url/api/content/$App/$list`?`$top=1000&`$skip=$skip&`$orderby=id" -Headers ($headers + @{ "X-Unpublished" = "1" })
-        foreach ($item in $page.items) {
-            $values = @{}
-            foreach ($c in $columns) { $values[$c] = $item.data.$c.iv }
-            $existing[(Get-Key $values)] = $item
+    $duplicates = 0
+    foreach ($item in (Get-AllContent $list)) {
+        $values = @{}
+        foreach ($c in $columns) { $values[$c] = $item.data.$c.iv }
+        $key = Get-Key $values
+        if ($existing.ContainsKey($key)) {
+            # The same row twice (e.g. from an interrupted earlier import): keep one, hide the other.
+            if ($item.data.isActive.iv -ne $false) {
+                $listJobs.Add(@{ type = "Patch"; id = $item.id; data = @{ isActive = @{ iv = $false } } })
+                $duplicates++
+            }
+            continue
         }
-        if (@($page.items).Count -lt 1000) { break }
+        $existing[$key] = $item
     }
 
     $wanted = @{}
@@ -168,7 +197,7 @@ foreach ($file in Get-ChildItem (Join-Path $root "lookups\*.csv")) {
         $data = [ordered]@{}
         foreach ($c in $columns) { if ($row.$c) { $data[$c] = @{ iv = $row.$c } } }
         $data["display"] = @{ iv = "$($row.code) - $($row.description)" }
-        $data["search"] = @{ iv = (Get-SearchText $row.code $row.description $row.municipality) }
+        $data["search"] = @{ iv = (Get-SearchText $row.code $row.description $row.municipality $row.district $row.region) }
         $data["isActive"] = @{ iv = $true }
         $listJobs.Add(@{ type = "Upsert"; status = "Published"; data = $data })
         $created++
@@ -183,7 +212,7 @@ foreach ($file in Get-ChildItem (Join-Path $root "lookups\*.csv")) {
         }
     }
 
-    Write-Host "Lookup list ${list}: $($rows.Count) rows in the file, $created new, $hidden old entries hidden."
+    Write-Host "Lookup list ${list}: $($rows.Count) rows in the file, $($existing.Count) entries in Squidex, $created new, $hidden old entries hidden, $duplicates duplicates hidden."
     if ($listJobs.Count -gt 0) { $jobs[$list] = $listJobs.ToArray() }
 }
 
@@ -213,23 +242,19 @@ foreach ($list in $jobs.Keys) {
 foreach ($file in Get-ChildItem (Join-Path $root "lookups\*.schema.json")) {
     $list = ($file.Name -replace '\.schema\.json$', '')
     $hasSearch = $null -ne ((Get-Content $file.FullName -Raw -Encoding UTF8 | ConvertFrom-Json).fields | Where-Object { $_.name -eq "search" })
-    $patches = @()
-    for ($skip = 0; ; $skip += 1000) {
-        $page = Invoke-RestMethod "$Url/api/content/$App/$list`?`$top=1000&`$skip=$skip&`$orderby=id" -Headers ($headers + @{ "X-Unpublished" = "1" })
-        foreach ($item in $page.items) {
-            $code = "$($item.data.code.iv)"
-            $d = $item.data.description
-            $text = if ($d.iv) { $d.iv } elseif ($d.cs) { $d.cs } else { @($d.PSObject.Properties.Value)[0] }
-            $display = if ($text) { "$code - $text" } else { $code }
-            $data = @{}
-            if ($item.data.display.iv -ne $display) { $data["display"] = @{ iv = $display } }
-            if ($hasSearch) {
-                $search = Get-SearchText $code $text $item.data.municipality.iv
-                if ($item.data.search.iv -ne $search) { $data["search"] = @{ iv = $search } }
-            }
-            if ($data.Count -gt 0) { $patches += @{ type = "Patch"; id = $item.id; data = $data } }
+    $patches = [System.Collections.Generic.List[object]]::new()
+    foreach ($item in (Get-AllContent $list)) {
+        $code = "$($item.data.code.iv)"
+        $d = $item.data.description
+        $text = if ($d.iv) { $d.iv } elseif ($d.cs) { $d.cs } else { @($d.PSObject.Properties.Value)[0] }
+        $display = if ($text) { "$code - $text" } else { $code }
+        $data = @{}
+        if ($item.data.display.iv -ne $display) { $data["display"] = @{ iv = $display } }
+        if ($hasSearch) {
+            $search = Get-SearchText $code $text $item.data.municipality.iv $item.data.district.iv $item.data.region.iv
+            if ($item.data.search.iv -ne $search) { $data["search"] = @{ iv = $search } }
         }
-        if (@($page.items).Count -lt 1000) { break }
+        if ($data.Count -gt 0) { $patches.Add(@{ type = "Patch"; id = $item.id; data = $data }) }
     }
 
     for ($i = 0; $i -lt $patches.Count; $i += 500) {

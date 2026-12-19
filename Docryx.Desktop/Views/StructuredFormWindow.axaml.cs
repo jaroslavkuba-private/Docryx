@@ -7,7 +7,11 @@ namespace Docryx.Desktop.Views;
 public partial class StructuredFormWindow : Window
 {
     /// <summary>Creates the window.</summary>
-    public StructuredFormWindow() => InitializeComponent();
+    public StructuredFormWindow()
+    {
+        InitializeComponent();
+        WindowPlacements.Track(this, nameof(StructuredFormWindow));
+    }
 
     /// <inheritdoc />
     protected override void OnDataContextChanged(EventArgs e)

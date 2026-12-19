@@ -115,8 +115,10 @@ public sealed class Composition
                 ["titleBefore"] = "Ing.",
                 ["firstName"] = "Jan",
                 ["lastName"] = "Novák",
-                ["position"] = "Purchasing manager",
-                ["company"] = "ACME s.r.o.",
+                ["functions"] = new JsonArray
+                {
+                    new JsonObject { ["position"] = "Nákupčí", ["company"] = "ACME s.r.o.", ["companyId"] = "12345678", ["since"] = "2020-03-01", ["primary"] = true },
+                },
                 ["addresses"] = new JsonArray
                 {
                     new JsonObject { ["description"] = "Trvalé bydliště", ["street"] = "Dlouhá 12", ["zip"] = "110 00", ["city"] = "Praha", ["country"] = "CZ" },

@@ -6,5 +6,9 @@ namespace Docryx.Desktop.Views;
 public partial class MainWindow : Window
 {
     /// <summary>Creates the window.</summary>
-    public MainWindow() => InitializeComponent();
+    public MainWindow()
+    {
+        InitializeComponent();
+        WindowPlacements.Track(this, nameof(MainWindow), waitOnClose: true);
+    }
 }

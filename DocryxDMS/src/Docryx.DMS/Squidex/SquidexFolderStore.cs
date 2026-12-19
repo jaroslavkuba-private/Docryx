@@ -1,3 +1,4 @@
+using Docryx.AD.Squidex;
 using Docryx.DMS.Abstractions;
 using Docryx.DMS.Model;
 using Microsoft.Extensions.Options;
@@ -28,7 +29,6 @@ public sealed class FolderData
 /// <summary><see cref="IFolderStore"/> backed by the Squidex schema <c>folders</c>.</summary>
 public sealed class SquidexFolderStore(SquidexClientFactory factory, IOptions<SquidexMetadataOptions> options) : IFolderStore
 {
-    private const int PageSize = 500;
     private static readonly QueryContext ReadContext = QueryContext.Default.Unpublished();
 
     private IContentsClient<FolderContent, FolderData> Client =>
@@ -37,16 +37,8 @@ public sealed class SquidexFolderStore(SquidexClientFactory factory, IOptions<Sq
     /// <inheritdoc />
     public async Task<IReadOnlyList<Folder>> ListAsync(CancellationToken ct = default)
     {
-        var result = new List<Folder>();
-        for (var skip = 0; ; skip += PageSize)
-        {
-            var page = await Client.GetAsync(new ContentQuery { Skip = skip, Top = PageSize }, ReadContext, ct);
-            result.AddRange(page.Items.Select(ToFolder));
-            if (page.Items.Count < PageSize || result.Count >= page.Total)
-            {
-                return result;
-            }
-        }
+        var all = await Client.GetAllAsync(new ContentQuery(), ReadContext, ct);
+        return all.Select(ToFolder).ToList();
     }
 
     /// <inheritdoc />

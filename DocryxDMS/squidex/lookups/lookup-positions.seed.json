@@ -1,0 +1,411 @@
+{
+  "publish": true,
+  "jobs": [
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "ceo"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "ceo"
+        },
+        "description": {
+          "en": "Managing director",
+          "cs": "Jednatel"
+        },
+        "display": {
+          "iv": "ceo - Jednatel"
+        },
+        "sortOrder": {
+          "iv": 10
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "director"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "director"
+        },
+        "description": {
+          "en": "Director",
+          "cs": "Ředitel"
+        },
+        "display": {
+          "iv": "director - Ředitel"
+        },
+        "sortOrder": {
+          "iv": 20
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "board"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "board"
+        },
+        "description": {
+          "en": "Board member",
+          "cs": "Člen představenstva"
+        },
+        "display": {
+          "iv": "board - Člen představenstva"
+        },
+        "sortOrder": {
+          "iv": 30
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "supervisory"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "supervisory"
+        },
+        "description": {
+          "en": "Supervisory board member",
+          "cs": "Člen dozorčí rady"
+        },
+        "display": {
+          "iv": "supervisory - Člen dozorčí rady"
+        },
+        "sortOrder": {
+          "iv": 40
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "procurator"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "procurator"
+        },
+        "description": {
+          "en": "Authorised officer",
+          "cs": "Prokurista"
+        },
+        "display": {
+          "iv": "procurator - Prokurista"
+        },
+        "sortOrder": {
+          "iv": 50
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "owner"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "owner"
+        },
+        "description": {
+          "en": "Owner",
+          "cs": "Majitel"
+        },
+        "display": {
+          "iv": "owner - Majitel"
+        },
+        "sortOrder": {
+          "iv": 60
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "partner"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "partner"
+        },
+        "description": {
+          "en": "Partner (shareholder)",
+          "cs": "Společník"
+        },
+        "display": {
+          "iv": "partner - Společník"
+        },
+        "sortOrder": {
+          "iv": 70
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "manager"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "manager"
+        },
+        "description": {
+          "en": "Manager",
+          "cs": "Vedoucí"
+        },
+        "display": {
+          "iv": "manager - Vedoucí"
+        },
+        "sortOrder": {
+          "iv": 80
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "purchasing"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "purchasing"
+        },
+        "description": {
+          "en": "Purchasing manager",
+          "cs": "Nákupčí"
+        },
+        "display": {
+          "iv": "purchasing - Nákupčí"
+        },
+        "sortOrder": {
+          "iv": 90
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "sales"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "sales"
+        },
+        "description": {
+          "en": "Sales representative",
+          "cs": "Obchodní zástupce"
+        },
+        "display": {
+          "iv": "sales - Obchodní zástupce"
+        },
+        "sortOrder": {
+          "iv": 100
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "accountant"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "accountant"
+        },
+        "description": {
+          "en": "Accountant",
+          "cs": "Účetní"
+        },
+        "display": {
+          "iv": "accountant - Účetní"
+        },
+        "sortOrder": {
+          "iv": 110
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "assistant"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "assistant"
+        },
+        "description": {
+          "en": "Assistant",
+          "cs": "Asistent"
+        },
+        "display": {
+          "iv": "assistant - Asistent"
+        },
+        "sortOrder": {
+          "iv": 120
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "employee"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "employee"
+        },
+        "description": {
+          "en": "Employee",
+          "cs": "Zaměstnanec"
+        },
+        "display": {
+          "iv": "employee - Zaměstnanec"
+        },
+        "sortOrder": {
+          "iv": 130
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "contact"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "contact"
+        },
+        "description": {
+          "en": "Contact person",
+          "cs": "Kontaktní osoba"
+        },
+        "display": {
+          "iv": "contact - Kontaktní osoba"
+        },
+        "sortOrder": {
+          "iv": 140
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
+    }
+  ]
+}

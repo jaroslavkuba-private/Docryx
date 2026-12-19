@@ -360,6 +360,10 @@ public sealed partial class StructuredFormViewModel : ObservableObject
     private readonly ContentStructure structure;
     private readonly LookupService? lookups;
     private readonly Dictionary<string, LookupTable> tables = new(StringComparer.Ordinal);
+
+    // Values of large (partial) lookup lists already looked up on the server: "list\ncolumn\nvalue".
+    private readonly HashSet<string> looked = new(StringComparer.OrdinalIgnoreCase);
+    private Task resolving = Task.CompletedTask;
     private readonly JsonObject extra;
     private StructuredDataResult? last;
     private readonly List<object> items = [];
@@ -473,7 +477,46 @@ public sealed partial class StructuredFormViewModel : ObservableObject
             }
         }
 
-        UpdateCaptions();
+        // Large lists hold only their first page: load the entries the form refers to.
+        await ResolveAsync(AllValues().Where(v => v.HasLookup).Select(v => (v.Field, Canonical(v))), ct);
+        Recompute();
+    }
+
+    /// <summary>Rows loaded at once by the lookup window (setting <c>lookups/pageSize</c>).</summary>
+    public int LookupPageSize { get; init; } = LookupDefaults.PageSize;
+
+    private static string Key(StructureField field, string value) => $"{field.Lookup}\n{field.LookupColumn}\n{value}";
+
+    // Loads the entries of partial lookup lists that hold the given values (once per value).
+    private async Task ResolveAsync(IEnumerable<(StructureField Field, string? Value)> values, CancellationToken ct = default)
+    {
+        if (lookups is null)
+        {
+            return;
+        }
+
+        foreach (var group in values
+                     .Where(v => !string.IsNullOrWhiteSpace(v.Value) && tables.GetValueOrDefault(v.Field.Lookup!) is { IsPartial: true } && !looked.Contains(Key(v.Field, v.Value!)))
+                     .GroupBy(v => (v.Field.Lookup!, v.Field.LookupColumn)))
+        {
+            var (name, column) = group.Key;
+            try
+            {
+                tables[name] = await lookups.ResolveAsync(tables[name], column, group.Select(v => v.Value), ct);
+                foreach (var (field, value) in group)
+                {
+                    looked.Add(Key(field, value!));
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // Not looked up again (no endless retries while typing); the save in the service checks again.
+                foreach (var (field, value) in group)
+                {
+                    looked.Add(Key(field, value!));
+                }
+            }
+        }
     }
 
     /// <summary>Opens the lookup window for <paramref name="value"/> and copies the picked entry into it and into the fields it fills.</summary>
@@ -500,7 +543,7 @@ public sealed partial class StructuredFormViewModel : ObservableObject
             return;
         }
 
-        var lookup = new LookupViewModel(table, value.Field.LookupColumn, Canonical(value), lookups);
+        var lookup = new LookupViewModel(table, value.Field.LookupColumn, Canonical(value), lookups, pageSize: LookupPageSize);
         var picked = await ShowLookup(lookup);
         if (lookup.IsChanged)
         {
@@ -514,6 +557,7 @@ public sealed partial class StructuredFormViewModel : ObservableObject
         }
 
         var siblings = Siblings(value);
+        await ResolveAsync([(value.Field, row.Get(value.Field.LookupColumn))]);
         value.LoadCanonical(row.Get(value.Field.LookupColumn));
         foreach (var (target, column) in value.Field.LookupFill)
         {
@@ -546,9 +590,11 @@ public sealed partial class StructuredFormViewModel : ObservableObject
     public JsonObject? Result { get; private set; }
 
     [RelayCommand]
-    private void Save()
+    private async Task Save()
     {
         showErrors = true;
+        Recompute();
+        await resolving; // values of large lookup lists are checked on the server
         var result = Recompute();
         if (!result.IsValid)
         {
@@ -595,6 +641,15 @@ public sealed partial class StructuredFormViewModel : ObservableObject
 
         var result = StructuredData.Normalize(structure, input, CultureInfo.CurrentCulture);
         var notInLookup = StructuredData.CheckLookups(structure, result.Data, name => tables.GetValueOrDefault(name));
+
+        // A value not among the loaded entries of a large list is looked up on the server first.
+        var unresolved = notInLookup.Where(e => e.Value is not null && tables.GetValueOrDefault(e.Field.Lookup!) is { IsPartial: true } && !looked.Contains(Key(e.Field, e.Value))).ToList();
+        if (unresolved.Count > 0)
+        {
+            notInLookup = notInLookup.Except(unresolved).ToList();
+            resolving = ResolveThenRecomputeAsync(unresolved.Select(e => (e.Field, e.Value)).ToList());
+        }
+
         if (notInLookup.Count > 0)
         {
             result = result with { Errors = [.. result.Errors, .. notInLookup] };
@@ -632,6 +687,12 @@ public sealed partial class StructuredFormViewModel : ObservableObject
 
         ShowErrors(result);
         return result;
+    }
+
+    private async Task ResolveThenRecomputeAsync(IReadOnlyList<(StructureField Field, string? Value)> values)
+    {
+        await ResolveAsync(values);
+        Recompute();
     }
 
     private async Task<LookupTable> TableAsync(string name, CancellationToken ct)

@@ -42,6 +42,9 @@ public sealed partial class LookupListsViewModel(LookupService service, IReferen
         Selected = Lists.FirstOrDefault(l => l.Schema == keep) ?? Lists.FirstOrDefault();
     }
 
+    /// <summary>Rows loaded at once (setting <c>lookups/pageSize</c>).</summary>
+    public int PageSize { get; set; } = LookupDefaults.PageSize;
+
     partial void OnSelectedChanged(LookupListItem? value) => _ = OpenAsync(value);
 
     private async Task OpenAsync(LookupListItem? item)
@@ -58,7 +61,7 @@ public sealed partial class LookupListsViewModel(LookupService service, IReferen
             var table = await service.GetAsync(item.Schema);
             if (Selected == item)
             {
-                Current = new LookupViewModel(table, LookupTable.CodeColumn, null, service, canPick: false);
+                Current = new LookupViewModel(table, LookupTable.CodeColumn, null, service, canPick: false, pageSize: PageSize);
             }
         }
         catch (UnknownLookupException ex)

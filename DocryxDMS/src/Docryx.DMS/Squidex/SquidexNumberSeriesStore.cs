@@ -1,3 +1,4 @@
+using Docryx.AD.Squidex;
 using Docryx.DMS.Abstractions;
 using Docryx.DMS.Model;
 using Microsoft.Extensions.Options;
@@ -60,8 +61,8 @@ public sealed class SquidexNumberSeriesStore(SquidexClientFactory factory, IOpti
     public async Task<IReadOnlyList<NumberSeries>> ListAsync(CancellationToken ct = default)
     {
         // Read fresh every time (no cache): the app changes the list and numbering must see changes at once.
-        var page = await Client.GetAsync(new ContentQuery { OrderBy = "data/sortOrder/iv asc", Top = 500 }, ReadContext, ct);
-        return page.Items.Select(ToSeries).ToList();
+        var all = await Client.GetAllAsync(new ContentQuery { OrderBy = "data/sortOrder/iv asc" }, ReadContext, ct);
+        return all.Select(ToSeries).ToList();
     }
 
     /// <inheritdoc />

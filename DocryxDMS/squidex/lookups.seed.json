@@ -182,6 +182,32 @@
           "iv": true
         }
       }
+    },
+    {
+      "type": "Upsert",
+      "query": {
+        "filter": {
+          "path": "data.code.iv",
+          "op": "eq",
+          "value": "lookup-positions"
+        }
+      },
+      "status": "Published",
+      "data": {
+        "code": {
+          "iv": "lookup-positions"
+        },
+        "name": {
+          "en": "Positions",
+          "cs": "Funkce"
+        },
+        "sortOrder": {
+          "iv": 80
+        },
+        "isActive": {
+          "iv": true
+        }
+      }
     }
   ]
 }

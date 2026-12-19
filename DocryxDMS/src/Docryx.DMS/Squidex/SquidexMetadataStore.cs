@@ -1,3 +1,4 @@
+using Docryx.AD.Squidex;
 using System.Globalization;
 using Docryx.DMS.Abstractions;
 using Docryx.DMS.Model;
@@ -17,7 +18,6 @@ namespace Docryx.DMS.Squidex;
 /// </summary>
 public sealed class SquidexMetadataStore(SquidexClientFactory factory, IDataDictionaryProvider dictionaries) : IMetadataStore
 {
-    private const int PageSize = 200;
 
     // Entries are created published; drafts are read too so that an entry is never "lost"
     // because of its Squidex status (its integrity is guarded by the hash, not by publishing).
@@ -50,26 +50,13 @@ public sealed class SquidexMetadataStore(SquidexClientFactory factory, IDataDict
     {
         var definition = await dictionaries.GetAsync(dictionary, ct);
         var client = Client(dictionary);
-        var result = new List<MetadataEntry>();
         var escaped = documentId.Replace("'", "''", StringComparison.Ordinal);
-
-        for (var skip = 0; ; skip += PageSize)
+        var all = await client.GetAllAsync(new ContentQuery
         {
-            var page = await client.GetAsync(new ContentQuery
-            {
-                Filter = $"data/documentId/iv eq '{escaped}'",
-                OrderBy = "data/versionNumber/iv asc",
-                Skip = skip,
-                Top = PageSize,
-            }, ReadContext, ct);
-
-            result.AddRange(page.Items.Select(c => ToEntry(c, definition)));
-
-            if (page.Items.Count < PageSize || result.Count >= page.Total)
-            {
-                return result;
-            }
-        }
+            Filter = $"data/documentId/iv eq '{escaped}'",
+            OrderBy = "data/versionNumber/iv asc",
+        }, ReadContext, ct);
+        return all.Select(c => ToEntry(c, definition)).ToList();
     }
 
     private IContentsClient<DynamicContent, DynamicData> Client(string dictionary) => factory.Client.DynamicContents(dictionary);
