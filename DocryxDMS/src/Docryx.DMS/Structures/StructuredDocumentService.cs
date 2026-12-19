@@ -127,6 +127,13 @@ public sealed class StructuredDocumentService(
             tables[name] = await lookups.GetAsync(name, ct);
         }
 
+        // Large lists are loaded page by page: fetch just the entries the data refer to.
+        foreach (var group in StructuredData.LookupValues(structure, data).GroupBy(v => (v.Field.Lookup!, v.Field.LookupColumn)))
+        {
+            var (name, column) = group.Key;
+            tables[name] = await lookups.ResolveAsync(tables[name], column, group.Select(v => v.Value), ct);
+        }
+
         var errors = StructuredData.CheckLookups(structure, data, tables.GetValueOrDefault);
         if (errors.Count > 0)
         {

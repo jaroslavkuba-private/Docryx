@@ -242,6 +242,9 @@
   <data name="Error_SquidexNotFound" xml:space="preserve">
     <value>Squidex schema or item not found. Run deploy/import-squidex.ps1 to create the schemas. ({0})</value>
   </data>
+  <data name="Menu_Tooltip" xml:space="preserve">
+    <value>Menu (sections of the application)</value>
+  </data>
   <data name="Tabs_Documents" xml:space="preserve">
     <value>Documents</value>
   </data>
@@ -559,5 +562,17 @@
   </data>
   <data name="Lookups_Schema" xml:space="preserve">
     <value>Schema: {0}</value>
+  </data>
+  <data name="Lookup_LoadMore" xml:space="preserve">
+    <value>Load more</value>
+  </data>
+  <data name="Lookup_Loading" xml:space="preserve">
+    <value>Searching…</value>
+  </data>
+  <data name="Lookup_LoadFailed" xml:space="preserve">
+    <value>The list could not be loaded: {0}</value>
+  </data>
+  <data name="Settings_LoadFailed" xml:space="preserve">
+    <value>The configuration could not be loaded, defaults apply: {0}</value>
   </data>
 </root>

@@ -241,6 +241,9 @@
   <data name="Error_SquidexNotFound" xml:space="preserve">
     <value>Schéma nebo položka ve Squidexu neexistuje. Spusť deploy/import-squidex.ps1, který schémata založí. ({0})</value>
   </data>
+  <data name="Menu_Tooltip" xml:space="preserve">
+    <value>Menu (části aplikace)</value>
+  </data>
   <data name="Tabs_Documents" xml:space="preserve">
     <value>Dokumenty</value>
   </data>
@@ -558,5 +561,17 @@
   </data>
   <data name="Lookups_Schema" xml:space="preserve">
     <value>Schéma: {0}</value>
+  </data>
+  <data name="Lookup_LoadMore" xml:space="preserve">
+    <value>Načíst další</value>
+  </data>
+  <data name="Lookup_Loading" xml:space="preserve">
+    <value>Hledám…</value>
+  </data>
+  <data name="Lookup_LoadFailed" xml:space="preserve">
+    <value>Číselník se nepodařilo načíst: {0}</value>
+  </data>
+  <data name="Settings_LoadFailed" xml:space="preserve">
+    <value>Konfiguraci se nepodařilo načíst, platí výchozí hodnoty: {0}</value>
   </data>
 </root>

@@ -10,6 +10,7 @@ public partial class LookupWindow : Window
     public LookupWindow()
     {
         InitializeComponent();
+        WindowPlacements.Track(this, nameof(LookupWindow));
         Opened += (_, _) => View.FocusSearch();
     }
 

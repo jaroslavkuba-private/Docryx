@@ -47,6 +47,8 @@ public static class ServiceCollectionExtensions
             sp.GetRequiredService<SquidexClientFactory>(),
             sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SquidexMetadataOptions>>()));
         services.AddSingleton<Lookups.LookupService>();
+        services.AddSingleton<Settings.ISettingsStore, SquidexSettingsStore>();
+        services.AddSingleton<Settings.SettingsService>();
         services.AddSingleton<DocumentService>();
         services.AddSingleton<Structures.StructuredDocumentService>();
         return services;
@@ -74,6 +76,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<Structures.IContentStructureProvider, Structures.ConfiguredContentStructureProvider>();
         services.AddSingleton<Lookups.ILookupProvider, Lookups.ConfiguredLookupProvider>();
         services.AddSingleton<Lookups.LookupService>();
+        services.AddSingleton<Settings.ISettingsStore>(new Settings.InMemorySettingsStore());
+        services.AddSingleton<Settings.SettingsService>();
         services.AddSingleton<DocumentService>();
         services.AddSingleton<Structures.StructuredDocumentService>();
         return services;

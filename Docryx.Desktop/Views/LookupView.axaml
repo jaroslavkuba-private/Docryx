@@ -28,8 +28,10 @@
         </StackPanel>
       </DockPanel>
       <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="12" Margin="0,6,0,0">
-        <TextBlock Text="{Binding Count}" Opacity="0.7" />
-        <TextBlock Text="{Binding Hint}" Opacity="0.7" />
+        <TextBlock Text="{Binding Count}" Opacity="0.7" VerticalAlignment="Center" />
+        <Button Content="{x:Static res:Strings.Lookup_LoadMore}" Command="{Binding LoadMoreCommand}" IsVisible="{Binding HasMore}" Padding="8,1" />
+        <TextBlock Text="{x:Static res:Strings.Lookup_Loading}" IsVisible="{Binding IsLoading}" Opacity="0.7" VerticalAlignment="Center" />
+        <TextBlock Text="{Binding Hint}" Opacity="0.7" VerticalAlignment="Center" />
       </StackPanel>
 
       <!-- Column headers: click to sort, again to reverse. -->

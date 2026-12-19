@@ -69,8 +69,48 @@ public sealed class LookupTable
     /// <summary>Columns in schema order.</summary>
     public required IReadOnlyList<LookupColumn> Columns { get; init; }
 
-    /// <summary>All entries in list order, hidden ones included (see <see cref="LookupRow.IsActive"/>).</summary>
+    /// <summary>
+    /// Entries in list order, hidden ones included (see <see cref="LookupRow.IsActive"/>). For a
+    /// partial list (<see cref="IsPartial"/>) only the first page and the entries resolved later.
+    /// </summary>
     public required IReadOnlyList<LookupRow> Rows { get; init; }
+
+    /// <summary>
+    /// True when <see cref="Rows"/> holds only part of a large list (e.g. postal codes). Searching,
+    /// sorting and checking values then go to the server (<see cref="ILookupProvider.QueryAsync"/>,
+    /// <see cref="ILookupProvider.FindAsync"/>).
+    /// </summary>
+    public bool IsPartial { get; init; }
+
+    /// <summary>Number of entries in the whole list, hidden ones included.</summary>
+    public int Total
+    {
+        get => total ?? Rows.Count;
+        init => total = value;
+    }
+
+    private readonly int? total;
+
+    /// <summary>The same list with <paramref name="extra"/> entries added (entries with the same id are replaced).</summary>
+    public LookupTable WithRows(IEnumerable<LookupRow> extra)
+    {
+        ArgumentNullException.ThrowIfNull(extra);
+        var rows = Rows.ToList();
+        foreach (var row in extra)
+        {
+            var index = row.Id is null ? -1 : rows.FindIndex(r => r.Id == row.Id);
+            if (index >= 0)
+            {
+                rows[index] = row;
+            }
+            else
+            {
+                rows.Add(row);
+            }
+        }
+
+        return new LookupTable { Name = Name, Label = Label, Columns = Columns, Rows = rows, IsPartial = IsPartial, Total = Math.Max(Total, rows.Count) };
+    }
 
     /// <summary>Title in the current UI culture (falls back to the schema name).</summary>
     public string DisplayName => Localization.Resolve(Label, CultureInfo.CurrentUICulture, null) ?? Name;
@@ -208,12 +248,72 @@ public sealed class LookupTable
     }
 }
 
+/// <summary>What to show of a lookup list: a search, a sort order and one page.</summary>
+public sealed record LookupQuery
+{
+    /// <summary>Words to find (case and diacritics are ignored, every word must match).</summary>
+    public string? Search { get; init; }
+
+    /// <summary>Column to sort by, or null for the list order.</summary>
+    public string? SortColumn { get; init; }
+
+    /// <summary>Sort descending.</summary>
+    public bool Descending { get; init; }
+
+    /// <summary>Include hidden entries.</summary>
+    public bool IncludeHidden { get; init; }
+
+    /// <summary>Number of entries to skip.</summary>
+    public int Skip { get; init; }
+
+    /// <summary>Number of entries to return.</summary>
+    public int Take { get; init; } = LookupDefaults.PageSize;
+
+    /// <summary>Culture of localized columns, or null for the UI culture.</summary>
+    public System.Globalization.CultureInfo? Culture { get; init; }
+}
+
+/// <summary>One page of matching entries and the number of all matching entries.</summary>
+public sealed record LookupPage(IReadOnlyList<LookupRow> Rows, int Total);
+
+/// <summary>Defaults of lookup lists.</summary>
+public static class LookupDefaults
+{
+    /// <summary>Entries loaded at once by the lookup window (setting <c>lookups/pageSize</c>).</summary>
+    public const int PageSize = 200;
+
+    /// <summary>Lists with at most this many entries are loaded whole; larger ones page by page.</summary>
+    public const int FullLoadLimit = 1000;
+}
+
 /// <summary>Supplies lookup lists by schema name and saves their entries.</summary>
 public interface ILookupProvider
 {
-    /// <summary>The lookup list with its columns and entries.</summary>
+    /// <summary>
+    /// The lookup list with its columns and entries. A large list comes back partial
+    /// (<see cref="LookupTable.IsPartial"/>) with its first page only.
+    /// </summary>
     /// <exception cref="UnknownLookupException">No such schema exists.</exception>
     Task<LookupTable> GetAsync(string name, CancellationToken ct = default);
+
+    /// <summary>Searches and sorts the whole list and returns one page.</summary>
+    async Task<LookupPage> QueryAsync(string name, LookupQuery query, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        var rows = (await GetAsync(name, ct)).Query(query.Search, query.SortColumn, query.Descending, query.Culture, query.IncludeHidden);
+        return new LookupPage(rows.Skip(query.Skip).Take(query.Take).ToList(), rows.Count);
+    }
+
+    /// <summary>
+    /// Entries (hidden ones too) whose <paramref name="column"/> holds one of <paramref name="values"/>
+    /// (texts ignoring case, localized columns in any language).
+    /// </summary>
+    async Task<IReadOnlyList<LookupRow>> FindAsync(string name, string column, IReadOnlyCollection<string> values, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(values);
+        var table = await GetAsync(name, ct);
+        return table.Rows.Where(r => values.Any(v => new LookupTable { Name = table.Name, Columns = table.Columns, Rows = [r] }.Contains(column, v))).ToList();
+    }
 
     /// <summary>
     /// Adds an entry (<see cref="LookupRow.Id"/> null) or replaces the values of an existing one, its

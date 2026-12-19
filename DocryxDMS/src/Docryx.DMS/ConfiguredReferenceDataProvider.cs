@@ -41,6 +41,7 @@ public sealed class ConfiguredReferenceDataProvider(IOptions<DmsOptions> options
         ReferenceItem.Create("lookup-contact-types", 50, "Contact types", "Typy kontaktů"),
         ReferenceItem.Create("lookup-address-types", 60, "Address types", "Typy adres"),
         ReferenceItem.Create("lookup-postal-codes", 70, "Postal codes", "PSČ"),
+        ReferenceItem.Create("lookup-positions", 80, "Positions", "Funkce"),
     ];
 
     /// <summary>Starter metadata fields; also in DocryxDMS/squidex/metadata-fields.seed.json.</summary>
@@ -93,6 +94,7 @@ public sealed class ConfiguredReferenceDataProvider(IOptions<DmsOptions> options
         ReferenceItem.Create("titleAfter", 240, "Title after name", "Titul za jménem"),
         ReferenceItem.Create("position", 250, "Position", "Funkce"),
         ReferenceItem.Create("company", 260, "Company", "Firma"),
+        ReferenceItem.Create("functions", 265, "Positions", "Funkce"),
         ReferenceItem.Create("phones", 270, "Phones", "Telefony"),
         ReferenceItem.Create("kind", 280, "Type", "Typ"),
         ReferenceItem.Create("phone", 290, "Phone", "Telefon"),
@@ -123,6 +125,7 @@ public sealed class ConfiguredReferenceDataProvider(IOptions<DmsOptions> options
         ReferenceItem.Create("persons", 590, "Persons", "Osoby"),
         ReferenceItem.Create("fullName", 600, "Name", "Jméno a příjmení"),
         ReferenceItem.Create("since", 610, "Since", "Od"),
+        ReferenceItem.Create("until", 615, "Until", "Do"),
         ReferenceItem.Create("groupPartner", 620, "Partner", "Partner"),
         ReferenceItem.Create("groupPayment", 630, "Dates and payment", "Data a platba"),
         ReferenceItem.Create("groupItems", 640, "Items", "Položky"),

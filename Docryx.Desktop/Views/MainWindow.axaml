@@ -10,7 +10,24 @@
         x:DataType="vm:MainViewModel"
         Title="{x:Static res:Strings.AppTitle}" Width="1400" Height="800">
 
+  <Window.KeyBindings>
+    <KeyBinding Gesture="Ctrl+D1" Command="{Binding Menu.ShowCommand}" CommandParameter="{x:Static vm:MainSection.Documents}" />
+    <KeyBinding Gesture="Ctrl+D2" Command="{Binding Menu.ShowCommand}" CommandParameter="{x:Static vm:MainSection.Lookups}" />
+    <KeyBinding Gesture="Ctrl+D3" Command="{Binding Menu.ShowCommand}" CommandParameter="{x:Static vm:MainSection.NumberSeries}" />
+  </Window.KeyBindings>
+
   <Window.Styles>
+    <!-- Entries of the hamburger menu: flat, the shown section highlighted. -->
+    <Style Selector="Button.menuItem">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Padding" Value="16,10" />
+      <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <Style Selector="Button.menuItem.selected">
+      <Setter Property="Background" Value="#E3ECFA" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
     <!-- Keyword chips: rounded "buttons" with a remove cross. -->
     <Style Selector="Border.chip">
       <Setter Property="CornerRadius" Value="12" />
@@ -43,9 +60,40 @@
         <ad:SignInView DataContext="{Binding SignIn}" />
       </Panel>
 
-      <TabControl IsVisible="{Binding IsSignedIn}">
+      <!-- Signed in: hamburger menu (☰) with the sections instead of tabs. -->
+      <DockPanel IsVisible="{Binding IsSignedIn}">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="0,0,0,4">
+          <ToggleButton x:Name="MenuButton" IsChecked="{Binding Menu.IsOpen, Mode=TwoWay}" Padding="8"
+                        ToolTip.Tip="{x:Static res:Strings.Menu_Tooltip}" AutomationProperties.Name="{x:Static res:Strings.Menu_Tooltip}">
+            <PathIcon Data="{x:Static vm:MainMenuViewModel.MenuIcon}" Width="20" Height="20" />
+          </ToggleButton>
+          <TextBlock Text="{Binding Menu.Title}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <SplitView IsPaneOpen="{Binding Menu.IsOpen, Mode=TwoWay}" DisplayMode="Overlay" OpenPaneLength="280">
+          <SplitView.Pane>
+            <Border BorderBrush="#D0D0D0" BorderThickness="0,0,1,0">
+            <ItemsControl ItemsSource="{Binding Menu.Items}" Margin="0,8">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:MainMenuItem">
+                  <Button Classes="menuItem" Classes.selected="{Binding IsSelected}" HorizontalAlignment="Stretch"
+                          Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).Menu.ShowCommand}"
+                          CommandParameter="{Binding Section}">
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding Shortcut}" Opacity="0.55" FontSize="12" VerticalAlignment="Center" />
+                      <PathIcon Data="{Binding Icon}" Width="20" Height="20" Margin="0,0,14,0" />
+                      <TextBlock Text="{Binding Label}" FontSize="15" VerticalAlignment="Center" />
+                    </DockPanel>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            </Border>
+          </SplitView.Pane>
+
+      <Panel>
       <!-- Documents -->
-      <TabItem Header="{x:Static res:Strings.Tabs_Documents}">
+      <Panel IsVisible="{Binding Menu.IsDocuments}">
       <Grid ColumnDefinitions="240,12,320,12,*" Margin="0,8,0,0">
         <!-- Folder tree -->
         <DockPanel>
@@ -264,10 +312,10 @@
           </Grid>
         </Grid>
       </Grid>
-      </TabItem>
+      </Panel>
 
       <!-- Lookup lists (číselníky): register on the left, the chosen list on the right. -->
-      <TabItem Header="{x:Static res:Strings.Tabs_Lookups}">
+      <Panel IsVisible="{Binding Menu.IsLookups}">
         <ContentControl Content="{Binding LookupLists}" Margin="0,8,0,0">
           <ContentControl.ContentTemplate>
             <DataTemplate x:DataType="vm:LookupListsViewModel">
@@ -300,10 +348,10 @@
             </DataTemplate>
           </ContentControl.ContentTemplate>
         </ContentControl>
-      </TabItem>
+      </Panel>
 
       <!-- Number series (evidenční řady) -->
-      <TabItem Header="{x:Static res:Strings.Tabs_NumberSeries}">
+      <Panel IsVisible="{Binding Menu.IsNumberSeries}">
         <ContentControl Content="{Binding NumberSeries}" Margin="0,8,0,0">
           <ContentControl.ContentTemplate>
             <DataTemplate x:DataType="vm:NumberSeriesViewModel">
@@ -371,8 +419,10 @@
             </DataTemplate>
           </ContentControl.ContentTemplate>
         </ContentControl>
-      </TabItem>
-      </TabControl>
+      </Panel>
+      </Panel>
+        </SplitView>
+      </DockPanel>
     </Grid>
   </DockPanel>
 </Window>

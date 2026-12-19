@@ -194,7 +194,12 @@
           "properties": {
             "fieldType": "String",
             "label": "Město",
-            "isRequired": true
+            "isRequired": true,
+            "tags": [
+              "lookup:lookup-postal-codes/municipality",
+              "fill:zip=code",
+              "lookup-open"
+            ]
           }
         },
         {
@@ -243,8 +248,17 @@
         {
           "name": "position",
           "properties": {
-            "fieldType": "String",
-            "label": "Funkce"
+            "fieldType": "References",
+            "label": "Funkce",
+            "schemaIds": [
+              "lookup-positions"
+            ],
+            "maxItems": 1,
+            "editor": "Dropdown",
+            "hints": "Číselník Funkce; do dokladu se uloží sloupec description.",
+            "tags": [
+              "lookup:lookup-positions/description"
+            ]
           }
         },
         {
@@ -252,6 +266,14 @@
           "properties": {
             "fieldType": "DateTime",
             "label": "Od",
+            "editor": "Date"
+          }
+        },
+        {
+          "name": "until",
+          "properties": {
+            "fieldType": "DateTime",
+            "label": "Do",
             "editor": "Date"
           }
         },

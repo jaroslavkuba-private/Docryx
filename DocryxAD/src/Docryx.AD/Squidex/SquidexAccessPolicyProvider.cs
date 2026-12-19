@@ -81,13 +81,12 @@ public sealed class SquidexAccessPolicyProvider(Func<ISquidexClient> client, Tim
                 return c;
             }
 
-            var query = new ContentQuery { Top = 1000 };
-            var roles = await client().Contents<AccessRoleContent, AccessRoleData>(RolesSchema).GetAsync(query, ReadContext, ct);
-            var users = await client().Contents<UserRolesContent, UserRolesData>(UsersSchema).GetAsync(query, ReadContext, ct);
+            var roles = await client().Contents<AccessRoleContent, AccessRoleData>(RolesSchema).GetAllAsync(new ContentQuery(), ReadContext, ct);
+            var users = await client().Contents<UserRolesContent, UserRolesData>(UsersSchema).GetAllAsync(new ContentQuery(), ReadContext, ct);
 
             cache = (clock.GetUtcNow(),
-                roles.Items.Select(ToRole).ToList(),
-                users.Items
+                roles.Select(ToRole).ToList(),
+                users
                     .Where(u => !string.IsNullOrWhiteSpace(u.Data.Principal))
                     .GroupBy(u => u.Data.Principal.Trim(), StringComparer.OrdinalIgnoreCase)
                     .ToDictionary(g => g.Key, g => (IReadOnlyList<string>)g.SelectMany(u => u.Data.Roles ?? []).Distinct().ToList(), StringComparer.OrdinalIgnoreCase));
